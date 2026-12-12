@@ -1,0 +1,36 @@
+{
+  "top": "gray_public_tb",
+  "sources": ["gray_ptr.sv"],
+  "testbenches": ["gray_public_tb.sv"],
+  "specification": "spec.txt",
+  "repairFiles": ["gray_ptr.sv"],
+  "regressions": [
+    {"id": "source-code", "top": "gray_cycle_tb", "testbenches": ["gray_cycle_tb.sv"]},
+    {"id": "source-distance", "top": "gray_distance_tb", "testbenches": ["gray_distance_tb.sv"]}
+  ],
+  "validation": [
+    {"id": "histories", "top": "gray_histories_tb", "testbenches": ["gray_histories_tb.sv"], "passMarker": "GRAY_VALIDATED"}
+  ],
+  "synthesis": {
+    "top": "gray_ptr",
+    "family": "Cyclone IV E",
+    "device": "EP4CE6E22C8",
+    "timing": {
+      "clocks": {"wclk": 20, "rclk": 30},
+      "sdcFiles": ["quartus-skew.sdc"],
+      "busSkew": [
+        {
+          "id": "write-pointer",
+          "launchClock": "wclk",
+          "latchClock": "rclk",
+          "maxSkewNs": 5,
+          "lanes": [
+            {"from": "launched[0]~reg0", "to": "first[0]"},
+            {"from": "launched[1]~reg0", "to": "first[1]"},
+            {"from": "launched[2]~reg0", "to": "first[2]"}
+          ]
+        }
+      ]
+    }
+  }
+}

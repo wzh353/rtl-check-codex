@@ -1,0 +1,36 @@
+{
+  "cases": [
+    {
+      "id": "samples-the-other-edge",
+      "config": "spi-wire-rx/rtlcheck.json",
+      "mutations": [
+        {
+          "path": "spi_wire_rx.sv",
+          "before": "SAMPLE_RISING = SPI_MODE == 0 || SPI_MODE == 3;",
+          "after": "SAMPLE_RISING = SPI_MODE == 1 || SPI_MODE == 2;"
+        }
+      ],
+      "failure": {
+        "stage": "simulate",
+        "messageContains": "Leading edge mode=0 expected valid=1 word=96 actual valid=0 word=00",
+        "assertion": {"file": "spi_wire_tb.sv"}
+      }
+    },
+    {
+      "id": "carries-bits-across-chip-select",
+      "config": "spi-wire-rx/rtlcheck.json",
+      "mutations": [
+        {
+          "path": "spi_wire_rx.sv",
+          "before": "if (cs_n) begin\n                bit_count <= 0;",
+          "after": "if (cs_n) begin\n                bit_count <= bit_count;"
+        }
+      ],
+      "failure": {
+        "stage": "simulate",
+        "messageContains": "Leading edge mode=0 expected valid=0",
+        "assertion": {"file": "spi_wire_tb.sv"}
+      }
+    }
+  ]
+}

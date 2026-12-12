@@ -1,0 +1,15 @@
+{
+  "cases": [
+    {
+      "id": "watchdog-expiry-regression",
+      "config": "watchdog/with-expiry.json",
+      "mutations": [{ "path": "tick_watchdog.sv", "before": "assign expired = silence == LIMIT;", "after": "assign expired = silence > LIMIT;" }],
+      "failure": {
+        "stage": "regression",
+        "regression": "expiry",
+        "assertion": { "file": "tick_watchdog_expiry_tb.sv" },
+        "messageContains": "watchdog step 5"
+      }
+    }
+  ]
+}

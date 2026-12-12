@@ -1,0 +1,11 @@
+{
+  "top": "clamp_tb", "sources": ["signed_clamp.sv"], "testbenches": ["clamp_tb.sv"],
+  "passMarker": "CLAMP_PASS", "repairFiles": ["signed_clamp.sv"], "specification": "spec.txt",
+  "formal": {
+    "top": "clamp_formal", "sources": ["clamp_formal.sv"], "depth": 1,
+    "parameters": {"IW": 9, "OW": 5},
+    "requiredCovers": ["negative_limit", "above_positive_rail", "passes_minus_one"],
+    "replay": {"dut": "signed_clamp"}
+  },
+  "validation": {"top": "clamp_history_tb", "testbenches": ["clamp_history_tb.sv"], "passMarker": "CLAMP_HISTORY_PASS"}
+}

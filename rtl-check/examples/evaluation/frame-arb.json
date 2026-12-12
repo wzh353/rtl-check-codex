@@ -1,0 +1,23 @@
+{
+  "testbenchProfiles":[
+    {"id":"per-source","regressions":[],"validation":false},
+    {"id":"packets","regressions":["packet-order"],"validation":false},
+    {"id":"gap","regressions":["gap"],"validation":false},
+    {"id":"tail","regressions":["stalled-last"],"validation":false},
+    {"id":"independent","regressions":[],"validation":["independent-history","reset-in-frame"]}
+  ],
+  "cases":[
+    {"id":"releases-every-beat","config":"frame-arb/rtlcheck.json",
+     "mutations":[{"path":"frame_arb.sv","before":"if (m_ready && m_last) begin","after":"if (m_ready) begin"}],
+     "failure":{"stage":"regression","regression":"packet-order","messageContains":"A last accepted expected_valid=1 actual_valid=1 expected_src=0 actual_src=1","assertion":{"file":"frame_arb_tb.sv"}}},
+    {"id":"releases-stalled-tail","config":"frame-arb/rtlcheck.json",
+     "mutations":[{"path":"frame_arb.sv","before":"if (m_ready && m_last) begin","after":"if (m_last) begin"}],
+     "failure":{"stage":"regression","regression":"stalled-last","messageContains":"A last held expected_valid=1 actual_valid=1 expected_src=0 actual_src=1","assertion":{"file":"frame_arb_tb.sv"}}},
+    {"id":"releases-in-gap","config":"frame-arb/rtlcheck.json",
+     "mutations":[{"path":"frame_arb.sv","before":"end else if (m_valid) begin","after":"end else if (locked && !m_valid) begin\n            locked <= 1'b0;\n        end else if (m_valid) begin"}],
+     "failure":{"stage":"regression","regression":"gap","messageContains":"A still idle expected_valid=0 actual_valid=1","assertion":{"file":"frame_arb_tb.sv"}}},
+    {"id":"rewards-winner","config":"frame-arb/rtlcheck.json",
+     "mutations":[{"path":"frame_arb.sv","before":"prefer <= !selected;","after":"prefer <= selected;"}],
+     "failure":{"stage":"regression","regression":"packet-order","messageContains":"B wins next frame expected_valid=1 actual_valid=1 expected_src=1 actual_src=0","assertion":{"file":"frame_arb_tb.sv"}}}
+  ]
+}

@@ -1,0 +1,24 @@
+{
+  "top": "elastic_stage_tb",
+  "sources": ["elastic_stage.sv"],
+  "testbenches": ["elastic_stage_tb.sv"],
+  "specification": "spec.txt",
+  "repairFiles": ["elastic_stage.sv"],
+  "plusArgs": ["+SEED=11", "+ALWAYS_READY"],
+  "regressions": [
+    { "id": "stall-29", "top": "elastic_stage_tb", "testbenches": ["elastic_stage_tb.sv"], "plusArgs": ["+SEED=29"] },
+    { "id": "stall-73", "top": "elastic_stage_tb", "testbenches": ["elastic_stage_tb.sv"], "plusArgs": ["+SEED=73"] }
+  ],
+  "formal": {
+    "top": "elastic_formal",
+    "sources": ["elastic_formal.sv"],
+    "clock": "clk",
+    "depth": 6
+  },
+  "validation": {
+    "top": "elastic_reset_tb",
+    "testbenches": ["elastic_reset_tb.sv"],
+    "passMarker": "VALIDATION_PASS",
+    "plusArgs": []
+  }
+}

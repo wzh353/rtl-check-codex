@@ -1,0 +1,21 @@
+{
+  "cases": [
+    {
+      "id": "m9k-swapped-byte-enables",
+      "config": "ram-blocks/quartus-byte-masks.json",
+      "mutations": [
+        {
+          "path": "quartus_byte_bank.sv",
+          "before": ".byteena_a(wr_mask)",
+          "after": ".byteena_a({wr_mask[0], wr_mask[1]})"
+        }
+      ],
+      "failure": {
+        "stage": "netlist",
+        "reason": "netlist_simulation_failed",
+        "assertion": {"file": "bank_mask_timing_tb.sv", "line": 32},
+        "messageContains": "Read after lower-byte write expected=a13e actual=d95c"
+      }
+    }
+  ]
+}

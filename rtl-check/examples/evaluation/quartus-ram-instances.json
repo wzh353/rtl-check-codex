@@ -1,0 +1,20 @@
+{
+  "cases": [
+    {
+      "id": "dont-care-mixed-port-collision",
+      "config": "mixed-width-ram/quartus.json",
+      "mutations": [
+        {
+          "path": "mixed_width_ram.sv",
+          "before": ".read_during_write_mode_mixed_ports(\"OLD_DATA\")",
+          "after": ".read_during_write_mode_mixed_ports(\"DONT_CARE\")"
+        }
+      ],
+      "failure": {
+        "stage": "fit",
+        "reason": "ram_instance_mismatch",
+        "messageContains": "mixedPortReadDuringWrite is 'Don't care'"
+      }
+    }
+  ]
+}

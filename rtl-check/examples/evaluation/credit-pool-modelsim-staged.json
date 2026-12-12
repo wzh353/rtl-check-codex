@@ -1,0 +1,21 @@
+{
+  "cases": [
+    {
+      "id": "reset-hides-credit-eligibility",
+      "config": "credit-pool/modelsim-staged-waveform.json",
+      "mutations": [
+        {
+          "path": "credit_pool.sv",
+          "before": "assign take_ok = take && free_slots != 0;",
+          "after": "assign take_ok = !rst && take && free_slots != 0;"
+        }
+      ],
+      "failure": {
+        "stage": "regression",
+        "regression": "pre-post-credit",
+        "messageContains": "Credit decisions expected take=1 give=1, actual take=0 give=1",
+        "assertion": {"file": "credit_staged_tb.sv"}
+      }
+    }
+  ]
+}

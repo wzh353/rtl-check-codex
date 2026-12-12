@@ -57,6 +57,62 @@ function Invoke-TimingTest([string]$Constraints, [int]$ExpectedExit, [string]$Ou
 }
 
 try {
+    $mailbox = Join-Path $root 'mailbox'
+    Copy-Item -LiteralPath (Join-Path $toolRoot 'examples/evaluation/mailbox') -Destination $mailbox -Recurse
+    $mailboxConfig = Join-Path $mailbox 'quartus-timing.json'
+    $profile = [IO.File]::ReadAllText($mailboxConfig) | ConvertFrom-Json -AsHashtable
+    $profile.synthesis.executable = $QuartusMap
+    [IO.File]::WriteAllText($mailboxConfig, ($profile | ConvertTo-Json -Depth 10))
+    $raw = & ([Environment]::ProcessPath) -NoProfile -File $cli check -Config $mailboxConfig -TimeoutSeconds 60 -Json
+    $code = $LASTEXITCODE
+    $passing = ($raw -join "`n") | ConvertFrom-Json -AsHashtable
+    if ($code -ne 0 -or $passing.initial.timing.status -ne 'passed' -or
+        -not $passing.initial.timing.constraintsComplete -or $passing.validation.status -ne 'passed') {
+        throw "The two-clock mailbox must pass native timing and independent validation. Exit $code. $($passing.error)"
+    }
+    $setup = @($passing.initial.timing.checks | Where-Object check -eq 'Setup')
+    $sourceSetup = @($setup | Where-Object clock -CEQ 'src_clk')
+    $destinationSetup = @($setup | Where-Object clock -CEQ 'dst_clk')
+    $hold = @($passing.initial.timing.checks | Where-Object check -eq 'Hold')
+    if (-not $sourceSetup.Count -or -not $destinationSetup.Count -or -not $hold.Count -or
+        ($sourceSetup | Where-Object requiredSlackNs -ne 2) -or
+        ($destinationSetup | Where-Object requiredSlackNs -ne 12) -or
+        ($hold | Where-Object requiredSlackNs -ne 0.1)) {
+        throw 'Each report row must include its effective margin, using the global floor when it is higher.'
+    }
+    Write-Host 'PASS Applies independent TimeQuest setup margins without lowering the global hold floor'
+
+    $profile.synthesis.timing.clocks.dst_clk.minSetupSlackNs = 30
+    [IO.File]::WriteAllText($mailboxConfig, ($profile | ConvertTo-Json -Depth 10))
+    $raw = & ([Environment]::ProcessPath) -NoProfile -File $cli check -Config $mailboxConfig -TimeoutSeconds 60 -Json
+    $code = $LASTEXITCODE
+    $failing = ($raw -join "`n") | ConvertFrom-Json -AsHashtable
+    $time = $failing.initial.timing
+    if ($code -ne 1 -or $time.reason -ne 'slack_violation' -or $time.process.exitCode -ne 0 -or
+        $time.violations.Count -ne $destinationSetup.Count -or $time.worstSetupSlackNs -lt 2 -or
+        $failing.validation -or ($time.violations | Where-Object {
+            $_.clock -cne 'dst_clk' -or $_.check -ne 'Setup' -or $_.requiredSlackNs -ne 30 -or
+            $_.worstPath.latchClock -cne 'dst_clk' -or $_.worstPath.slackNs -ne $_.slackNs -or -not $_.worstPath.toNode
+        })) {
+        throw "A destination-only setup margin must fail with matching paths for each violated corner. Exit $code."
+    }
+    Write-Host 'PASS Identifies the destination timing margin violation with native endpoints despite TimeQuest exit 0'
+
+    foreach ($invalid in @(
+        @{ value = @{ minSetupSlackNs = 1 }; error = 'periodNs' }
+        @{ value = @{ periodNs = 30; minHoldSlackNs = -1 }; error = 'minHoldSlackNs' }
+        @{ value = @{ periodNs = 30; minSetupSlackNs = '12' }; error = 'minSetupSlackNs' }
+        @{ value = @{ periodNs = 30; setupNs = 12 }; error = 'setupNs' }
+    )) {
+        $errorText = try {
+            $null = Read-RtlTimingSettings $mailbox @{ sdcFiles = @('mailbox.sdc'); clocks = @{ dst_clk = $invalid.value } }
+        } catch {
+            $_.Exception.Message
+        }
+        if ($errorText -notlike "*$($invalid.error)*") { throw "Invalid clock configuration accepted or misdiagnosed. $errorText" }
+    }
+    Write-Host 'PASS Rejects invalid per-clock periods, margins, and field names'
+
     $clock20 = 'create_clock -name clk -period 20.000 [get_ports {clk}]'
     $full = Invoke-TimingTest ($clock20 + "`n" + $io) 0
     if ($full.initial.stage -ne 'timing' -or $full.initial.timing.constraintsComplete -ne $true -or
@@ -176,5 +232,5 @@ finally {
         Remove-Item -LiteralPath $resolved -Recurse -Force
     }
 }
-if ($IsWindows) { Write-Host '11 timing tests passed.' }
-else { Write-Host '10 timing tests passed.' }
+if ($IsWindows) { Write-Host '14 timing tests passed.' }
+else { Write-Host '13 timing tests passed.' }

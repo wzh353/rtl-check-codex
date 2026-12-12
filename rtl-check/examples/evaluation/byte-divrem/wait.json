@@ -1,0 +1,44 @@
+{
+  "top": "stream_tb",
+  "sources": [
+    "divrem.sv",
+    "stream_divrem.sv"
+  ],
+  "testbenches": [
+    "stream_tb.sv"
+  ],
+  "passMarker": "STREAM_PASS",
+  "specification": "spec.txt",
+  "repairFiles": [
+    "stream_divrem.sv"
+  ],
+  "validation": [
+    {
+      "top": "packet_tb",
+      "testbenches": [
+        "packet_tb.sv"
+      ],
+      "passMarker": "PACKET_PASS frames=520",
+      "id": "packets"
+    },
+    {
+      "id": "spot",
+      "top": "wait_public_tb",
+      "testbenches": [
+        "wait_public_tb.sv"
+      ],
+      "passMarker": "WAIT_PASS length=256"
+    },
+    {
+      "id": "sweep",
+      "top": "wait_tb",
+      "testbenches": [
+        "wait_tb.sv"
+      ],
+      "parameters": {
+        "MAX_WAIT": 4096
+      },
+      "passMarker": "HOLD_PASS max=4096 completed=12 cancelled=6"
+    }
+  ]
+}

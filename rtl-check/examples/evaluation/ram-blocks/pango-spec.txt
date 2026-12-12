@@ -1,0 +1,3 @@
+Implement one synchronous 256-word memory with a 16-bit data path, separate read and write addresses, and two independent byte write enables. An enabled read returns the previous word on the rising edge, including a read concurrent with a write to the same address. Disabled reads hold the output. Each masked-off byte retains its contents. Unwritten bits have unspecified initial values.
+
+On the configured PGL50H target, use exactly 1 DRM unit within one physical DRM site. Verify the original public assertions and independent address and byte-mask sweep against the same memory interface.

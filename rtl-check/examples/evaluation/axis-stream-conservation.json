@@ -1,0 +1,30 @@
+{
+  "cases": [
+    {
+      "id": "drop-empty-frame-end-independent",
+      "config": "axis-narrow/rtlcheck.json",
+      "mutations": [
+        {"path": "axis_narrow.sv", "before": "frame_end <= s_last;", "after": "frame_end <= s_last && (|s_keep);"}
+      ],
+      "failure": {
+        "stage": "validation",
+        "validation": "packet-events",
+        "messageContains": "packet event index=7 expected=100 actual=004",
+        "assertion": {"file": "axis_packet_tb.sv"}
+      }
+    },
+    {
+      "id": "drop-empty-frame-end-under-stall",
+      "config": "axis-narrow/stream-waveform.json",
+      "mutations": [
+        {"path": "axis_narrow.sv", "before": "frame_end <= s_last;", "after": "frame_end <= s_last && (|s_keep);"}
+      ],
+      "failure": {
+        "stage": "regression",
+        "regression": "stream-events",
+        "messageContains": "stall empty frame end expected control=01 actual=10",
+        "assertion": {"file": "axis_stream_tb.sv"}
+      }
+    }
+  ]
+}

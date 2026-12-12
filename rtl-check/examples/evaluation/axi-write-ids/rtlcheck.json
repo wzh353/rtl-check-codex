@@ -1,0 +1,143 @@
+{
+  "top": "axi_write_ids_tb",
+  "sources": [
+    "axi_write_id_scheduler.sv"
+  ],
+  "testbenches": [
+    "axi_write_ids_tb.sv"
+  ],
+  "specification": "spec.txt",
+  "repairFiles": [
+    "axi_write_id_scheduler.sv"
+  ],
+  "passMarker": "AXI_WRITE_IDS_PASS controls=23 addresses=8 beats=8 b_checks=10 responses=5",
+  "validation": [
+    {
+      "id": "depth2-two-ids",
+      "top": "axi_write_ids_scoreboard_tb",
+      "testbenches": [
+        "axi_write_ids_scoreboard_tb.sv"
+      ],
+      "parameters": {
+        "ID_WIDTH": 1,
+        "DEPTH": 2,
+        "REQUESTS": 49
+      },
+      "passMarker": "AXI_WRITE_IDS_SCOREBOARD_PASS"
+    },
+    {
+      "id": "depth5-eight-ids",
+      "top": "axi_write_ids_scoreboard_tb",
+      "testbenches": [
+        "axi_write_ids_scoreboard_tb.sv"
+      ],
+      "parameters": {
+        "ID_WIDTH": 3,
+        "DEPTH": 5,
+        "REQUESTS": 57
+      },
+      "passMarker": "AXI_WRITE_IDS_SCOREBOARD_PASS"
+    }
+  ],
+  "waveformAcceptance": {
+    "observer": "axi_write_ids_observer.sv",
+    "observerTop": "axi_write_ids_observer",
+    "expectedSource": "testbench",
+    "verifyVcd": true,
+    "signals": [
+      "axi_write_ids_tb.clk",
+      "axi_write_ids_tb.rst_n",
+      "axi_write_ids_tb.awvalid",
+      "axi_write_ids_tb.awready",
+      "axi_write_ids_tb.awid",
+      "axi_write_ids_tb.awaddr",
+      "axi_write_ids_tb.awlen",
+      "axi_write_ids_tb.awsize",
+      "axi_write_ids_tb.awburst",
+      "axi_write_ids_tb.wvalid",
+      "axi_write_ids_tb.wready",
+      "axi_write_ids_tb.wdata",
+      "axi_write_ids_tb.wstrb",
+      "axi_write_ids_tb.wlast",
+      "axi_write_ids_tb.bvalid",
+      "axi_write_ids_tb.bready",
+      "axi_write_ids_tb.bid",
+      "axi_write_ids_tb.bresp"
+    ],
+    "displaySignals": [
+      "axi_write_ids_tb.clk",
+      "axi_write_ids_tb.rst_n",
+      "axi_write_ids_tb.awvalid",
+      "axi_write_ids_tb.awready",
+      "axi_write_ids_tb.awid",
+      "axi_write_ids_tb.awaddr",
+      "axi_write_ids_tb.awlen",
+      "axi_write_ids_tb.wvalid",
+      "axi_write_ids_tb.wready",
+      "axi_write_ids_tb.wstrb",
+      "axi_write_ids_tb.wlast",
+      "axi_write_ids_tb.bvalid",
+      "axi_write_ids_tb.bready",
+      "axi_write_ids_tb.bid",
+      "axi_write_ids_tb.bresp"
+    ],
+    "locations": {
+      "control": {
+        "file": "axi_write_ids_tb.sv",
+        "anchor": "if (control !== expected_control)",
+        "vcdSampleEdge": {
+          "signal": "axi_write_ids_tb.clk",
+          "edge": "posedge"
+        }
+      },
+      "response": {
+        "file": "axi_write_ids_tb.sv",
+        "anchor": "if ({bid,bresp} !== expected_response)",
+        "vcdSampleEdge": {
+          "signal": "axi_write_ids_tb.clk",
+          "edge": "posedge"
+        }
+      }
+    },
+    "handshakes": {
+      "location": "control",
+      "reset": {
+        "signal": "axi_write_ids_tb.rst_n",
+        "active": 0
+      },
+      "channels": {
+        "address": {
+          "valid": "axi_write_ids_tb.awvalid",
+          "ready": "axi_write_ids_tb.awready",
+          "payload": [
+            "axi_write_ids_tb.awid",
+            "axi_write_ids_tb.awaddr",
+            "axi_write_ids_tb.awlen",
+            "axi_write_ids_tb.awsize",
+            "axi_write_ids_tb.awburst"
+          ],
+          "holdWhileStalled": true
+        },
+        "data": {
+          "valid": "axi_write_ids_tb.wvalid",
+          "ready": "axi_write_ids_tb.wready",
+          "payload": [
+            "axi_write_ids_tb.wdata",
+            "axi_write_ids_tb.wstrb",
+            "axi_write_ids_tb.wlast"
+          ],
+          "holdWhileStalled": true
+        },
+        "response": {
+          "valid": "axi_write_ids_tb.bvalid",
+          "ready": "axi_write_ids_tb.bready",
+          "payload": [
+            "axi_write_ids_tb.bid",
+            "axi_write_ids_tb.bresp"
+          ],
+          "holdWhileStalled": true
+        }
+      }
+    }
+  }
+}

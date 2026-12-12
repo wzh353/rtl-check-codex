@@ -1,0 +1,21 @@
+{
+  "cases": [
+    {
+      "id": "simulation-only-counter-override",
+      "config": "counter/pango-netlist.json",
+      "mutations": [
+        {
+          "path": "counter.sv",
+          "before": "count <= count + 8'd1;",
+          "after": "count <= count + 8'd2;\n        // synthesis translate_off\n        if (rst_n && en)\n            count <= count + 8'd1;\n        // synthesis translate_on"
+        }
+      ],
+      "failure": {
+        "stage": "netlist",
+        "reason": "netlist_simulation_failed",
+        "assertion": {"file": "counter_tb.sv"},
+        "messageContains": "cycle=3 rst_n=1 en=1 expected=1 actual=2"
+      }
+    }
+  ]
+}

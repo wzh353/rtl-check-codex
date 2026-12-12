@@ -1,0 +1,7 @@
+Align a continuous serial bit stream presented as accepted 10-bit chunks. Bit 0 of each chunk arrives first. A rising edge with rst_n and rx_valid high accepts a chunk. When rx_valid is low there are no new bits. Keep the preceding accepted chunk and acquisition state across such clocks.
+
+When a preceding accepted chunk exists, consider each 10-bit word starting at offsets 0 through 9 within that preceding chunk. Its later bits can extend into the current chunk. Both full K28.5 words, 10'b0101111100 and 10'b1010000011 in this bit order, count as commas. A window with exactly one match supplies a candidate offset. A window with no match or several matches clears the pending confirmation. A unique match at a new offset starts confirmation at that offset. Acquire lock only after two consecutive accepted windows each have one match at the same offset.
+
+On the acquisition edge publish the second matched comma and assert aligned_valid. After acquisition, keep the same offset until reset and publish one aligned word for each accepted chunk. At offset 0 the output is the preceding accepted chunk. Before acquisition or on an idle edge aligned_valid is low and aligned_word holds its previous value. align_phase is zero until locked and gives the stored offset once locked. Reset is active low and synchronous. It clears lock, history, valid and word even when rx_valid is high.
+
+The inputs describe raw chunks with a shared parallel clock. The exercise models word boundaries on that stream.

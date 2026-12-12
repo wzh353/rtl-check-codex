@@ -1,0 +1,27 @@
+{
+  "top": "tick_watchdog_tb",
+  "sources": ["tick_watchdog.sv"],
+  "testbenches": ["tick_watchdog_tb.sv"],
+  "repairFiles": ["tick_watchdog.sv"],
+  "specification": "spec.txt",
+  "regressions": [
+    {
+      "id": "expiry",
+      "top": "tick_watchdog_expiry_tb",
+      "testbenches": ["tick_watchdog_expiry_tb.sv"],
+      "waveform": {
+        "maxEvents": 12,
+        "signals": [
+          "tick_watchdog_expiry_tb.clk", "tick_watchdog_expiry_tb.rst_n",
+          "tick_watchdog_expiry_tb.tick", "tick_watchdog_expiry_tb.kick",
+          "tick_watchdog_expiry_tb.expired", "tick_watchdog_expiry_tb.silence"
+        ]
+      }
+    }
+  ],
+  "validation": {
+    "top": "tick_watchdog_validation_tb",
+    "testbenches": ["tick_watchdog_validation_tb.sv"],
+    "passMarker": "WATCHDOG_VALIDATION_PASS"
+  }
+}

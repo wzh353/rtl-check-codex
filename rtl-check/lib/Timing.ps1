@@ -1,6 +1,10 @@
+. (Join-Path $PSScriptRoot 'TimeQuestSkew.ps1')
+. (Join-Path $PSScriptRoot 'TimeQuestReset.ps1')
+. (Join-Path $PSScriptRoot 'QuartusIoPlacement.ps1')
+
 function Read-RtlTimingSettings([string]$Root, $Settings) {
     if ($Settings -isnot [System.Collections.IDictionary]) { throw 'synthesis.timing must be an object.' }
-    $keys = @('sdcFiles', 'clocks', 'requireFullyConstrained', 'minSetupSlackNs', 'minHoldSlackNs', 'maxLogicElements')
+    $keys = @('sdcFiles', 'clocks', 'requireFullyConstrained', 'minSetupSlackNs', 'minHoldSlackNs', 'maxLogicElements', 'busSkew', 'resetPaths')
     foreach ($key in $Settings.Keys) {
         if ($key -cnotin $keys) { throw "Unknown synthesis.timing field: $key" }
     }
@@ -13,7 +17,13 @@ function Read-RtlTimingSettings([string]$Root, $Settings) {
         $path
     })
     if (@($files | Sort-Object -Unique).Count -ne $files.Count) { throw 'List each SDC filename once.' }
-    $result = Read-RtlTimingLimits $Settings
+    $result = Read-RtlTimingLimits $Settings -PerClockSlack
+    if ($Settings.Contains('resetPaths')) {
+        $result.resetPaths = @(Read-RtlResetPathSettings $Settings['resetPaths'] $result.clocks)
+    }
+    if ($Settings.Contains('busSkew')) {
+        $result.busSkew = @(Read-RtlBusSkewSettings $Settings['busSkew'] $result.clocks)
+    }
     $result.sdcFiles = $files
     $result.requireFullyConstrained = $true
     $result.maxLogicElements = $null
@@ -31,13 +41,85 @@ function Read-RtlTimingSettings([string]$Root, $Settings) {
     return $result
 }
 
-function Read-RtlTimingLimits($Settings) {
+function Read-RtlSlackMinimum($Value, [string]$Field) {
+    if (($Value -isnot [int] -and $Value -isnot [long] -and $Value -isnot [double]) -or
+        -not [double]::IsFinite($Value) -or $Value -lt 0) {
+        throw "$Field must be a nonnegative number."
+    }
+    return [double]$Value
+}
+
+function Read-RtlOutputBusSkewLimits($Value, $Clocks) {
+    $field = 'synthesis.timing.outputBusSkew'
+    if ($Value -isnot [array] -or -not $Value.Count) { throw "$field must be a nonempty array." }
+    $ids = [Collections.Generic.HashSet[string]]::new([StringComparer]::Ordinal)
+    foreach ($entry in $Value) {
+        if ($entry -isnot [Collections.IDictionary] -or
+            @($entry.Keys | Where-Object { $_ -cnotin @('id', 'clock', 'clockEdge', 'ports', 'maxSkewNs') }).Count) {
+            throw "$field entries require id, clock, clockEdge, ports and maxSkewNs."
+        }
+        $id = $entry['id']
+        if ($id -isnot [string] -or [string]::IsNullOrWhiteSpace($id) -or $id -match '[\x00-\x1f]' -or -not $ids.Add($id)) {
+            throw "$field needs a unique, single-line id for each bus."
+        }
+        $clock = $entry['clock']
+        if ($clock -isnot [string] -or -not $Clocks.psbase.Contains($clock)) {
+            throw "$field '$id' requires a clock named in synthesis.timing.clocks."
+        }
+        $edge = $entry['clockEdge']
+        if ($edge -isnot [string] -or $edge -cnotin @('rising', 'falling')) {
+            throw "$field '$id'.clockEdge must be rising or falling."
+        }
+        $ports = $entry['ports']
+        if ($ports -isnot [array] -or $ports.Count -lt 2) { throw "$field '$id' requires at least two output ports." }
+        $seen = [Collections.Generic.HashSet[string]]::new([StringComparer]::Ordinal)
+        foreach ($port in $ports) {
+            if ($port -isnot [string] -or $port -cnotmatch '\A[A-Za-z_][A-Za-z0-9_.$]*(?:\[-?\d+\])*\z' -or -not $seen.Add($port)) {
+                throw "$field '$id' needs distinct literal output port names or bus bits."
+            }
+        }
+        $limit = Read-RtlSlackMinimum $entry['maxSkewNs'] "$field '$id'.maxSkewNs"
+        [ordered]@{ id = $id; clock = $clock; clockEdge = $edge; ports = $ports; maxSkewNs = $limit }
+    }
+}
+
+function Get-RtlDistinctOutputBusSkew($Lanes) {
+    # Find the earliest different port for each late arrival.
+    $firstTwo = @($Lanes | Sort-Object -Property { $_.minNs }, { $_.port } -CaseSensitive | Select-Object -First 2)
+    $worst = $null
+    foreach ($late in $Lanes) {
+        $early = if ($late.port -ceq $firstTwo[0].port) { $firstTwo[1] } else { $firstTwo[0] }
+        $skew = [double]($late.maxNs - $early.minNs)
+        if ($worst -and $skew -le $worst.actualNs) { continue }
+        $worst = @{actualNs=$skew; earliest=$early; latest=$late}
+    }
+    return $worst
+}
+
+function Read-RtlTimingLimits($Settings, [switch]$PerClockSlack) {
     if ($Settings['clocks'] -isnot [System.Collections.IDictionary] -or $Settings['clocks'].Count -eq 0) {
         throw 'synthesis.timing.clocks must map each required clock name to its period in nanoseconds.'
     }
     $clocks = [System.Collections.Specialized.OrderedDictionary]::new([StringComparer]::Ordinal)
+    $clockSlackLimits = [System.Collections.Specialized.OrderedDictionary]::new([StringComparer]::Ordinal)
+    $slackKeys = @('minSetupSlackNs', 'minHoldSlackNs')
+    $clockKeys = @('periodNs') + $slackKeys
     foreach ($clock in $Settings['clocks'].Keys) {
         $value = $Settings['clocks'][$clock]
+        if ($value -is [System.Collections.IDictionary]) {
+            if (-not $PerClockSlack) {
+                throw "Per-clock timing objects are supported by Quartus TimeQuest and Pango PDS. Use a numeric period for '$clock'."
+            }
+            $field = "synthesis.timing.clocks.$clock"
+            $limits = @{}
+            foreach ($key in $value.Keys) {
+                if ($key -cnotin $clockKeys) { throw "Unknown $field field '$key'." }
+                if ($key -cin $slackKeys) { $limits[$key] = Read-RtlSlackMinimum $value[$key] "$field.$key" }
+            }
+            if (-not $value.Contains('periodNs')) { throw "$field requires periodNs." }
+            if ($limits.Count) { $clockSlackLimits[$clock] = $limits }
+            $value = $value['periodNs']
+        }
         if ([string]::IsNullOrWhiteSpace($clock) -or $clock -match '[\r\n;]' -or
             ($value -isnot [int] -and $value -isnot [long] -and $value -isnot [double]) -or
             -not [double]::IsFinite($value) -or $value -lt 0.001) {
@@ -47,19 +129,30 @@ function Read-RtlTimingLimits($Settings) {
     }
     $result = @{
         clocks = $clocks
+        clockSlackLimits = $clockSlackLimits
         minSetupSlackNs = 0
         minHoldSlackNs = 0
     }
-    foreach ($key in @('minSetupSlackNs', 'minHoldSlackNs')) {
-        if (-not $Settings.Contains($key)) { continue }
-        $value = $Settings[$key]
-        if (($value -isnot [int] -and $value -isnot [long] -and $value -isnot [double]) -or
-            -not [double]::IsFinite($value) -or $value -lt 0) {
-            throw "synthesis.timing.$key must be a nonnegative number."
+    foreach ($key in $slackKeys) {
+        if ($Settings.Contains($key)) {
+            $result[$key] = Read-RtlSlackMinimum $Settings[$key] "synthesis.timing.$key"
         }
-        $result[$key] = $value
     }
     return $result
+}
+
+function Get-RtlRequiredSlackNs($Settings, [string]$Check, [string]$Clock) {
+    $key = switch ($Check) {
+        'Setup' { 'minSetupSlackNs' }
+        'Hold' { 'minHoldSlackNs' }
+        default { return 0 }
+    }
+    $minimum = $Settings[$key]
+    $limits = $Settings.clockSlackLimits[$Clock]
+    if ($limits -and $limits.ContainsKey($key)) {
+        return [Math]::Max([double]$minimum, $limits[$key])
+    }
+    return $minimum
 }
 
 function Find-RtlQuartusStage([string]$Mapper, [string]$Name) {
@@ -190,9 +283,6 @@ function Read-RtlTimeQuestTables([string]$Path) {
         }
     }
     $unconstrained = @($coverage.Values | Where-Object { $_.setup -gt 0 -or $_.hold -gt 0 })
-    $worstPaths = @($paths | Group-Object { $_.check } | ForEach-Object {
-        $_.Group | Sort-Object { $_.slackNs } | Select-Object -First 2
-    } | Sort-Object { $_.slackNs })
     return @{
         clocks = $clocks
         sdcFiles = $sdcFiles
@@ -204,7 +294,7 @@ function Read-RtlTimeQuestTables([string]$Path) {
         coverage = $coverage
         coverageAvailable = $coverage.Count -eq $coverageNames.Count -or $reportedIncomplete
         constraintsComplete = $coverage.Count -eq $coverageNames.Count -and -not $reportedIncomplete -and $unconstrained.Count -eq 0
-        paths = $worstPaths
+        paths = $paths.ToArray()
     }
 }
 
@@ -238,7 +328,9 @@ function Add-RtlTimeQuestEvidence($Result, $Settings, [string]$QsfPath, [string[
     $Result.coverage = $tables.coverage
     $Result.constraintsComplete = $tables.constraintsComplete
     $Result.checks = $checks
-    $Result.worstPaths = $tables.paths
+    $Result.worstPaths = @($tables.paths | Group-Object { $_.check } | ForEach-Object {
+        $_.Group | Sort-Object { $_.slackNs } | Select-Object -First 2
+    } | Sort-Object { $_.slackNs })
     $setup = @($checks | Where-Object { $_.check -eq 'Setup' })
     $hold = @($checks | Where-Object { $_.check -eq 'Hold' })
     $Result.worstSetupSlackNs = if ($setup.Count) { ($setup.slackNs | Measure-Object -Minimum).Minimum }
@@ -286,18 +378,18 @@ function Add-RtlTimeQuestEvidence($Result, $Settings, [string]$QsfPath, [string[
         return
     }
     $violations = @(foreach ($check in $checks) {
-        $minimum = switch ($check.check) {
-            'Setup' { $Settings.minSetupSlackNs }
-            'Hold' { $Settings.minHoldSlackNs }
-            default { 0 }
-        }
-        if ($check.slackNs -lt $minimum -or $check.tnsNs -lt 0) {
-            $check.requiredSlackNs = $minimum
-            $check
-        }
+        $check.requiredSlackNs = Get-RtlRequiredSlackNs $Settings $check.check $check.clock
+        if ($check.slackNs -lt $check.requiredSlackNs -or $check.tnsNs -lt 0) { $check }
     })
     $Result.violations = @($violations | Sort-Object { $_.slackNs - $_.requiredSlackNs } | Select-Object -First 12)
     if ($violations.Count) {
+        foreach ($violation in $Result.violations) {
+            $path = $tables.paths | Where-Object {
+                $_.check -ceq $violation.check -and $_.corner -ceq $violation.corner -and
+                $_.clock -ceq $violation.clock -and $_.latchClock -ceq $violation.clock -and $_.slackNs -eq $violation.slackNs
+            } | Select-Object -First 1
+            if ($path) { $violation.worstPath = $path }
+        }
         $worst = $Result.violations[0]
         $message = "TimeQuest $($worst.check) violation for '$($worst.clock)' at $($worst.corner). Slack $($worst.slackNs) ns, required $($worst.requiredSlackNs) ns, TNS $($worst.tnsNs) ns."
         Set-RtlHardwareGateFailure $Result 'failed' 'slack_violation' $message
@@ -321,6 +413,7 @@ function Add-RtlFitResult($Synthesis, $Report, [string]$LogDirectory, [int]$Time
     $fit.summaryPath = [IO.Path]::ChangeExtension($qsf, '.fit.summary')
     $fit.reportPath = [IO.Path]::ChangeExtension($qsf, '.fit.rpt')
     $fit.pinReportPath = [IO.Path]::ChangeExtension($qsf, '.pin')
+    Add-RtlQuartusIoPlacement $fit $Synthesis
     if ($fit.status -eq 'passed') {
         if (-not [IO.File]::Exists($fit.summaryPath)) {
             Set-RtlHardwareGateFailure $fit 'error' 'missing_reports' 'Quartus Fitter did not produce its utilization summary.'
@@ -337,6 +430,9 @@ function Add-RtlFitResult($Synthesis, $Report, [string]$LogDirectory, [int]$Time
             }
         }
     }
+    if ($fit.status -eq 'passed' -and $Synthesis['ramBlocks']) { Add-RtlRamBlockEvidence $fit $Synthesis.ramBlocks }
+    if ($fit.status -eq 'passed' -and $Synthesis['ramInstances']) { Add-RtlQuartusRamInstanceEvidence $fit $Synthesis.ramInstances }
+    if ($fit.status -eq 'passed' -and $Synthesis['dspBlocks']) { Add-RtlQuartusDspEvidence $fit $Synthesis.dspBlocks $Synthesis $name }
     if ($fit.status -eq 'passed' -and $Synthesis.board) { Add-RtlBoardEvidence $fit $Synthesis.board }
     Set-RtlHardwareStage $Report 'fit' $fit
     if ($fit.status -ne 'passed' -or -not $settings) { return }
@@ -344,6 +440,15 @@ function Add-RtlFitResult($Synthesis, $Report, [string]$LogDirectory, [int]$Time
     Write-RtlProgress 'Running TimeQuest post-fit timing analysis...' 'timing'
     $process = Invoke-RtlProcess $settings.analyzer @($name) $work (Join-Path $directory 'quartus_sta') $TimeoutSeconds
     $timing = Get-RtlQuartusResult $process 'TimeQuest' '\bTimeQuest Timing Analyzer was successful\.' $TimeoutSeconds $Synthesis.failOnWarnings
-    if ($timing.status -eq 'passed') { Add-RtlTimeQuestEvidence $timing $settings $qsf $Report.synthesis.sdcFiles }
+    if ($timing.status -eq 'passed') {
+        Add-RtlTimeQuestEvidence $timing $settings $qsf $Report.synthesis.sdcFiles
+        $canAudit = $timing.status -eq 'passed' -or $timing['reason'] -eq 'slack_violation'
+        if ($settings['busSkew'] -and $canAudit) {
+            Add-RtlBusSkewEvidence $timing $settings $qsf $directory $TimeoutSeconds $Synthesis.failOnWarnings
+        }
+        if ($settings['resetPaths'] -and $canAudit) {
+            Add-RtlResetPathEvidence $timing $settings $qsf $directory $TimeoutSeconds $Synthesis.failOnWarnings
+        }
+    }
     Set-RtlHardwareStage $Report 'timing' $timing
 }

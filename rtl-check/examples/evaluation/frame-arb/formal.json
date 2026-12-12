@@ -1,0 +1,10 @@
+{
+  "top":"frame_accounting_tb","sources":["frame_arb.sv"],"testbenches":["frame_accounting_tb.sv"],
+  "specification":"spec.txt","repairFiles":["frame_arb.sv"],
+  "formal":{"top":"frame_formal","sources":["frame_formal.sv"],"clock":"clk","depth":7,
+            "requiredCovers":["returns_after_gap","next_after_stalled_last"]},
+  "validation":[
+    {"id":"independent-history","top":"frame_history_tb","testbenches":["frame_history_tb.sv"],"passMarker":"HISTORY_PASS"},
+    {"id":"reset-in-frame","top":"frame_reset_tb","testbenches":["frame_reset_tb.sv"],"passMarker":"RESET_PASS"}
+  ]
+}

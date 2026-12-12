@@ -1,0 +1,16 @@
+{
+  "cases": [
+    {
+      "id": "phase-sensitive-ddr-input-delay",
+      "config": "pango-ddr-capture/runtime.json",
+      "mutations": [
+        {"path": "ddr_capture_runtime.v", "before": ".DELAY_STEP(7'd5)", "after": ".DELAY_STEP(7'd8)"}
+      ],
+      "failure": {
+        "stage": "netlist",
+        "reason": "netlist_sdf_timing_violation",
+        "messageContains": "$setup( posedge DI:"
+      }
+    }
+  ]
+}

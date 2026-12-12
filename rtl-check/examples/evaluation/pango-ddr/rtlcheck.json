@@ -1,0 +1,29 @@
+{
+  "top": "pad_edges_tb",
+  "sources": ["ddr_launch.v"],
+  "testbenches": ["pad_edges_tb.sv"],
+  "specification": "spec.txt",
+  "repairFiles": ["ddr_launch.v"],
+  "simulator": {"engine": "modelsim"},
+  "defines": ["PORTABLE_DDR"],
+  "waveform": {"signals": ["pad_edges_tb.clk", "pad_edges_tb.rst_n", "pad_edges_tb.led", "pad_edges_tb.expected_rise", "pad_edges_tb.expected_fall"]},
+  "validation": {"top": "pad_reset_holdout", "testbenches": ["pad_reset_holdout.sv"], "passMarker": "PANGO_DDR_HOLDOUT_PASS"},
+  "synthesis": {
+    "engine": "pango",
+    "top": "ddr_launch",
+    "family": "Logos",
+    "device": "PGL50H",
+    "speedGrade": "-6",
+    "package": "FBG484",
+    "fdc": "ddr_launch.fdc",
+    "board": {"requireAllPins": true},
+    "timing": {
+      "clocks": {"board_clk": 20},
+      "clockToOutput": [
+        {"clock": "board_clk", "port": "led[0]", "minNs": 0, "maxNs": 11},
+        {"clock": "board_clk", "port": "led[1]", "minNs": 0, "maxNs": 11}
+      ]
+    },
+    "netlistSimulation": {"instance": "pad_edges_tb.dut", "timingAnnotation": "sdf", "sdfCorners": ["slow", "fast"]}
+  }
+}

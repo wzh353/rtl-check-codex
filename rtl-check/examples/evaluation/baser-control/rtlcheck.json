@@ -1,0 +1,116 @@
+{
+  "top": "baser_control_tb",
+  "sources": [
+    "baser_block_decoder.sv"
+  ],
+  "specification": "spec.txt",
+  "repairFiles": [
+    "baser_block_decoder.sv"
+  ],
+  "testbenches": [
+    "baser_control_tb.sv"
+  ],
+  "passMarker": "BASER_CONTROL_PASS steps=16 inputs=9 outputs=8 words=11",
+  "validation": [
+    {
+      "id": "layouts",
+      "top": "baser_control_scoreboard_tb",
+      "testbenches": [
+        "baser_control_scoreboard_tb.sv"
+      ],
+      "parameters": {
+        "RUN": 0
+      },
+      "passMarker": "BASER_CONTROL_SCOREBOARD_PASS"
+    },
+    {
+      "id": "fields",
+      "top": "baser_control_scoreboard_tb",
+      "testbenches": [
+        "baser_control_scoreboard_tb.sv"
+      ],
+      "parameters": {
+        "RUN": 1
+      },
+      "passMarker": "BASER_CONTROL_SCOREBOARD_PASS"
+    },
+    {
+      "id": "four-state",
+      "top": "baser_control_scoreboard_tb",
+      "testbenches": [
+        "baser_control_scoreboard_tb.sv"
+      ],
+      "parameters": {
+        "RUN": 2
+      },
+      "passMarker": "BASER_CONTROL_SCOREBOARD_PASS"
+    }
+  ],
+  "waveformAcceptance": {
+    "observer": "baser_control_observer.sv",
+    "observerTop": "baser_control_observer",
+    "expectedSource": "testbench",
+    "verifyVcd": true,
+    "signals": [
+      "baser_control_tb.clk",
+      "baser_control_tb.rst_n",
+      "baser_control_tb.s_valid",
+      "baser_control_tb.s_ready",
+      "baser_control_tb.s_header",
+      "baser_control_tb.s_payload",
+      "baser_control_tb.m_valid",
+      "baser_control_tb.m_ready",
+      "baser_control_tb.m_rxc",
+      "baser_control_tb.m_rxd",
+      "baser_control_tb.m_bad_block",
+      "baser_control_tb.m_error"
+    ],
+    "locations": {
+      "flow": {
+        "file": "baser_control_tb.sv",
+        "anchor": "if ({s_ready,m_valid} !== expected_flow)",
+        "vcdSampleEdge": {
+          "signal": "baser_control_tb.clk",
+          "edge": "posedge"
+        }
+      },
+      "word": {
+        "file": "baser_control_tb.sv",
+        "anchor": "if ({m_error,m_bad_block,m_rxc,m_rxd} !== {expected_error,(expected_error!=0),expected_rxc,expected_rxd})",
+        "vcdSampleEdge": {
+          "signal": "baser_control_tb.clk",
+          "edge": "posedge"
+        }
+      }
+    },
+    "handshakes": {
+      "location": "flow",
+      "reset": {
+        "signal": "baser_control_tb.rst_n",
+        "active": 0
+      },
+      "channels": {
+        "source": {
+          "valid": "baser_control_tb.s_valid",
+          "ready": "baser_control_tb.s_ready",
+          "payload": [
+            "baser_control_tb.s_header",
+            "baser_control_tb.s_payload"
+          ],
+          "holdWhileStalled": true
+        },
+        "delivery": {
+          "valid": "baser_control_tb.m_valid",
+          "ready": "baser_control_tb.m_ready",
+          "payload": [
+            "baser_control_tb.m_rxc",
+            "baser_control_tb.m_rxd",
+            "baser_control_tb.m_bad_block",
+            "baser_control_tb.m_error"
+          ],
+          "holdWhileStalled": true
+        }
+      }
+    }
+  }
+}

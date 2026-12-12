@@ -1,0 +1,184 @@
+{
+  "testbenchProfiles": [
+    {
+      "id": "depth-1",
+      "regressions": [
+        "depth-1"
+      ],
+      "validation": false
+    },
+    {
+      "id": "depth-3",
+      "regressions": [
+        "depth-3"
+      ],
+      "validation": false
+    },
+    {
+      "id": "depth-5",
+      "regressions": [
+        "depth-5"
+      ],
+      "validation": false
+    },
+    {
+      "id": "independent",
+      "regressions": [],
+      "validation": true
+    }
+  ],
+  "cases": [
+    {
+      "id": "address-width-from-count-width",
+      "config": "queue/boundary.json",
+      "mutations": [
+        {
+          "path": "stream_queue.sv",
+          "before": "localparam integer PTR_WIDTH = DEPTH > 1 ? $clog2(DEPTH) : 1,",
+          "after": "localparam integer PTR_WIDTH = $clog2($clog2(DEPTH + 1) + 1),"
+        }
+      ],
+      "failure": {
+        "stage": "regression",
+        "regression": "depth-5",
+        "messageContains": "depth=5 fill without bypass expected last/data=02a",
+        "assertion": {
+          "file": "queue_boundary_tb.sv"
+        }
+      }
+    },
+    {
+      "id": "same-data-skips-last",
+      "config": "queue/boundary.json",
+      "mutations": [
+        {
+          "path": "stream_queue.sv",
+          "before": "slots[write_ptr] <= {in_last, in_data};",
+          "after": "if (!(pop && read_ptr == write_ptr && out_data == in_data)) slots[write_ptr] <= {in_last, in_data};"
+        }
+      ],
+      "failure": {
+        "stage": "regression",
+        "regression": "depth-1",
+        "messageContains": "depth=1 drain after wrap expected last/data=0a5",
+        "assertion": {
+          "file": "queue_boundary_tb.sv"
+        }
+      }
+    },
+    {
+      "id": "reset-blocked-by-valid",
+      "config": "queue/boundary.json",
+      "mutations": [
+        {
+          "path": "stream_queue.sv",
+          "before": "if (!rst_n) begin",
+          "after": "if (!rst_n && !in_valid) begin"
+        }
+      ],
+      "failure": {
+        "stage": "regression",
+        "regression": "depth-1",
+        "messageContains": "depth=1 fresh input without bypass expected valid/ready=0/1",
+        "assertion": {
+          "file": "queue_boundary_tb.sv"
+        }
+      }
+    },
+    {
+      "id": "write-first-replacement",
+      "config": "queue/boundary.json",
+      "mutations": [
+        {
+          "path": "stream_queue.sv",
+          "before": "assign {out_last, out_data} = slots[read_ptr];",
+          "after": "assign {out_last, out_data} = (pop && push && read_ptr == write_ptr) ? {in_last, in_data} : slots[read_ptr];"
+        }
+      ],
+      "failure": {
+        "stage": "regression",
+        "regression": "depth-1",
+        "messageContains": "depth=1 release full stall expected last/data=02a",
+        "assertion": {
+          "file": "queue_boundary_tb.sv"
+        }
+      }
+    },
+    {
+      "id": "rejects-full-replacement",
+      "config": "queue/boundary.json",
+      "mutations": [
+        {
+          "path": "stream_queue.sv",
+          "before": "(used < COUNT_WIDTH'(DEPTH)) || pop",
+          "after": "(used < COUNT_WIDTH'(DEPTH)) || (pop && !in_valid)"
+        }
+      ],
+      "failure": {
+        "stage": "regression",
+        "regression": "depth-1",
+        "messageContains": "depth=1 release full stall expected valid/ready=1/1",
+        "assertion": {
+          "file": "queue_boundary_tb.sv"
+        }
+      }
+    },
+    {
+      "id": "wraps-read-at-power-of-two",
+      "config": "queue/boundary.json",
+      "mutations": [
+        {
+          "path": "stream_queue.sv",
+          "before": "read_ptr <= advance(read_ptr);",
+          "after": "read_ptr <= read_ptr + 1'b1;"
+        }
+      ],
+      "failure": {
+        "stage": "regression",
+        "regression": "depth-1",
+        "messageContains": "depth=1 same data opposite last expected last/data=1a5",
+        "assertion": {
+          "file": "queue_boundary_tb.sv"
+        }
+      }
+    },
+    {
+      "id": "increments-single-word-write-pointer",
+      "config": "queue/boundary.json",
+      "mutations": [
+        {
+          "path": "stream_queue.sv",
+          "before": "write_ptr <= advance(write_ptr);",
+          "after": "write_ptr <= DEPTH == 1 ? write_ptr + 1'b1 : advance(write_ptr);"
+        }
+      ],
+      "failure": {
+        "stage": "regression",
+        "regression": "depth-1",
+        "messageContains": "depth=1 same data opposite last expected last/data=1a5",
+        "assertion": {
+          "file": "queue_boundary_tb.sv"
+        }
+      }
+    },
+    {
+      "id": "reset-depends-on-ready",
+      "config": "queue/boundary.json",
+      "mutations": [
+        {
+          "path": "stream_queue.sv",
+          "before": "if (!rst_n) begin",
+          "after": "if (!rst_n && out_ready) begin"
+        }
+      ],
+      "failure": {
+        "stage": "regression",
+        "regression": "depth-1",
+        "messageContains": "depth=1 initial reset expected valid/ready=0/1",
+        "assertion": {
+          "file": "queue_boundary_tb.sv"
+        }
+      }
+    }
+  ]
+}

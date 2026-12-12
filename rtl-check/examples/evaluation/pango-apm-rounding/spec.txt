@@ -1,0 +1,3 @@
+Multiply two independent signed Q1.7 operand pairs and return Q1.7 outputs. Keep the full product before rescaling by 128. Round to the nearest signed integer with ties to even, and saturate at the signed eight-bit endpoints. With enable asserted, both outputs update at the rising edge. Otherwise both outputs hold. Active-low synchronous reset takes priority over enable.
+
+On the configured Logos PGL50H, implement the preferred multiplier in an APM and keep the auxiliary multiplier in fabric. Preserve the named instances and their ports for fitted resource verification.

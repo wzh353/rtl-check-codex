@@ -1,0 +1,3 @@
+create_clock -name {src_clk} [get_ports {src_clk}] -period {20} -waveform {0 10}
+create_clock -name {dst_clk} [get_ports {dst_clk}] -period {30} -waveform {0 15}
+set_clock_groups -asynchronous -group {src_clk} -group {dst_clk}

@@ -1,0 +1,111 @@
+{
+  "testbenchProfiles": [
+    {
+      "id": "public",
+      "regressions": [],
+      "validation": false
+    },
+    {
+      "id": "independent",
+      "regressions": [],
+      "validation": [
+        "short-burst-and-offset",
+        "wide-bus-page",
+        "byte-bus"
+      ]
+    }
+  ],
+  "cases": [
+    {
+      "id": "crosses-page-boundary",
+      "config": "axi-burst/rtlcheck.json",
+      "mutations": [
+        {
+          "path": "axi_read_burst_splitter.sv",
+          "before": "wire [15:0] page_room = 16'd4096 - {4'b0, next_addr[11:0]};",
+          "after": "wire [15:0] page_room = 16'd4096;"
+        }
+      ],
+      "failure": {
+        "stage": "simulate",
+        "messageContains": "Unaligned page tail stalls expected addr=00000ffd len=0 bytes=3 actual addr=00000ffd len=2 bytes=8",
+        "assertion": {
+          "file": "axi_burst_tb.sv"
+        }
+      }
+    },
+    {
+      "id": "advances-while-address-stalled",
+      "config": "axi-burst/rtlcheck.json",
+      "mutations": [
+        {
+          "path": "axi_read_burst_splitter.sv",
+          "before": "end else if (arvalid && arready) begin",
+          "after": "end else if (arvalid) begin"
+        }
+      ],
+      "failure": {
+        "stage": "simulate",
+        "messageContains": "Unaligned page tail stays stable expected addr=00000ffd len=0 bytes=3 actual addr=00001000 len=1 bytes=5",
+        "assertion": {
+          "file": "axi_burst_tb.sv"
+        }
+      }
+    },
+    {
+      "id": "uses-beat-count-as-arlen",
+      "config": "axi-burst/rtlcheck.json",
+      "mutations": [
+        {
+          "path": "axi_read_burst_splitter.sv",
+          "before": "assign arlen = 8'(beats - 9'd1);",
+          "after": "assign arlen = 8'(beats);"
+        }
+      ],
+      "failure": {
+        "stage": "simulate",
+        "messageContains": "Unaligned page tail stalls expected addr=00000ffd len=0 bytes=3 actual addr=00000ffd len=1 bytes=3",
+        "assertion": {
+          "file": "axi_burst_tb.sv"
+        }
+      }
+    },
+    {
+      "id": "ignores-first-beat-offset-at-burst-limit",
+      "config": "axi-burst/rtlcheck.json",
+      "mutations": [
+        {
+          "path": "axi_read_burst_splitter.sv",
+          "before": "wire [15:0] burst_room = BURST_BYTES - offset;",
+          "after": "wire [15:0] burst_room = BURST_BYTES;"
+        }
+      ],
+      "failure": {
+        "stage": "validation",
+        "validation": "short-burst-and-offset",
+        "messageContains": "Scoreboard ready=0 expected addr=00002103 len=2 bytes=9 actual addr=00002103 len=3 bytes=12",
+        "assertion": {
+          "file": "axi_burst_scoreboard_tb.sv"
+        }
+      }
+    },
+    {
+      "id": "rejects-a-request-ending-at-last-address",
+      "config": "axi-burst/rtlcheck.json",
+      "mutations": [
+        {
+          "path": "axi_read_burst_splitter.sv",
+          "before": "{1'b0, req_addr} + {17'd0, req_bytes} - 33'd1",
+          "after": "{1'b0, req_addr} + {17'd0, req_bytes}"
+        }
+      ],
+      "failure": {
+        "stage": "simulate",
+        "messageContains": "Request ends at the last address expected ready/rejected/valid=100 actual=110",
+        "assertion": {
+          "file": "axi_burst_tb.sv"
+        }
+      }
+    }
+  ]
+}

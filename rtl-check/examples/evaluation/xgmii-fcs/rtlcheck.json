@@ -1,0 +1,136 @@
+{
+  "top": "xgmii_fcs_tb",
+  "sources": [
+    "xgmii_frame_check64.sv"
+  ],
+  "supportFiles": [
+    "xgmii_wire_vectors.svh"
+  ],
+  "includeDirs": [
+    "."
+  ],
+  "specification": "spec.txt",
+  "repairFiles": [
+    "xgmii_frame_check64.sv"
+  ],
+  "testbenches": [
+    "xgmii_fcs_tb.sv"
+  ],
+  "passMarker": "XGMII_FCS_PASS steps=37 inputs=31 outputs=3 observations=5",
+  "validation": [
+    {
+      "id": "layouts",
+      "top": "xgmii_fcs_scoreboard_tb",
+      "testbenches": [
+        "xgmii_fcs_scoreboard_tb.sv"
+      ],
+      "parameters": {
+        "RUN": 0
+      },
+      "passMarker": "XGMII_FCS_SCOREBOARD_PASS"
+    },
+    {
+      "id": "errors",
+      "top": "xgmii_fcs_scoreboard_tb",
+      "testbenches": [
+        "xgmii_fcs_scoreboard_tb.sv"
+      ],
+      "parameters": {
+        "RUN": 1
+      },
+      "passMarker": "XGMII_FCS_SCOREBOARD_PASS"
+    },
+    {
+      "id": "boundaries",
+      "top": "xgmii_fcs_scoreboard_tb",
+      "testbenches": [
+        "xgmii_fcs_scoreboard_tb.sv"
+      ],
+      "parameters": {
+        "RUN": 2
+      },
+      "passMarker": "XGMII_FCS_SCOREBOARD_PASS"
+    }
+  ],
+  "waveformAcceptance": {
+    "observer": "xgmii_fcs_observer.sv",
+    "observerTop": "xgmii_fcs_observer",
+    "expectedSource": "testbench",
+    "verifyVcd": true,
+    "xgmii": {
+      "channel": "source",
+      "data": "xgmii_fcs_tb.s_rxd",
+      "control": "xgmii_fcs_tb.s_rxc",
+      "verdictChannel": "verdict"
+    },
+    "signals": [
+      "xgmii_fcs_tb.clk",
+      "xgmii_fcs_tb.rst_n",
+      "xgmii_fcs_tb.s_valid",
+      "xgmii_fcs_tb.m_ready",
+      "xgmii_fcs_tb.s_rxd",
+      "xgmii_fcs_tb.s_rxc",
+      "xgmii_fcs_tb.s_ready",
+      "xgmii_fcs_tb.m_valid",
+      "xgmii_fcs_tb.m_good",
+      "xgmii_fcs_tb.m_terminated",
+      "xgmii_fcs_tb.m_error",
+      "xgmii_fcs_tb.m_length",
+      "xgmii_fcs_tb.m_start_lane",
+      "xgmii_fcs_tb.m_end_lane",
+      "xgmii_fcs_tb.m_seen_fcs",
+      "xgmii_fcs_tb.m_computed_fcs"
+    ],
+    "locations": {
+      "flow": {
+        "file": "xgmii_fcs_tb.sv",
+        "anchor": "if ({s_ready,m_valid} !== expected_flow)",
+        "vcdSampleEdge": {
+          "signal": "xgmii_fcs_tb.clk",
+          "edge": "posedge"
+        }
+      },
+      "verdict": {
+        "file": "xgmii_fcs_tb.sv",
+        "anchor": "if ({m_good,m_terminated,m_error,m_length,m_start_lane,m_end_lane,m_seen_fcs,m_computed_fcs} !== expected_verdict)",
+        "vcdSampleEdge": {
+          "signal": "xgmii_fcs_tb.clk",
+          "edge": "posedge"
+        }
+      }
+    },
+    "handshakes": {
+      "location": "flow",
+      "reset": {
+        "signal": "xgmii_fcs_tb.rst_n",
+        "active": 0
+      },
+      "channels": {
+        "source": {
+          "valid": "xgmii_fcs_tb.s_valid",
+          "ready": "xgmii_fcs_tb.s_ready",
+          "payload": [
+            "xgmii_fcs_tb.s_rxd",
+            "xgmii_fcs_tb.s_rxc"
+          ],
+          "holdWhileStalled": true
+        },
+        "verdict": {
+          "valid": "xgmii_fcs_tb.m_valid",
+          "ready": "xgmii_fcs_tb.m_ready",
+          "payload": [
+            "xgmii_fcs_tb.m_good",
+            "xgmii_fcs_tb.m_terminated",
+            "xgmii_fcs_tb.m_error",
+            "xgmii_fcs_tb.m_length",
+            "xgmii_fcs_tb.m_start_lane",
+            "xgmii_fcs_tb.m_end_lane",
+            "xgmii_fcs_tb.m_seen_fcs",
+            "xgmii_fcs_tb.m_computed_fcs"
+          ],
+          "holdWhileStalled": true
+        }
+      }
+    }
+  }
+}

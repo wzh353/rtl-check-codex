@@ -1,0 +1,33 @@
+{
+  "top": "axi_read_burst_splitter",
+  "sources": [
+    "axi_read_burst_splitter.sv"
+  ],
+  "specification": "spec.txt",
+  "repairFiles": [
+    "axi_read_burst_splitter.sv"
+  ],
+  "formal": {
+    "top": "axi_burst_formal",
+    "sources": [
+      "axi_burst_formal.sv"
+    ],
+    "clock": "clk",
+    "depth": 7,
+    "replay": {
+      "dut": "axi_read_burst_splitter",
+      "outputGuards": {
+        "araddr": "arvalid",
+        "arlen": "arvalid",
+        "arsize": "arvalid",
+        "arburst": "arvalid",
+        "ar_payload_bytes": "arvalid"
+      }
+    },
+    "requiredCovers": [
+      "reaches_next_page",
+      "max_incr",
+      "unblocks_held_address"
+    ]
+  }
+}

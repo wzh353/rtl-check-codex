@@ -1,0 +1,18 @@
+{
+  "top": "signed_sat_add_tb",
+  "sources": ["signed_sat_add.sv"],
+  "testbenches": ["signed_sat_add_tb.sv"],
+  "specification": "spec.txt",
+  "repairFiles": ["signed_sat_add.sv"],
+  "lint": {
+    "engine": "verilator",
+    "top": "signed_sat_add",
+    "parameters": {"WIDTH": 8},
+    "warningsAsErrors": ["WIDTH"]
+  },
+  "validation": {
+    "top": "signed_sat_add_validation",
+    "testbenches": ["signed_sat_add_validation.sv"],
+    "passMarker": "SIGNED_SAT_PASS pairs=65536 positive_clips=8128 negative_clips=8256"
+  }
+}

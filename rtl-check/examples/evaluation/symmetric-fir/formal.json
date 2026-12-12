@@ -1,0 +1,31 @@
+{
+  "top": "symmetric_fir",
+  "sources": [
+    "symmetric_fir.sv"
+  ],
+  "parameters": {
+    "WIDTH": 4
+  },
+  "specification": "spec.txt",
+  "repairFiles": [
+    "symmetric_fir.sv"
+  ],
+  "formal": {
+    "top": "fir_formal",
+    "clock": "clk",
+    "sources": [
+      "fir_formal.sv"
+    ],
+    "depth": 8,
+    "requiredCovers": [
+      "negative_tie",
+      "positive_clip",
+      "negative_clip",
+      "replace_full",
+      "flush_full"
+    ],
+    "replay": {
+      "dut": "symmetric_fir"
+    }
+  }
+}

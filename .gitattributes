@@ -1,0 +1,4 @@
+* text=auto eol=lf
+# Preserve simulator fixtures, source anchors and the imported Skill byte-for-byte.
+rtl-check/** -text whitespace=cr-at-eol
+skill/** -text whitespace=cr-at-eol

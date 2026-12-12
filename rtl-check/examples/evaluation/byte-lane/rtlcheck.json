@@ -1,0 +1,13 @@
+{
+  "top": "byte_lane_smoke_tb",
+  "sources": ["byte_lane.sv"], "testbenches": ["byte_lane_smoke_tb.sv"],
+  "repairFiles": ["byte_lane.sv"], "specification": "spec.txt",
+  "formal": {
+    "top": "byte_lane_formal", "sources": ["byte_lane_formal.sv"], "depth": 1,
+    "requiredCovers": ["bank_boundary", "last_byte", "disabled_last"],
+    "replay": {"dut": "byte_lane"}
+  },
+  "validation": [
+    {"id":"address-data-strobe-enable","top":"byte_lane_matrix_tb","testbenches":["byte_lane_matrix_tb.sv"],"passMarker":"MATRIX_PASS"}
+  ]
+}

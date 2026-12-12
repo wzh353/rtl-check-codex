@@ -1,0 +1,31 @@
+{
+  "top": "mac_tb",
+  "sources": ["signed_mac.sv"],
+  "testbenches": ["mac_tb.sv"],
+  "simulator": {"engine": "modelsim"},
+  "waveform": {"signals": ["mac_tb.clk", "mac_tb.rst_n", "mac_tb.clear", "mac_tb.en", "mac_tb.a", "mac_tb.b", "mac_tb.acc", "mac_tb.expected"]},
+  "passMarker": "MAC_PASS samples=12",
+  "specification": "spec.txt",
+  "repairFiles": ["signed_mac.sv"],
+  "synthesis": {
+    "engine": "gowin",
+    "device": "GW1NR-LV9QN88PC6/I5",
+    "deviceVariant": "GW1NR-9C",
+    "top": "signed_mac",
+    "dspBlocks": {"DSP": {"min": 1, "max": 1}, "MULTADDALU18X18": {"min": 1, "max": 1}},
+    "netlistSimulation": {
+      "instance": "mac_tb.dut",
+      "timingAnnotation": "sdf",
+      "sdfSelections": ["minimum", "typical", "maximum"]
+    }
+  },
+  "validation": [
+    {
+      "id": "signed-corners-and-wrap",
+      "top": "mac_validation_tb",
+      "simulator": {"engine": "icarus"},
+      "testbenches": ["mac_validation_tb.sv"],
+      "passMarker": "MAC_VALIDATED checks=326"
+    }
+  ]
+}

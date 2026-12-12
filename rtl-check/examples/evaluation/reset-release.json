@@ -1,0 +1,10 @@
+{
+  "cases":[
+    {"id":"releases-one-edge-early","config":"reset-release/rtlcheck.json",
+     "mutations":[{"path":"reset_release.sv","before":"released <= first_stage;","after":"released <= 1'b1;"}],
+     "failure":{"stage":"simulate","messageContains":"First release edge expected=0 actual=1","assertion":{"file":"reset_release_tb.sv"}}},
+    {"id":"misses-off-clock-assertion","config":"reset-release/rtlcheck.json",
+     "mutations":[{"path":"reset_release.sv","before":"posedge clk or negedge arst_n","after":"posedge clk"}],
+     "failure":{"stage":"simulate","messageContains":"Asynchronous assertion expected=0 actual=x","assertion":{"file":"reset_release_tb.sv"}}}
+  ]
+}

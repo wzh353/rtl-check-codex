@@ -1,0 +1,98 @@
+{
+  "top": "ram_provenance_tb",
+  "sources": [
+    "ram_response.sv"
+  ],
+  "testbenches": [
+    "ram_provenance_tb.sv"
+  ],
+  "passMarker": "RAM_PROVENANCE_PASS edges=38 requests=14 responses=11",
+  "waveformAcceptance": {
+    "observer": "ram_provenance_observer.sv",
+    "observerTop": "ram_provenance_observer",
+    "expectedSource": "testbench",
+    "verifyVcd": true,
+    "signals": [
+      "ram_provenance_tb.clk",
+      "ram_provenance_tb.rst_n",
+      "ram_provenance_tb.wr_en",
+      "ram_provenance_tb.wr_addr",
+      "ram_provenance_tb.wr_data",
+      "ram_provenance_tb.req_valid",
+      "ram_provenance_tb.req_gate",
+      "ram_provenance_tb.req_ready",
+      "ram_provenance_tb.req_addr",
+      "ram_provenance_tb.req_tag",
+      "ram_provenance_tb.rsp_valid",
+      "ram_provenance_tb.rsp_ready",
+      "ram_provenance_tb.rsp_data",
+      "ram_provenance_tb.rsp_tag"
+    ],
+    "locations": {
+      "flow": {
+        "file": "ram_provenance_tb.sv",
+        "anchor": "if (rsp_valid !== expected_valid)",
+        "vcdSampleEdge": {
+          "signal": "ram_provenance_tb.clk",
+          "edge": "posedge"
+        }
+      }
+    },
+    "handshakes": {
+      "domains": {
+        "ram": {
+          "location": "flow",
+          "reset": {
+            "signal": "ram_provenance_tb.rst_n",
+            "active": 0
+          },
+          "channels": {
+            "writes": {
+              "valid": "ram_provenance_tb.wr_en",
+              "ready": "ram_provenance_tb.rst_n",
+              "payload": [
+                "ram_provenance_tb.wr_addr",
+                "ram_provenance_tb.wr_data"
+              ]
+            },
+            "requests": {
+              "valid": "ram_provenance_tb.req_valid",
+              "ready": "ram_provenance_tb.req_ready",
+              "payload": [
+                "ram_provenance_tb.req_addr",
+                "ram_provenance_tb.req_tag"
+              ]
+            },
+            "responses": {
+              "valid": "ram_provenance_tb.rsp_valid",
+              "ready": "ram_provenance_tb.rsp_ready",
+              "payload": [
+                "ram_provenance_tb.rsp_data",
+                "ram_provenance_tb.rsp_tag"
+              ]
+            }
+          }
+        }
+      }
+    },
+    "ramTransactions": {
+      "write": {
+        "channel": "writes",
+        "address": "ram_provenance_tb.wr_addr",
+        "data": "ram_provenance_tb.wr_data"
+      },
+      "request": {
+        "channel": "requests",
+        "address": "ram_provenance_tb.req_addr",
+        "tag": "ram_provenance_tb.req_tag"
+      },
+      "response": {
+        "channel": "responses",
+        "data": "ram_provenance_tb.rsp_data",
+        "tag": "ram_provenance_tb.rsp_tag"
+      },
+      "readDuringWrite": "write_first",
+      "retainMemoryOnReset": true
+    }
+  }
+}

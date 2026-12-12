@@ -1,0 +1,28 @@
+{
+  "testbenchProfiles": [
+    {"id":"full-width","regressions":[],"validation":false},
+    {"id":"stalls","regressions":["backpressure"],"validation":false},
+    {"id":"masked-ends","regressions":["masked-ends"],"validation":false},
+    {"id":"independent-events","regressions":[],"validation":["packet-events"]}
+  ],
+  "cases": [
+    {
+      "id":"advance-on-stall",
+      "config":"axis-narrow/rtlcheck.json",
+      "mutations":[{"path":"axis_narrow.sv","before":"end else if (m_valid && m_ready) begin","after":"end else if (m_valid) begin"}],
+      "failure":{"stage":"regression","regression":"backpressure","messageContains":"hold first byte expected keep=1 last=0 data=a1 actual keep=1 last=1 data=c5","assertion":{"file":"axis_narrow_tb.sv","line":30}}
+    },
+    {
+      "id":"lose-low-byte-last",
+      "config":"axis-narrow/rtlcheck.json",
+      "mutations":[{"path":"axis_narrow.sv","before":"assign m_last = frame_end && (pending != 2'b11);","after":"assign m_last = frame_end && (pending == 2'b10 || !m_keep);"}],
+      "failure":{"stage":"regression","regression":"masked-ends","messageContains":"retire low-byte tail expected keep=1 last=1 data=3e actual keep=1 last=0 data=3e","assertion":{"file":"axis_narrow_tb.sv","line":30}}
+    },
+    {
+      "id":"drop-empty-packet-end",
+      "config":"axis-narrow/rtlcheck.json",
+      "mutations":[{"path":"axis_narrow.sv","before":"frame_end <= s_last;","after":"frame_end <= s_last && (|s_keep);"}],
+      "failure":{"stage":"validation","validation":"packet-events","messageContains":"packet event index=7 expected=100 actual=004","assertion":{"file":"axis_packet_tb.sv"}}
+    }
+  ]
+}

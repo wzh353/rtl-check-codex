@@ -1,0 +1,157 @@
+{
+  "testbenchProfiles": [
+    {
+      "id": "sampling",
+      "cdc": false,
+      "validation": true
+    },
+    {
+      "id": "structural",
+      "cdc": true,
+      "validation": true
+    }
+  ],
+  "cases": [
+    {
+      "id": "status-votes-first-stage",
+      "config": "reset-domains/rtlcheck.json",
+      "mutations": [
+        {
+          "path": "reset_domains.sv",
+          "before": "assign a_ok = a_reset_n;",
+          "after": "assign a_ok = a_reset_n & a_first;"
+        }
+      ],
+      "failure": {
+        "stage": "cdc",
+        "reason": "chain_violation",
+        "messageContains": "CDC chain 'a'"
+      }
+    },
+    {
+      "id": "raw-reset-masked-data",
+      "config": "reset-domains/rtlcheck.json",
+      "mutations": [
+        {
+          "path": "reset_domains.sv",
+          "before": "always @(posedge aclk or negedge a_reset_n)\n        if (!a_reset_n) a_q <= 0;\n        else a_q <= a_data;",
+          "after": "always @(posedge aclk or negedge arst_n)\n        if (!arst_n) a_q <= 0;\n        else a_q <= a_reset_n & a_data;"
+        }
+      ],
+      "failure": {
+        "stage": "cdc",
+        "reason": "chain_violation",
+        "messageContains": "CDC chain 'a'"
+      }
+    },
+    {
+      "id": "release-b-early",
+      "config": "reset-domains/rtlcheck.json",
+      "mutations": [
+        {
+          "path": "reset_domains.sv",
+          "before": "b_reset_n <= b_second;",
+          "after": "b_reset_n <= b_first;"
+        }
+      ],
+      "failure": {
+        "stage": "simulate",
+        "messageContains": "B2 A stopped high expected=",
+        "assertion": {
+          "file": "reset_domains_tb.sv"
+        }
+      }
+    },
+    {
+      "id": "release-b-follows-a",
+      "config": "reset-domains/rtlcheck.json",
+      "mutations": [
+        {
+          "path": "reset_domains.sv",
+          "before": "posedge bclk or negedge arst_n",
+          "after": "posedge aclk or negedge arst_n"
+        }
+      ],
+      "failure": {
+        "stage": "simulate",
+        "messageContains": "A3 first capture expected=",
+        "assertion": {
+          "file": "reset_domains_tb.sv"
+        }
+      }
+    },
+    {
+      "id": "a-gated-release",
+      "config": "reset-domains/rtlcheck.json",
+      "mutations": [
+        {
+          "path": "reset_domains.sv",
+          "before": "posedge aclk or negedge arst_n",
+          "after": "posedge (aclk & arst_n) or negedge arst_n"
+        }
+      ],
+      "failure": {
+        "stage": "simulate",
+        "messageContains": "restart A1 B1 expected=",
+        "assertion": {
+          "file": "reset_domains_tb.sv"
+        }
+      }
+    },
+    {
+      "id": "a-misses-high-pulse",
+      "config": "reset-domains/rtlcheck.json",
+      "mutations": [
+        {
+          "path": "reset_domains.sv",
+          "before": "always @(posedge aclk or negedge arst_n) begin\n        if (!arst_n) begin",
+          "after": "wire reset_a = arst_n | bclk;\n    always @(posedge aclk or negedge reset_a) begin\n        if (!reset_a) begin"
+        }
+      ],
+      "failure": {
+        "stage": "simulate",
+        "messageContains": "off-clock assertion while both high expected=",
+        "assertion": {
+          "file": "reset_domains_tb.sv"
+        }
+      }
+    },
+    {
+      "id": "a-consumer-early",
+      "config": "reset-domains/rtlcheck.json",
+      "mutations": [
+        {
+          "path": "reset_domains.sv",
+          "before": "posedge aclk or negedge a_reset_n)\n        if (!a_reset_n)",
+          "after": "posedge aclk or negedge arst_n)\n        if (!arst_n)"
+        }
+      ],
+      "failure": {
+        "stage": "simulate",
+        "messageContains": "A1 B stopped expected=",
+        "assertion": {
+          "file": "reset_domains_tb.sv"
+        }
+      }
+    },
+    {
+      "id": "a-data-depends-on-b",
+      "config": "reset-domains/rtlcheck.json",
+      "mutations": [
+        {
+          "path": "reset_domains.sv",
+          "before": "else a_q <= a_data;",
+          "after": "else a_q <= a_data & b_data;"
+        }
+      ],
+      "failure": {
+        "stage": "validation",
+        "validation": "histories",
+        "messageContains": "history=",
+        "assertion": {
+          "file": "reset_domain_histories_tb.sv"
+        }
+      }
+    }
+  ]
+}

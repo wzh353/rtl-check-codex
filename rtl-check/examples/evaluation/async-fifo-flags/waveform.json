@@ -1,0 +1,121 @@
+{
+  "top": "fifo_smoke_tb",
+  "sources": [
+    "async_fifo4.sv"
+  ],
+  "testbenches": [
+    "fifo_smoke_tb.sv"
+  ],
+  "specification": "spec.txt",
+  "repairFiles": [
+    "async_fifo4.sv"
+  ],
+  "regressions": [
+    {
+      "id": "four-word-boundary",
+      "top": "fifo_boundary_tb",
+      "testbenches": [
+        "fifo_boundary_tb.sv"
+      ]
+    },
+    {
+      "passMarker": "FIFO_FLAG_WAVE_PASS",
+      "id": "flag-waves",
+      "top": "fifo_flag_wave_tb",
+      "testbenches": [
+        "fifo_flag_wave_tb.sv"
+      ]
+    }
+  ],
+  "validation": [
+    {
+      "id": "ordered-payload",
+      "top": "flags_model_tb",
+      "testbenches": [
+        "flags_model_tb.sv"
+      ],
+      "passMarker": "FLAGS_VALIDATED"
+    }
+  ],
+  "cdc": {
+    "top": "async_fifo4",
+    "chains": [
+      {
+        "id": "write0",
+        "source": "wgray[0]",
+        "sourceClock": "wclk",
+        "destination": "wg2[0]",
+        "destinationClock": "rclk",
+        "stages": 2
+      },
+      {
+        "id": "write1",
+        "source": "wgray[1]",
+        "sourceClock": "wclk",
+        "destination": "wg2[1]",
+        "destinationClock": "rclk",
+        "stages": 2
+      },
+      {
+        "id": "write2",
+        "source": "wgray[2]",
+        "sourceClock": "wclk",
+        "destination": "wg2[2]",
+        "destinationClock": "rclk",
+        "stages": 2
+      },
+      {
+        "id": "read0",
+        "source": "rgray[0]",
+        "sourceClock": "rclk",
+        "destination": "rg2[0]",
+        "destinationClock": "wclk",
+        "stages": 2
+      },
+      {
+        "id": "read1",
+        "source": "rgray[1]",
+        "sourceClock": "rclk",
+        "destination": "rg2[1]",
+        "destinationClock": "wclk",
+        "stages": 2
+      },
+      {
+        "id": "read2",
+        "source": "rgray[2]",
+        "sourceClock": "rclk",
+        "destination": "rg2[2]",
+        "destinationClock": "wclk",
+        "stages": 2
+      }
+    ]
+  },
+  "waveformAcceptance": {
+    "locations": {
+      "full": {
+        "anchor": "if (wfull !== expected_flag)",
+        "file": "fifo_flag_wave_tb.sv"
+      },
+      "empty": {
+        "anchor": "if (rempty !== expected_flag)",
+        "file": "fifo_flag_wave_tb.sv"
+      }
+    },
+    "observer": "fifo_flag_observer.sv",
+    "signals": [
+      "fifo_flag_wave_tb.rst_n",
+      "fifo_flag_wave_tb.wclk",
+      "fifo_flag_wave_tb.rclk",
+      "fifo_flag_wave_tb.wreq",
+      "fifo_flag_wave_tb.rreq",
+      "fifo_flag_wave_tb.wdata",
+      "fifo_flag_wave_tb.wfull",
+      "fifo_flag_wave_tb.rempty",
+      "fifo_flag_wave_tb.rdata"
+    ],
+    "expectedSource": "testbench",
+    "observerTop": "fifo_flag_observer",
+    "verifyVcd": true,
+    "regression": "flag-waves"
+  }
+}

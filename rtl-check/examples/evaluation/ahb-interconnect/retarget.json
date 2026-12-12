@@ -1,0 +1,27 @@
+{
+  "top":"ahb_retarget_tb", "sources":["ahb_lite_switch.sv"], "testbenches":["ahb_retarget_tb.sv"],
+  "specification":"spec.txt", "passMarker":"AHB_RETARGET_PASS", "repairFiles":["ahb_lite_switch.sv"],
+  "validation":[
+    {"id":"target-history", "top":"ahb_switch_history_tb", "testbenches":["ahb_switch_history_tb.sv"], "passMarker":"AHB_SWITCH_HISTORY_PASS"},
+    {"id":"reverse-retarget", "top":"ahb_retarget_history_tb", "testbenches":["ahb_retarget_history_tb.sv"], "passMarker":"AHB_RETARGET_HISTORY_PASS"}
+  ],
+  "waveformAcceptance":{
+    "observer":"ahb_retarget_observer.sv", "observerTop":"ahb_retarget_observer", "expectedSource":"testbench", "verifyVcd":true,
+    "signals":["ahb_retarget_tb.HCLK", "ahb_retarget_tb.HRESETn", "ahb_retarget_tb.HADDR", "ahb_retarget_tb.HTRANS",
+      "ahb_retarget_tb.S_HREADYOUT", "ahb_retarget_tb.S_HRESP", "ahb_retarget_tb.S0_HRDATA", "ahb_retarget_tb.S1_HRDATA",
+      "ahb_retarget_tb.HSEL", "ahb_retarget_tb.HREADY", "ahb_retarget_tb.HRESP", "ahb_retarget_tb.HRDATA",
+      "ahb_retarget_tb.address_offer", "ahb_retarget_tb.address_idle", "ahb_retarget_tb.right_offer"],
+    "locations":{
+      "control":{"file":"ahb_retarget_tb.sv", "anchor":"if ({HSEL,HREADY,HRESP} !== {exp_select,exp_response})", "vcdSampleEdge":{"signal":"ahb_retarget_tb.HCLK", "edge":"posedge"}},
+      "read":{"file":"ahb_retarget_tb.sv", "anchor":"if (exp_data !== 32'hxxxxxxxx && HRDATA !== exp_data)", "vcdSampleEdge":{"signal":"ahb_retarget_tb.HCLK", "edge":"posedge"}}
+    },
+    "handshakes":{
+      "location":"control", "reset":{"signal":"ahb_retarget_tb.HRESETn", "active":0},
+      "channels":{"address":{"valid":"ahb_retarget_tb.address_offer", "ready":"ahb_retarget_tb.HREADY",
+        "payload":["ahb_retarget_tb.HADDR", "ahb_retarget_tb.HTRANS"], "holdWhileStalled":true,
+        "holdCancellation":{"stalled":{"signal":"ahb_retarget_tb.HRESP", "active":1},
+          "withdrawal":{"signal":"ahb_retarget_tb.address_idle", "active":1}},
+        "payloadChangeWhen":{"ahb_retarget_tb.HADDR":{"signal":"ahb_retarget_tb.HRESP", "active":1}}}}
+    }
+  }
+}

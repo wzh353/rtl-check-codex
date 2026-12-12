@@ -1,0 +1,29 @@
+{
+  "cases": [
+    {
+      "id": "same-reset-behavior",
+      "config": "reset-release/equivalence.json",
+      "mutations": [
+        {"path": "reset_release.sv", "before": "released <= first_stage;", "after": "released <= first_stage | 1'b0;"}
+      ],
+      "equivalence": {
+        "top": "reset_release",
+        "bounded": {"clock": "clk", "reset": "arst_n", "resetValue": 0, "depth": 6},
+        "induction": {"maxDepth": 5}
+      }
+    },
+    {
+      "id": "missed-asynchronous-clear",
+      "config": "reset-release/equivalence.json",
+      "mutations": [
+        {"path": "reset_release.sv", "before": "posedge clk or negedge arst_n", "after": "posedge clk"}
+      ],
+      "equivalence": {
+        "top": "reset_release",
+        "bounded": {"clock": "clk", "reset": "arst_n", "resetValue": 0, "depth": 6},
+        "shortestWitness": true,
+        "replay": true
+      }
+    }
+  ]
+}

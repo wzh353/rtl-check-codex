@@ -1,0 +1,7 @@
+The module is a four-word, 32-bit AHB-Lite peripheral. A single clock is used. The master supplies aligned full-word accesses at byte offsets 0, 4, 8 and 12. HRESP is always OKAY. NONSEQ and SEQ are valid when HSEL is high. IDLE and BUSY must not start a data phase.
+
+Sample HADDR and HWRITE from a valid address phase only on a rising edge with global HREADY high. Use that accepted address and direction for the next data phase. A completing data phase may overlap the acceptance of the next address, which can target a different word or direction.
+
+HREADYOUT is high with no data phase pending. A word at offset 0 or 4 finishes without a local wait. A word at offset 8 or 12 inserts two low cycles of HREADYOUT before its data phase can complete. Global HREADY can also be low because of another target. The peripheral has no write side effect until HREADY is high in its write data phase. At that accepting edge, write_commit is high and the stored payload is HWDATA from that edge. HRDATA is the selected word during the completing read data phase.
+
+Active-low reset clears the words and pending phase on a rising edge. write_commit is low during reset. The unqualified address bus and write data bus in any other phase have no effect on an outstanding transfer.

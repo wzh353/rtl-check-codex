@@ -1,0 +1,61 @@
+{
+  "cases": [
+    {
+      "id": "retains-partial-count",
+      "config": "spi-rx/rtlcheck.json",
+      "mutations": [
+        {
+          "path": "spi_rx.sv",
+          "before": "if (cs_n) begin\n                bit_count <= 0;",
+          "after": "if (cs_n) begin\n                bit_count <= bit_count;"
+        }
+      ],
+      "failure": {
+        "stage": "formal",
+        "reason": "assertion_failed",
+        "assertion": {
+          "file": "spi_formal.sv"
+        },
+        "messageContains": "Formal assertion"
+      }
+    },
+    {
+      "id": "counts-idle-cycles",
+      "config": "spi-rx/rtlcheck.json",
+      "mutations": [
+        {
+          "path": "spi_rx.sv",
+          "before": "end else if (sclk_rise) begin",
+          "after": "end else begin"
+        }
+      ],
+      "failure": {
+        "stage": "formal",
+        "reason": "assertion_failed",
+        "assertion": {
+          "file": "spi_formal.sv"
+        },
+        "messageContains": "Formal assertion"
+      }
+    },
+    {
+      "id": "drops-final-bit",
+      "config": "spi-rx/rtlcheck.json",
+      "mutations": [
+        {
+          "path": "spi_rx.sv",
+          "before": "rx_byte <= {shift[6:0],mosi};",
+          "after": "rx_byte <= {shift[6:0],1'b0};"
+        }
+      ],
+      "failure": {
+        "stage": "formal",
+        "reason": "assertion_failed",
+        "assertion": {
+          "file": "spi_formal.sv"
+        },
+        "messageContains": "Formal assertion"
+      }
+    }
+  ]
+}

@@ -1,0 +1,22 @@
+{
+  "top": "local_release_tb",
+  "sources": ["local_release.sv"],
+  "testbenches": ["local_release_tb.sv"],
+  "passMarker": "LOCAL_RELEASE_PASS samples=21",
+  "synthesis": {
+    "top": "local_release",
+    "family": "Cyclone IV E",
+    "device": "EP4CE6E22C8",
+    "timing": {
+      "sdcFiles": ["core.sdc","exact-cut.sdc"],
+      "clocks": {
+        "core": 20
+      },
+      "requireFullyConstrained": true,
+      "resetPaths": [
+        {"id":"lane0","from":"release_n~reg0","to":"capture[0]~reg0","clock":"core"},
+        {"id":"lane1","from":"release_n~reg0","to":"capture[1]~reg0","clock":"core"}
+      ]
+    }
+  }
+}

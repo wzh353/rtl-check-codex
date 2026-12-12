@@ -1,0 +1,22 @@
+{
+  "top": "counter_tb",
+  "sources": ["counter_split_carry.sv"],
+  "testbenches": ["counter_tb.sv"],
+  "specification": "spec.txt",
+  "repairFiles": ["counter_split_carry.sv"],
+  "validation": {
+    "top": "counter_validation_tb",
+    "testbenches": ["counter_validation_tb.sv"],
+    "passMarker": "VALIDATION_PASS"
+  },
+  "synthesis": {
+    "top": "counter",
+    "family": "Cyclone IV E",
+    "device": "EP4CE6E22C8",
+    "defines": ["FPGA_SPLIT_CARRY=1"],
+    "netlistSimulation": {
+      "instance": "counter_tb.dut",
+      "libraries": ["altera_primitives.v", "cycloneive_atoms.v"]
+    }
+  }
+}

@@ -1,0 +1,7 @@
+Build a bounded AXI4 write response scheduler for a well-formed, non-interleaved W stream. The rest of the write endpoint handles memory and supplies awresp on each AW handshake. This block accepts AWID and that response code on an AW handshake. It counts W packets ending in an accepted WLAST independently of AW, including W before AW. Pair W packets with addresses in AW acceptance order.
+
+Use an active-low reset sampled at the rising clock edge. Hold READY and BVALID low during reset. Reset abandons every queued address, unpaired W packet and offered response.
+
+DEPTH bounds the address table and the complete W packets that precede their AW. An address has left the table once it moves into the separate B holding register. AWREADY is high when the address table has space and WREADY is high when the unpaired W buffer has space.
+
+A response becomes eligible only after both the address and the final W beat were accepted. Whenever the B slot is empty or its previous response is being accepted, select from the eligible writes present before that edge. Offer the lowest eligible ID. For equal IDs select the earliest accepted address. If no response was eligible, leave BVALID clear. Once offered, hold BVALID, BID and BRESP until BREADY accepts them. A write that becomes eligible on the current edge may be offered on a later edge.

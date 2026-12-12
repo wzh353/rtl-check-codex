@@ -1,0 +1,5 @@
+The pool owns three credits. Synchronous active-high reset returns all three to free_slots and clears used_slots.
+Before a rising edge take_ok is take with at least one free credit, and give_ok is give with at least one used credit.
+The two decisions use the balances before the edge. Outside reset a grant moves one credit from free to used.
+A return moves one credit from used to free. When both decisions succeed the balances stay unchanged.
+The sum of free_slots and used_slots is three after the first reset. Later reset pulses are legal under any requests.

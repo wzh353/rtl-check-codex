@@ -1,0 +1,24 @@
+{
+  "top": "fifo_smoke_tb",
+  "sources": ["async_fifo4.sv"],
+  "testbenches": ["fifo_smoke_tb.sv"],
+  "specification": "spec.txt",
+  "repairFiles": ["async_fifo4.sv"],
+  "validation": {
+    "top": "flags_model_tb",
+    "testbenches": ["flags_model_tb.sv"],
+    "passMarker": "FLAGS_VALIDATED"
+  },
+  "formal": {
+    "top": "fifo_clock_formal",
+    "sources": ["fifo_clock_formal.sv"],
+    "clocks": [
+      { "signal": "wclk", "initialLevel": 0 },
+      { "signal": "rclk", "initialLevel": 0 }
+    ],
+    "depth": 11,
+    "requiredCovers": ["published_together", "reader_observes_later", "release_after_held_reset", "word_read", "visible_at_fall", "accepting_write"],
+    "earliestCovers": ["published_together", "reader_observes_later", "release_after_held_reset", "word_read", "visible_at_fall", "accepting_write"],
+    "replay": { "dut": "async_fifo4", "reuseStimuli": true }
+  }
+}

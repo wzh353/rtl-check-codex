@@ -1,0 +1,3 @@
+The external active-low reset arst_n asynchronously clears a two-stage release synchronizer. Its second stage drives release_n. After arst_n rises, release_n rises on the second positive edge of clk. An interrupted release restarts the full wait.
+Both capture bits must use that registered local release_n directly as their asynchronous active-low reset. Never drive their reset pins from raw arst_n, an earlier stage or a data mask. Each bit clears with no clock and samples the corresponding data bit on every positive edge with release_n already high. The first capture is on the third positive edge after external release.
+Preserve the interface, register names and latency. Keep clock and timing constraints unchanged.

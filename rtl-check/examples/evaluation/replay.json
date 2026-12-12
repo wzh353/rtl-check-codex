@@ -1,0 +1,104 @@
+{
+  "cases": [
+    {
+      "id": "carry-replay",
+      "config": "add-carry/rtlcheck.json",
+      "mutations": [
+        {
+          "path": "carry_add.sv",
+          "before": "assign carry = full_sum[WIDTH];",
+          "after": "assign carry = full_sum > {1'b1, {WIDTH{1'b0}}};"
+        }
+      ],
+      "equivalence": {
+        "top": "carry_add",
+        "parameters": {
+          "WIDTH": 4
+        },
+        "replay": true
+      }
+    },
+    {
+      "id": "stall-replay",
+      "config": "elastic/rtlcheck.json",
+      "mutations": [
+        {
+          "path": "elastic_stage.sv",
+          "before": "output logic [7:0] out_data,",
+          "after": "output wire  [7:0] out_data,"
+        },
+        {
+          "path": "elastic_stage.sv",
+          "before": "assign in_ready = !out_valid || out_ready;",
+          "after": "logic [7:0] held_data;\n    assign in_ready = !out_valid || out_ready;\n    assign out_data = !out_valid ? 8'bxxxxxxxx :\n                      (!out_ready && held_data == 8'hff) ? 8'hfe : held_data;"
+        },
+        {
+          "path": "elastic_stage.sv",
+          "before": "out_data  <= '0;",
+          "after": "held_data <= '0;"
+        },
+        {
+          "path": "elastic_stage.sv",
+          "before": "out_data <= in_data;",
+          "after": "held_data <= in_data;"
+        }
+      ],
+      "equivalence": {
+        "top": "elastic_stage",
+        "bounded": {
+          "clock": "clk",
+          "reset": "rst_n",
+          "resetValue": 0,
+          "depth": 3
+        },
+        "outputGuards": {
+          "out_data": "out_valid",
+          "out_last": "out_valid"
+        },
+        "replay": true
+      }
+    },
+    {
+      "id": "arbitrary-state-skipped",
+      "config": "delay-pipe/rtlcheck.json",
+      "mutations": [
+        {
+          "path": "delay_pipe.sv",
+          "before": "STORE_XOR = 5'b00000;",
+          "after": "STORE_XOR = 5'b11111;"
+        }
+      ],
+      "equivalence": {
+        "top": "delay_pipe",
+        "bounded": {
+          "clock": "clk",
+          "reset": "rst_n",
+          "resetValue": 0,
+          "depth": 3
+        },
+        "induction": {
+          "maxDepth": 1
+        },
+        "replay": true
+      }
+    },
+    {
+      "id": "front-end-difference",
+      "config": "add-carry/rtlcheck.json",
+      "mutations": [
+        {
+          "path": "carry_add.sv",
+          "before": "assign carry = full_sum[WIDTH];",
+          "after": "`ifdef YOSYS\n    assign carry = full_sum > {1'b1, {WIDTH{1'b0}}};\n`else\n    assign carry = full_sum[WIDTH];\n`endif"
+        }
+      ],
+      "equivalence": {
+        "top": "carry_add",
+        "parameters": {
+          "WIDTH": 4
+        },
+        "replay": true
+      }
+    }
+  ]
+}

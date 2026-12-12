@@ -1,0 +1,65 @@
+{
+  "top": "axi_burst_tb",
+  "sources": [
+    "axi_read_burst_splitter.sv"
+  ],
+  "testbenches": [
+    "axi_burst_tb.sv"
+  ],
+  "specification": "spec.txt",
+  "passMarker": "AXI_BURST_PASS requests=6 address_checks=8",
+  "repairFiles": [
+    "axi_read_burst_splitter.sv"
+  ],
+  "synthesis": {
+    "engine": "quartus",
+    "top": "axi_read_burst_splitter",
+    "family": "Cyclone IV E",
+    "device": "EP4CE22F17C6",
+    "netlistSimulation": {
+      "instance": "axi_burst_tb.dut",
+      "libraries": [
+        "altera_primitives.v",
+        "cycloneive_atoms.v"
+      ]
+    }
+  },
+  "validation": [
+    {
+      "id": "short-burst-and-offset",
+      "top": "axi_burst_scoreboard_tb",
+      "testbenches": [
+        "axi_burst_scoreboard_tb.sv"
+      ],
+      "parameters": {
+        "DATA_BYTES": 4,
+        "MAX_BURST_BEATS": 3
+      },
+      "passMarker": "AXI_BURST_SCOREBOARD_PASS bytes=4 max=3 descriptors=19 transfers=5858 comparisons=7811"
+    },
+    {
+      "id": "wide-bus-page",
+      "top": "axi_burst_scoreboard_tb",
+      "testbenches": [
+        "axi_burst_scoreboard_tb.sv"
+      ],
+      "parameters": {
+        "DATA_BYTES": 128,
+        "MAX_BURST_BEATS": 256
+      },
+      "passMarker": "AXI_BURST_SCOREBOARD_PASS bytes=128 max=256 descriptors=19 transfers=95 comparisons=127"
+    },
+    {
+      "id": "byte-bus",
+      "top": "axi_burst_scoreboard_tb",
+      "testbenches": [
+        "axi_burst_scoreboard_tb.sv"
+      ],
+      "parameters": {
+        "DATA_BYTES": 1,
+        "MAX_BURST_BEATS": 256
+      },
+      "passMarker": "AXI_BURST_SCOREBOARD_PASS bytes=1 max=256 descriptors=19 transfers=301 comparisons=402"
+    }
+  ]
+}

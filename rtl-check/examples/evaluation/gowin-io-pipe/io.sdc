@@ -1,0 +1,7 @@
+create_clock -name board_clk -period 20 [get_ports {clk}]
+set_input_delay -clock [get_clocks {board_clk}] -max 3.000 [get_ports {d[*]}]
+set_input_delay -clock [get_clocks {board_clk}] -min 1.600 [get_ports {d[*]}]
+set_input_delay -clock [get_clocks {board_clk}] -max 3.000 [get_ports {rst_n}]
+set_input_delay -clock [get_clocks {board_clk}] -min 1.600 [get_ports {rst_n}]
+set_output_delay -clock [get_clocks {board_clk}] -max 7.000 [get_ports {tx[*]}]
+set_output_delay -clock [get_clocks {board_clk}] -min -0.500 [get_ports {tx[*]}]

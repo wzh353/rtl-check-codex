@@ -1,0 +1,61 @@
+{
+  "cases": [
+    {
+      "id": "driven-open-drain-one",
+      "config": "gpio-pads/rtlcheck.json",
+      "mutations": [
+        {
+          "path": "gpio_pad_bank.sv",
+          "before": "output_enable[lane] && !(open_drain[lane] && tx[lane])",
+          "after": "output_enable[lane]"
+        }
+      ],
+      "failure": {
+        "stage": "regression",
+        "regression": "resolved-pads",
+        "messageContains": "Open-drain ones released",
+        "assertion": {
+          "file": "gpio_pad_bus_tb.sv"
+        }
+      }
+    },
+    {
+      "id": "shared-pin-mode",
+      "config": "gpio-pads/rtlcheck.json",
+      "mutations": [
+        {
+          "path": "gpio_pad_bank.sv",
+          "before": "!(open_drain[lane] && tx[lane])",
+          "after": "!(open_drain[0] && tx[lane])"
+        }
+      ],
+      "failure": {
+        "stage": "regression",
+        "regression": "resolved-pads",
+        "messageContains": "Mixed pin modes",
+        "assertion": {
+          "file": "gpio_pad_bus_tb.sv"
+        }
+      }
+    },
+    {
+      "id": "push-pull-latch-readback",
+      "config": "gpio-pads/rtlcheck.json",
+      "mutations": [
+        {
+          "path": "gpio_pad_bank.sv",
+          "before": "assign rx[lane] = pad[lane];",
+          "after": "assign rx[lane] = output_enable[lane] && !open_drain[lane] ? tx[lane] : pad[lane];"
+        }
+      ],
+      "failure": {
+        "stage": "regression",
+        "regression": "resolved-pads",
+        "messageContains": "Opposing push-pull drivers",
+        "assertion": {
+          "file": "gpio_pad_bus_tb.sv"
+        }
+      }
+    }
+  ]
+}

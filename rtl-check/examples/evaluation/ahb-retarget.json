@@ -1,0 +1,26 @@
+{
+  "testbenchProfiles":[
+    {"id":"public", "regressions":[], "validation":false},
+    {"id":"independent", "regressions":[], "validation":["target-history","reverse-retarget"]}
+  ],
+  "cases":[
+    {
+      "id":"freezes-first-error-offer", "config":"ahb-interconnect/retarget.json",
+      "mutations":[
+        {"path":"ahb_lite_switch.sv", "before":"reg error_last_cycle;", "after":"reg error_last_cycle;\n    target_t first_error_offer;"},
+        {"path":"ahb_lite_switch.sv", "before":"error_last_cycle <= 1'b1;", "after":"error_last_cycle <= 1'b1;\n            first_error_offer <= address_target;"},
+        {"path":"ahb_lite_switch.sv", "before":"data_target <= address_target;", "after":"data_target <= data_target == DEFAULT_TARGET && address_target != IDLE_TARGET ? first_error_offer : address_target;"}
+      ],
+      "failure":{"stage":"simulate", "messageContains":"replacement right wait 1 expected select=01 ready/resp=00 actual select=01 ready/resp=10", "assertion":{"file":"ahb_retarget_tb.sv", "line":37}}
+    },
+    {
+      "id":"freezes-reverse-error-offer", "config":"ahb-interconnect/retarget.json",
+      "mutations":[
+        {"path":"ahb_lite_switch.sv", "before":"reg error_last_cycle;", "after":"reg error_last_cycle;\n    target_t first_error_offer;"},
+        {"path":"ahb_lite_switch.sv", "before":"error_last_cycle <= 1'b1;", "after":"error_last_cycle <= 1'b1;\n            first_error_offer <= address_target;"},
+        {"path":"ahb_lite_switch.sv", "before":"data_target <= address_target;", "after":"data_target <= data_target == DEFAULT_TARGET && first_error_offer == SLAVE1 && address_target == SLAVE0 ? first_error_offer : address_target;"}
+      ],
+      "failure":{"stage":"validation", "validation":"reverse-retarget", "messageContains":"reverse replacement must select left ready/resp=01 data=01006400", "assertion":{"file":"ahb_retarget_history_tb.sv", "line":35}}
+    }
+  ]
+}

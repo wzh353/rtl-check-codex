@@ -1,0 +1,12 @@
+{
+  "top":"initiative_tb","sources":["elastic_stage.sv"],"testbenches":["initiative_tb.sv"],
+  "repairFiles":["elastic_stage.sv"],"specification":"spec.txt",
+  "formal":{
+    "top":"initiative_formal","sources":["initiative_formal.sv"],"clock":"clk","depth":7,
+    "requiredCovers":["valid_before_ready","delivery_after_two_stalls"]
+  },
+  "validation":[
+    {"id":"independent-stream","top":"elastic_stage_tb","testbenches":["elastic_stage_tb.sv"],"plusArgs":["+SEED=29"]},
+    {"id":"reset-while-stalled","top":"elastic_reset_tb","testbenches":["elastic_reset_tb.sv"],"passMarker":"VALIDATION_PASS"}
+  ]
+}

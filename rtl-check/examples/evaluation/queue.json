@@ -1,0 +1,40 @@
+{
+  "cases": [
+    {
+      "id": "rejects-full-replacement",
+      "config": "queue/rtlcheck.json",
+      "mutations": [{ "path": "stream_queue.sv", "before": "(used < COUNT_WIDTH'(DEPTH)) || pop", "after": "(used < COUNT_WIDTH'(DEPTH)) || (pop && !in_valid)" }],
+      "failure": { "stage": "regression", "regression": "full-turnover", "messageContains": "ready mismatch depth=4 scenario=full turnover", "assertion": { "file": "queue_tb.sv", "line": 37 } }
+    },
+    {
+      "id": "decrements-when-replacing-full-head",
+      "config": "queue/rtlcheck.json",
+      "mutations": [{ "path": "stream_queue.sv", "before": "default: used <= used;", "after": "2'b11: if (used == COUNT_WIDTH'(DEPTH)) used <= used - 1'b1;\n                default: used <= used;" }],
+      "failure": { "stage": "regression", "regression": "full-turnover", "messageContains": "ready mismatch depth=4 scenario=still full after turnover", "assertion": { "file": "queue_tb.sv" } }
+    },
+    {
+      "id": "wraps-read-at-power-of-two",
+      "config": "queue/rtlcheck.json",
+      "mutations": [{ "path": "stream_queue.sv", "before": "read_ptr <= advance(read_ptr);", "after": "read_ptr <= read_ptr + 1'b1;" }],
+      "failure": { "stage": "regression", "regression": "odd-depth", "messageContains": "payload mismatch depth=3", "assertion": { "file": "queue_tb.sv" } }
+    },
+    {
+      "id": "increments-single-word-write-pointer",
+      "config": "queue/rtlcheck.json",
+      "mutations": [{ "path": "stream_queue.sv", "before": "write_ptr <= advance(write_ptr);", "after": "write_ptr <= DEPTH == 1 ? write_ptr + 1'b1 : advance(write_ptr);" }],
+      "failure": { "stage": "regression", "regression": "one-word", "messageContains": "payload mismatch depth=1", "assertion": { "file": "queue_tb.sv" } }
+    },
+    {
+      "id": "drops-last-bit",
+      "config": "queue/rtlcheck.json",
+      "mutations": [{ "path": "stream_queue.sv", "before": "{in_last, in_data};", "after": "{1'b0, in_data};" }],
+      "failure": { "stage": "simulate", "messageContains": "payload mismatch depth=4", "assertion": { "file": "queue_tb.sv" } }
+    },
+    {
+      "id": "reset-depends-on-ready",
+      "config": "queue/rtlcheck.json",
+      "mutations": [{ "path": "stream_queue.sv", "before": "if (!rst_n) begin", "after": "if (!rst_n && out_ready) begin" }],
+      "failure": { "stage": "validation", "messageContains": "reset did not discard a stalled head", "assertion": { "file": "queue_reset_tb.sv" } }
+    }
+  ]
+}

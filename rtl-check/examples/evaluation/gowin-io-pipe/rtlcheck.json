@@ -1,0 +1,38 @@
+{
+  "top": "io_pipe_tb",
+  "sources": ["port_pipe.v"],
+  "testbenches": ["io_pipe_tb.sv"],
+  "simulator": {"engine": "modelsim"},
+  "waveform": {"signals": ["io_pipe_tb.clk", "io_pipe_tb.rst_n", "io_pipe_tb.d", "io_pipe_tb.tx", "io_pipe_tb.expected_tx"]},
+  "passMarker": "IO_PIPE_PASS samples=8",
+  "specification": "spec.txt",
+  "repairFiles": ["port_pipe.v"],
+  "synthesis": {
+    "engine": "gowin",
+    "device": "GW1NR-LV9QN88PC6/I5",
+    "deviceVariant": "GW1NR-9C",
+    "top": "port_pipe",
+    "constraintFiles": ["pins.cst", "io.sdc"],
+    "timing": {
+      "clocks": {"board_clk": 20},
+      "ioSlack": [
+        {"direction": "output", "port": "tx[3]", "referenceClock": "board_clk", "referenceEdge": "rising", "minSetupSlackNs": 1, "minHoldSlackNs": 1},
+        {"direction": "input", "port": "d[0]", "referenceClock": "board_clk", "referenceEdge": "rising", "minSetupSlackNs": 2, "minHoldSlackNs": 0.25}
+      ]
+    },
+    "netlistSimulation": {
+      "instance": "io_pipe_tb.dut",
+      "timingAnnotation": "sdf",
+      "sdfSelections": ["minimum", "typical", "maximum"]
+    }
+  },
+  "validation": [
+    {
+      "id": "all-symbols-and-reset",
+      "top": "io_pipe_validation_tb",
+      "testbenches": ["io_pipe_validation_tb.sv"],
+      "simulator": {"engine": "icarus"},
+      "passMarker": "IO_PIPE_VALIDATED checks=16"
+    }
+  ]
+}

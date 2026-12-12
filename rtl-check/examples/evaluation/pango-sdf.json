@@ -1,0 +1,21 @@
+{
+  "cases": [
+    {
+      "id": "implementation-counts-down",
+      "config": "mes50hp/pango-sdf.json",
+      "mutations": [
+        {
+          "path": "mes50hp_blink.v",
+          "before": "else                ticks <= ticks + 1'b1;",
+          "after": "else begin\n            ticks <= ticks - 1'b1;\n            // synthesis translate_off\n            ticks <= ticks + 1'b1;\n            // synthesis translate_on\n        end"
+        }
+      ],
+      "failure": {
+        "stage": "netlist",
+        "reason": "netlist_simulation_failed",
+        "assertion": {"file": "blink_timing_tb.sv"},
+        "messageContains": "blink cycle=3 sample=15 ns expected=0 actual=1"
+      }
+    }
+  ]
+}

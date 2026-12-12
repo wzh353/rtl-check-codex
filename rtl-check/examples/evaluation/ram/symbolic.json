@@ -1,0 +1,32 @@
+{
+  "top": "byte_ram_tb",
+  "sources": ["byte_ram.sv"],
+  "testbenches": ["byte_ram_tb.sv"],
+  "specification": "spec.txt",
+  "repairFiles": ["byte_ram.sv"],
+  "parameters": {"DEPTH": 4, "BYTE_LANES": 2, "WRITE_FIRST": 1},
+  "plusArgs": ["+EXPECT_DEPTH=4", "+EXPECT_LANES=2", "+EXPECT_MODE=1"],
+  "formal": {
+    "top": "byte_ram_symbolic_formal",
+    "sources": ["byte_ram_symbolic_formal.sv"],
+    "clock": "clk",
+    "depth": 5,
+    "requiredCovers": ["forwards_high_byte", "separates_addresses"],
+    "earliestCovers": ["forwards_high_byte", "separates_addresses"],
+    "replay": {
+      "dut": "byte_ram",
+      "reuseStimuli": true,
+      "outputGuards": {"rd_data": "checked_data"}
+    }
+  },
+  "validation": [
+    {
+      "id": "high-byte-forwarding",
+      "top": "byte_ram_high_byte_tb",
+      "testbenches": ["byte_ram_high_byte_tb.sv"],
+      "parameters": {"BYTE_LANES": 4, "WRITE_FIRST": 1},
+      "plusArgs": [],
+      "passMarker": "VALIDATION_PASS"
+    }
+  ]
+}

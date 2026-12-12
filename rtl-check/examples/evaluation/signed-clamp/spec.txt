@@ -1,0 +1,4 @@
+Interpret sample and value as two's-complement signed integers. For IW >= OW >= 2,
+return the closest representable OW-bit value to the input. Set clipped exactly when
+the mathematical value changes. Values at the two representable endpoints pass unchanged.
+The interface is combinational.

@@ -1,3 +1,10 @@
+`ifdef __ICARUS__
+`define RTL_COUNTER_WAVE_TICK $simtime()
+`else
+`timescale 1fs/1fs
+`define RTL_COUNTER_WAVE_TICK $time
+`endif
+
 module counter_wave_observer;
     time drive_tick;
     integer previous_cycle = 0;
@@ -7,7 +14,7 @@ module counter_wave_observer;
 
     // step drives rst_n and en at this edge. Strobe observes both after the assignments.
     always @(negedge counter_tb.clk) begin
-        drive_tick = $simtime();
+        drive_tick = `RTL_COUNTER_WAVE_TICK;
         $strobe("RTL_WAVE_DRIVE|%0d|rst_n=%b,en=%b", drive_tick, counter_tb.rst_n, counter_tb.en);
     end
 
@@ -28,7 +35,7 @@ module counter_wave_observer;
                 scene = "Unknown control value";
             end
             $display("RTL_WAVE_SAMPLE|%0d|%0d|%s|step|count=%b|count=%b",
-                drive_tick, $simtime(), scene, expected, counter_tb.count);
+                drive_tick, `RTL_COUNTER_WAVE_TICK, scene, expected, counter_tb.count);
         end
     endfunction
 
@@ -37,3 +44,4 @@ module counter_wave_observer;
     // The last assertion and $finish can run in the same active event.
     final record_check();
 endmodule
+`undef RTL_COUNTER_WAVE_TICK

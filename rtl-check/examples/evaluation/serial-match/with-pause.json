@@ -1,0 +1,27 @@
+{
+  "top": "serial_match_tb",
+  "sources": ["serial_match.sv"],
+  "testbenches": ["serial_match_tb.sv"],
+  "specification": "spec.txt",
+  "repairFiles": ["serial_match.sv"],
+  "regressions": [
+    {
+      "id": "held-result",
+      "top": "serial_match_pause_tb",
+      "testbenches": ["serial_match_pause_tb.sv"],
+      "waveform": {
+        "signals": ["serial_match_pause_tb.clk", "serial_match_pause_tb.rst_n", "serial_match_pause_tb.sample_en",
+          "serial_match_pause_tb.serial_in", "serial_match_pause_tb.matched"],
+        "maxEvents": 12
+      }
+    }
+  ],
+  "validation": [
+    {
+      "id": "all-seven-pairs",
+      "top": "serial_match_history_tb",
+      "testbenches": ["serial_match_history_tb.sv"],
+      "passMarker": "SERIAL_HISTORY_PASS"
+    }
+  ]
+}

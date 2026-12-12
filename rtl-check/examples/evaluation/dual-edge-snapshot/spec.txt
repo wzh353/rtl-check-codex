@@ -1,0 +1,6 @@
+The snapshot block keeps two independent copies of the current 8-bit payload.
+Capture the entire payload with its original bit ordering into pushed on each
+rising push_clk edge and into popped on each falling pop_clk edge.
+Each output holds its previous value across idle cycles and all inactive edges.
+Both outputs power up at zero. A simultaneous active edge captures the same
+pre-edge payload in both outputs. Only snapshot.sv may change in a repair.

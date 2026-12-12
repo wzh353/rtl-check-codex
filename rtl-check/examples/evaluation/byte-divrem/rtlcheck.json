@@ -1,0 +1,9 @@
+{
+  "top":"stream_tb",
+  "sources":["divrem.sv","stream_divrem.sv"],
+  "testbenches":["stream_tb.sv"],
+  "passMarker":"STREAM_PASS",
+  "specification":"spec.txt",
+  "repairFiles":["stream_divrem.sv"],
+  "validation":{"top":"packet_tb","testbenches":["packet_tb.sv"],"passMarker":"PACKET_PASS frames=520"}
+}

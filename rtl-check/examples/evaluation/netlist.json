@@ -1,0 +1,38 @@
+{
+  "cases": [
+    {
+      "id": "early-board-carry",
+      "config": "counter/quartus-netlist.json",
+      "mutations": [
+        {
+          "path": "counter_split_carry.sv",
+          "before": "wire carry = count[3:0] == 4'hf;",
+          "after": "wire carry = count[3:0] == 4'he;"
+        }
+      ],
+      "failure": {
+        "stage": "netlist",
+        "reason": "netlist_simulation_failed",
+        "assertion": { "file": "counter_tb.sv" },
+        "messageContains": "expected=15 actual=31"
+      }
+    },
+    {
+      "id": "missing-board-carry",
+      "config": "counter/quartus-netlist.json",
+      "mutations": [
+        {
+          "path": "counter_split_carry.sv",
+          "before": "wire carry = count[3:0] == 4'hf;",
+          "after": "wire carry = 1'b0;"
+        }
+      ],
+      "failure": {
+        "stage": "netlist",
+        "reason": "netlist_simulation_failed",
+        "assertion": { "file": "counter_tb.sv" },
+        "messageContains": "expected=16 actual=0"
+      }
+    }
+  ]
+}

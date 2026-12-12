@@ -1,0 +1,17 @@
+{
+  "cases": [
+    {
+      "id": "falling-pad-fed-by-rising-lane-zero",
+      "config": "gowin-ddr/sdf-repair-cases.json",
+      "mutations": [
+        {"path": "ddr_tx.sv", "before": ".D1(pair[lane+2])", "after": ".D1(pair[(lane == 0) ? lane : lane+2])"}
+      ],
+      "failure": {
+        "stage": "netlist",
+        "reason": "netlist_simulation_failed",
+        "assertion": {"file": "edges_timed_tb.sv", "line": 46},
+        "messageContains": "Falling half frame=2 expected=10 actual=11"
+      }
+    }
+  ]
+}

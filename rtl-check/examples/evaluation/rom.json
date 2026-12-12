@@ -1,0 +1,29 @@
+{
+  "cases": [
+    {
+      "id": "shifts-rom-address", "config": "rom/rtlcheck.json",
+      "mutations": [{ "path": "coeff_rom.sv", "before": "? words[address] :", "after": "? words[(address + 1) % ENTRIES] :" }],
+      "failure": { "stage": "simulate", "messageContains": "coefficient mismatch bank=0 address=0 expected=7 actual=-189", "assertion": { "file": "coeff_rom_tb.sv" } }
+    },
+    {
+      "id": "uses-nominal-file-for-alternate-bank", "config": "rom/rtlcheck.json",
+      "mutations": [{ "path": "coeff_rom.sv", "before": "\"tables/cal alt.hex\"", "after": "\"tables/cal_nominal.hex\"" }],
+      "failure": { "stage": "regression", "regression": "alternate-bank", "messageContains": "coefficient mismatch bank=1 address=0 expected=53 actual=7", "assertion": { "file": "coeff_rom_tb.sv" } }
+    },
+    {
+      "id": "drops-last-rom-word", "config": "rom/rtlcheck.json",
+      "mutations": [{ "path": "coeff_rom.sv", "before": "address < ENTRIES ? words[address]", "after": "address < ENTRIES-1 ? words[address]" }],
+      "failure": { "stage": "simulate", "messageContains": "coefficient mismatch bank=0 address=4 expected=2047 actual=0", "assertion": { "file": "coeff_rom_tb.sv" } }
+    },
+    {
+      "id": "marks-bubble-valid", "config": "rom/rtlcheck.json",
+      "mutations": [{ "path": "coeff_rom.sv", "before": "valid <= request;", "after": "valid <= 1'b1;" }],
+      "failure": { "stage": "simulate", "messageContains": "idle lookup must clear flags and hold the coefficient bank=0 valid=1", "assertion": { "file": "coeff_rom_tb.sv" } }
+    },
+    {
+      "id": "retains-stale-coefficient-on-invalid-address", "config": "rom/rtlcheck.json",
+      "mutations": [{ "path": "coeff_rom.sv", "before": "? words[address] : '0;", "after": "? words[address] : coefficient;" }],
+      "failure": { "stage": "validation", "messageContains": "invalid lookup must report a zero coefficient actual=1056", "assertion": { "file": "coeff_guard_tb.sv" } }
+    }
+  ]
+}

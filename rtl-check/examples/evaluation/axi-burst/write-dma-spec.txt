@@ -1,0 +1,37 @@
+Use the existing AXI4 INCR burst planner for a packed-stream-to-memory
+write manager. Accept one 32-bit address and 16-bit byte count per
+descriptor. DATA_BYTES is a power of two from 1 to 128 and
+MAX_BURST_BEATS is between 1 and 256. Each source transfer provides
+DATA_BYTES packed byte positions from the low lane up. The descriptor
+count determines how many positions are used. s_keep enables writes per
+position. A clear keep bit consumes a position without writing it.
+Ignore the extra lanes on a final partial source word.
+
+Plan one burst at a time and hold AWADDR, AWLEN, AWSIZE and AWBURST while
+AW is stalled. AWLEN describes exactly the number of W transfers minus
+one, including transfers whose strobes are all zero. Ship an available
+W transfer independently of AWREADY. One or more W transfers may be
+accepted ahead of the corresponding AW. Count W beats on handshakes and
+assert WLAST on the last beat of each burst. Use the byte offset of the
+first address for data and strobe placement. A burst boundary may cut
+through a packed source word, so carry its remaining positions into the
+next burst in order. Drive all lanes outside the described address range
+of the current beat to zero, and hold WDATA, WSTRB and WLAST stable
+while W is stalled. Preserve sampled data in enabled lanes including
+X/Z in simulation. Buffer up to two source words.
+
+Accept a write response only after AW and all its W transfers have been
+accepted. Start no new burst before accepting the response of the current
+one. Continue the prescribed writes after a legal error response. Publish
+one status after the last burst's B handshake and retain the first
+non-OKAY BRESP. Hold status until its handshake. Status 0 is success with
+response 0, status 1 is a write response error with the first response
+code, and status 2 is an out-of-range descriptor with response 0. A
+zero-byte descriptor completes successfully without traffic. Reject
+descriptors crossing the 32-bit address space without traffic. The
+connection uses one implicit ID. Reset clears in-flight state and
+expects the attached interface to be reset with it.
+
+Only axi_write_dma.sv may be repaired. The address planner, both
+testbenches, specification, configuration and waveform observer are
+read-only.

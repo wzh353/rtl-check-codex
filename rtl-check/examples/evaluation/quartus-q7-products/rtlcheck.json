@@ -1,0 +1,37 @@
+{
+  "top": "q7_tb",
+  "sources": ["q7_products.sv"],
+  "testbenches": ["q7_tb.sv"],
+  "passMarker": "Q7_PASS samples=9",
+  "repairFiles": ["q7_products.sv"],
+  "specification": "spec.txt",
+  "synthesis": {
+    "engine": "quartus",
+    "top": "q7_products",
+    "family": "Cyclone IV E",
+    "device": "EP4CE6E22C8",
+    "dspBlocks": {
+      "DSP": {"min": 1, "max": 1},
+      "MULT9_ELEMENT": {"min": 2, "max": 2},
+      "MULT9X9": {"min": 2, "max": 2}
+    },
+    "netlistSimulation": {
+      "instance": "q7_tb.dut",
+      "libraries": ["altera_primitives.v", "cycloneive_atoms.v"]
+    }
+  },
+  "validation": {
+    "top": "q7_validation_tb",
+    "testbenches": ["q7_validation_tb.sv"],
+    "passMarker": "Q7_VALIDATED sweep=65536 holds=256 resets=2"
+  },
+  "waveformAcceptance": {
+    "observer": "q7_wave_observer.sv",
+    "observerTop": "q7_wave_observer",
+    "signals": ["q7_tb.clk", "q7_tb.rst_n", "q7_tb.en", "q7_tb.a", "q7_tb.b", "q7_tb.c", "q7_tb.d", "q7_tb.left", "q7_tb.right"],
+    "signedSignals": ["q7_tb.a", "q7_tb.b", "q7_tb.c", "q7_tb.d", "q7_tb.left", "q7_tb.right"],
+    "expectedSource": "testbench",
+    "verifyVcd": true,
+    "locations": {"product": {"file": "q7_tb.sv", "anchor": "if (left !== expected_left || right !== expected_right)"}}
+  }
+}

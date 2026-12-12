@@ -1,0 +1,64 @@
+{
+  "cases": [
+    {
+      "id": "split-byte-banks",
+      "config": "ram-blocks/rtlcheck.json",
+      "mutations": [
+        {
+          "path": "byte_bank.sv",
+          "before": "    (* ramstyle = \"M9K\" *) reg [1:0][7:0] mem [0:255];",
+          "after": "    (* ramstyle = \"M9K\" *) reg [15:0] mem [0:255];"
+        },
+        {
+          "path": "byte_bank.sv",
+          "before": "mem[wr_addr][0]",
+          "after": "mem[wr_addr][7:0]"
+        },
+        {
+          "path": "byte_bank.sv",
+          "before": "mem[wr_addr][1]",
+          "after": "mem[wr_addr][15:8]"
+        }
+      ],
+      "failure": {
+        "stage": "fit",
+        "reason": "ram_block_limit",
+        "messageContains": "used 2 M9K blocks"
+      }
+    },
+    {
+      "id": "decoded-word-registers",
+      "config": "ram-blocks/rtlcheck.json",
+      "mutations": [
+        {
+          "path": "byte_bank.sv",
+          "before": "    always @(posedge clk) begin\n        if (wr_mask[0]) mem[wr_addr][0] <= wr_data[7:0];\n        if (wr_mask[1]) mem[wr_addr][1] <= wr_data[15:8];\n        if (rd_en) rd_data <= mem[rd_addr];\n    end",
+          "after": "    genvar word;\n    generate\n        for (word=0; word<256; word=word+1) begin : decoded_word\n            always @(posedge clk) begin\n                if (wr_mask[0] && wr_addr == word) mem[word][0] <= wr_data[7:0];\n                if (wr_mask[1] && wr_addr == word) mem[word][1] <= wr_data[15:8];\n            end\n        end\n    endgenerate\n    always @(posedge clk) begin\n        if (rd_en) rd_data <= mem[rd_addr];\n    end"
+        }
+      ],
+      "failure": {
+        "stage": "fit",
+        "reason": "ram_block_limit",
+        "messageContains": "used 0 M9K blocks"
+      }
+    },
+    {
+      "id": "bypass-old-word",
+      "config": "ram-blocks/rtlcheck.json",
+      "mutations": [
+        {
+          "path": "byte_bank.sv",
+          "before": "if (rd_en) rd_data <= mem[rd_addr];",
+          "after": "if (rd_en) begin\n            rd_data <= mem[rd_addr];\n            if (wr_addr == rd_addr && wr_mask[0]) rd_data[7:0] <= wr_data[7:0];\n            if (wr_addr == rd_addr && wr_mask[1]) rd_data[15:8] <= wr_data[15:8];\n        end"
+        }
+      ],
+      "failure": {
+        "stage": "simulate",
+        "messageContains": "Collision returns previous word",
+        "assertion": {
+          "file": "bank_tb.sv"
+        }
+      }
+    }
+  ]
+}

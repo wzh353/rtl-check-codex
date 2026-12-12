@@ -1,13 +1,17 @@
 . (Join-Path $PSScriptRoot 'Vivado.ps1')
 . (Join-Path $PSScriptRoot 'Gowin.ps1')
+. (Join-Path $PSScriptRoot 'GowinIoTiming.ps1')
+. (Join-Path $PSScriptRoot 'GowinOutputSkew.ps1')
 . (Join-Path $PSScriptRoot 'GowinTiming.ps1')
+. (Join-Path $PSScriptRoot 'GowinRam.ps1')
+. (Join-Path $PSScriptRoot 'GowinDsp.ps1')
 . (Join-Path $PSScriptRoot 'Lattice.ps1')
 . (Join-Path $PSScriptRoot 'Libero.ps1')
 . (Join-Path $PSScriptRoot 'Efinity.ps1')
 
 $script:RtlVendorTools = [ordered]@{
     vivado = @{ label = 'AMD Vivado'; command = 'vivado'; constraints = @('.xdc'); required = @(); fields = @() }
-    gowin = @{ label = 'Gowin EDA'; command = 'gw_sh'; constraints = @('.cst', '.sdc'); required = @('deviceVariant'); fields = @('timing') }
+    gowin = @{ label = 'Gowin EDA'; command = 'gw_sh'; constraints = @('.cst', '.sdc'); required = @('deviceVariant'); fields = @('timing','ramBlocks','dspBlocks','netlistSimulation') }
     radiant = @{ label = 'Lattice Radiant'; command = 'radiantc'; constraints = @('.pdc', '.sdc', '.fdc'); required = @('performance'); fields = @() }
     diamond = @{ label = 'Lattice Diamond'; command = 'diamondc'; constraints = @('.lpf', '.sdc', '.fdc'); required = @(); fields = @() }
     libero = @{ label = 'Microchip Libero SoC'; command = 'libero'; constraints = @('.sdc'); required = @('family', 'package'); fields = @('speed') }
@@ -63,6 +67,26 @@ function Read-RtlVendorSettings([string]$Root, $Settings, $Result) {
     $Result.constraintFiles = $files
     $Result.board = $null
     $Result.timing = $null
+    if ($Settings.Contains('netlistSimulation')) {
+        if ($Settings.Contains('implementation') -and -not $Settings['implementation']) {
+            throw 'Gowin netlist simulation requires place and route. Remove synthesis.implementation or set it to true.'
+        }
+        $Result.implementation = $true
+    }
+    if ($Settings.Contains('ramBlocks')) {
+        if ($Settings.Contains('implementation') -and -not $Settings['implementation']) {
+            throw 'Gowin RAM block limits require place and route. Remove synthesis.implementation or set it to true.'
+        }
+        $Result.ramBlocks = Read-RtlRamBlockLimits $Settings['ramBlocks'] 'gowin'
+        $Result.implementation = $true
+    }
+    if ($Settings.Contains('dspBlocks')) {
+        if ($Settings.Contains('implementation') -and -not $Settings['implementation']) {
+            throw 'Gowin DSP block limits require place and route. Remove synthesis.implementation or set it to true.'
+        }
+        $Result.dspBlocks = Read-RtlGowinDspLimits $Settings['dspBlocks']
+        $Result.implementation = $true
+    }
     if ($Settings.Contains('timing')) {
         if ($Settings.Contains('implementation') -and -not $Result.implementation) {
             throw 'Gowin timing requires place and route. Remove synthesis.implementation or set it to true.'
@@ -363,13 +387,23 @@ function Add-RtlVendorSynthesisResult($Project, $Report, [string]$ReferenceRoot,
         $stagePassed = $passed -or $index -lt $lastGate
         $nativeReport = Get-RtlVendorReportPath $engine $stage $artifactPath
         $result = New-RtlVendorStageResult $settings $process $reportedPhase $artifactPath $nativeReport $firstError $stagePassed $TimeoutSeconds
+        if ($engine -ceq 'gowin' -and $stage -ceq 'fit' -and $result.status -ceq 'passed' -and $settings['ramBlocks']) {
+            $result.placementPath = Join-Path $artifactPath 'gowin/impl/pnr/rtlcheck.posp'
+            Add-RtlGowinRamEvidence $result $settings.ramBlocks $settings.device
+        }
+        if ($engine -ceq 'gowin' -and $stage -ceq 'fit' -and $result.status -ceq 'passed' -and $settings['dspBlocks']) {
+            $result.placementPath = Join-Path $artifactPath 'gowin/impl/pnr/rtlcheck.posp'
+            $export = Join-Path $artifactPath 'gowin/impl/pnr/rtlcheck.vo'
+            $netlist = Join-Path $reportedWork ([IO.Path]::GetRelativePath($Work, $export))
+            Add-RtlGowinDspEvidence $result $settings.dspBlocks $settings.device $netlist $settings.top
+        }
         Set-RtlHardwareStage $Report $stage $result
     }
-    if ($engine -eq 'gowin' -and $passed -and $settings.timing) {
+    if ($engine -eq 'gowin' -and $passed -and $Report.status -eq 'passed' -and $settings.timing) {
         Write-RtlProgress 'Checking Gowin post-route timing...' 'gowin-timing'
         $nativeReport = Join-Path $artifactPath 'gowin/impl/pnr/rtlcheck.tr'
         $result = New-RtlVendorStageResult $settings $process 'timing' $artifactPath $nativeReport $null $true $TimeoutSeconds
-        Add-RtlGowinTimingEvidence $result $settings.timing $Work $reportedWork
+        Add-RtlGowinTimingEvidence $result $settings.timing $Work $reportedWork $settings.top
         Set-RtlHardwareStage $Report 'timing' $result
     }
 }

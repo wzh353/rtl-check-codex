@@ -1,0 +1,14 @@
+{
+  "cases": [
+    {
+      "id": "negative-rail", "config": "signed-clamp/rtlcheck.json",
+      "mutations": [{"path":"signed_clamp.sv","before":"above ? MAXIMUM : below ? MINIMUM : sample[OW-1:0]","after":"above ? MAXIMUM : below ? -MAXIMUM : sample[OW-1:0]"}],
+      "failure": {"stage":"formal","reason":"assertion_failed","assertion":{"file":"clamp_formal.sv"}}
+    },
+    {
+      "id": "positive-wrap", "config": "signed-clamp/rtlcheck.json",
+      "mutations": [{"path":"signed_clamp.sv","before":"above ? MAXIMUM : below ? MINIMUM : sample[OW-1:0]","after":"below ? MINIMUM : sample[OW-1:0]"}],
+      "failure": {"stage":"formal","reason":"assertion_failed","assertion":{"file":"clamp_formal.sv"}}
+    }
+  ]
+}

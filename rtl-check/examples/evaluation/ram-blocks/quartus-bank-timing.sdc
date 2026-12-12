@@ -1,0 +1,5 @@
+create_clock -name bank_clk -period 40.000 [get_ports {clk}]
+set_input_delay -clock [get_clocks {bank_clk}] -min 3.000 [get_ports {rd_en wr_addr[*] rd_addr[*] wr_data[*] wr_mask[*]}]
+set_input_delay -clock [get_clocks {bank_clk}] -max 5.000 [get_ports {rd_en wr_addr[*] rd_addr[*] wr_data[*] wr_mask[*]}]
+set_output_delay -clock [get_clocks {bank_clk}] -min 0.000 [get_ports {rd_data[*]}]
+set_output_delay -clock [get_clocks {bank_clk}] -max 25.000 [get_ports {rd_data[*]}]

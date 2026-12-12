@@ -1,3 +1,8 @@
+. (Join-Path $PSScriptRoot 'RamBlocks.ps1')
+. (Join-Path $PSScriptRoot 'QuartusFitReport.ps1')
+. (Join-Path $PSScriptRoot 'QuartusDsp.ps1')
+. (Join-Path $PSScriptRoot 'QuartusRamInstances.ps1')
+
 function Read-RtlSynthesisSettings([string]$Root, $Settings) {
     if ($Settings -isnot [System.Collections.IDictionary]) { throw 'synthesis must be an object.' }
     if ($Settings['top'] -isnot [string] -or $Settings['top'] -cnotmatch '\A[A-Za-z_][A-Za-z0-9_$]*\z') {
@@ -5,8 +10,20 @@ function Read-RtlSynthesisSettings([string]$Root, $Settings) {
     }
     $engine = if ($Settings.Contains('engine')) { $Settings['engine'] } else { 'quartus' }
     $engines = @('quartus', 'pango') + @($script:RtlVendorTools.Keys)
+    if ($Settings.Contains('ramBlocks') -and $engine -cnotin @('quartus','gowin','pango')) {
+        throw 'synthesis.ramBlocks requires Quartus, Gowin or Pango place and route.'
+    }
+    if ($Settings.Contains('dspBlocks') -and $engine -cnotin @('quartus','gowin','pango')) {
+        throw 'synthesis.dspBlocks requires Quartus, Gowin or Pango place and route.'
+    }
     if ($engine -isnot [string] -or $engine -cnotin $engines) {
         throw "synthesis.engine must be one of: $($engines -join ', ')."
+    }
+    if ($Settings.Contains('ramInstances') -and $engine -cne 'quartus') {
+        throw 'synthesis.ramInstances requires Quartus place and route.'
+    }
+    if ($Settings.Contains('parameters') -and $engine -cne 'pango') {
+        throw 'synthesis.parameters requires Pango PDS.'
     }
     $required = if ($engine -in @('quartus', 'pango')) { @('family', 'device') } else { 'device' }
     foreach ($key in $required) {
@@ -42,6 +59,9 @@ function Read-RtlSynthesisSettings([string]$Root, $Settings) {
     $common.failOnWarnings = $failOnWarnings
     $common.timing = if ($Settings.Contains('timing')) { Read-RtlTimingSettings $Root $Settings['timing'] }
     $common.board = if ($Settings.Contains('board')) { Read-RtlBoardSettings $Root $Settings['board'] }
+    $common.ramBlocks = if ($Settings.Contains('ramBlocks')) { Read-RtlRamBlockLimits $Settings['ramBlocks'] }
+    $common.ramInstances = if ($Settings.Contains('ramInstances')) { Read-RtlQuartusRamInstances $Settings['ramInstances'] }
+    $common.dspBlocks = if ($Settings.Contains('dspBlocks')) { Read-RtlQuartusDspLimits $Settings['dspBlocks'] }
     $common.constraintFiles = @(
         if ($common.timing) { $common.timing.sdcFiles }
         if ($common.board) { $common.board.qsf }
@@ -71,12 +91,16 @@ function ConvertTo-RtlTclWord([string]$Value) {
     return '"' + $Value.Replace('\', '\\').Replace('"', '\"').Replace('$', '\$').Replace('[', '\[').Replace(']', '\]') + '"'
 }
 
-function Copy-RtlHardwareInputs($Project, [string]$ReferenceRoot, [string]$Work,
-                                [System.Collections.IDictionary]$Overrides, [string[]]$Constraints) {
+function Get-RtlHardwareInputFiles($Project, [string[]]$Constraints) {
     $testbenches = @(foreach ($suite in (Get-RtlProjectSuites $Project)) { $suite.Testbenches })
     $simulationOnly = $testbenches + @($Project['SimulationSources'])
     $support = @($Project.SupportFiles | Where-Object { $_ -notin $simulationOnly })
-    $inputs = @($Project.Sources + $support + $Constraints | Where-Object { $_ } | Sort-Object -Unique)
+    $Project.Sources + $support + $Constraints | Where-Object { $_ } | Sort-Object -Unique
+}
+
+function Copy-RtlHardwareInputs($Project, [string]$ReferenceRoot, [string]$Work,
+                                [System.Collections.IDictionary]$Overrides, [string[]]$Constraints) {
+    $inputs = @(Get-RtlHardwareInputFiles $Project $Constraints)
     Copy-RtlInputs $Project $ReferenceRoot $work -Files $inputs
     if ($Overrides) { Write-RtlFiles $work $Overrides }
 }
@@ -85,8 +109,7 @@ function Invoke-RtlSynthesis($Project, [string]$ReferenceRoot, [System.Collectio
                              [string]$LogDirectory, [int]$TimeoutSeconds, [string]$Work) {
     $settings = $Project.Synthesis
     $directory = Join-Path $LogDirectory 'synthesis'
-    $inputSdc = if ($settings.timing) { $settings.timing.sdcFiles }
-    Copy-RtlHardwareInputs $Project $ReferenceRoot $Work $Overrides $inputSdc
+    Copy-RtlHardwareInputs $Project $ReferenceRoot $Work $Overrides $settings.constraintFiles
 
     $projectName = 'rtlcheck_synth_' + [guid]::NewGuid().ToString('N').Substring(0, 8)
     $sdcFiles = if ($settings.timing) {
@@ -193,41 +216,93 @@ function Set-RtlHardwareGateFailure($Result, [string]$Status, [string]$Reason, [
 }
 
 function Add-RtlSynthesisResult($Project, $Report, [string]$ReferenceRoot, [System.Collections.IDictionary]$Overrides,
-                               [string]$LogDirectory, [int]$TimeoutSeconds) {
+                               [string]$LogDirectory, [int]$TimeoutSeconds, [string]$Compiler, [string]$Simulator) {
     if (-not $Project['Synthesis']) { return }
-    $path = New-RtlToolPath (Join-Path $LogDirectory 'synthesis/work')
+    $path = New-RtlToolPath (Join-Path $LogDirectory 'synthesis/work') -AsciiPath:($Project.Synthesis.engine -eq 'pango')
     $build = $path.execution
     try {
+        $netlistSettings = $Project.Synthesis['netlistSimulation']
+        $quartusTimed = $Project.Synthesis.engine -ceq 'quartus' -and $netlistSettings -and $netlistSettings.timingAnnotation -ceq 'sdf'
+        $netlistExport = $null
         if ($Project.Synthesis['engine'] -eq 'pango') {
-            Add-RtlPangoSynthesisResult $Project $Report $ReferenceRoot $Overrides $LogDirectory $TimeoutSeconds $build
-            return
+            $netlistExport = Add-RtlPangoSynthesisResult $Project $Report $ReferenceRoot $Overrides $LogDirectory $TimeoutSeconds $build
         }
-        if ($Project.Synthesis.engine -ne 'quartus') {
+        elseif ($Project.Synthesis.engine -ne 'quartus') {
             Add-RtlVendorSynthesisResult $Project $Report $ReferenceRoot $Overrides $LogDirectory $TimeoutSeconds $build
-            return
         }
-        Write-RtlProgress 'Running Quartus analysis and synthesis...' 'synthesis'
-        $result = Invoke-RtlSynthesis $Project $ReferenceRoot $Overrides $LogDirectory $TimeoutSeconds $build
-        Set-RtlHardwareStage $Report 'synthesize' $result
-        if ($result.status -eq 'passed' -and ($Project.Synthesis.timing -or $Project.Synthesis.board)) {
-            Add-RtlFitResult $Project.Synthesis $Report $LogDirectory $TimeoutSeconds
+        else {
+            Write-RtlProgress 'Running Quartus analysis and synthesis...' 'synthesis'
+            $result = Invoke-RtlSynthesis $Project $ReferenceRoot $Overrides $LogDirectory $TimeoutSeconds $build
+            Set-RtlHardwareStage $Report 'synthesize' $result
+            if ($result.status -eq 'passed' -and ($Project.Synthesis.timing -or $Project.Synthesis.board -or
+                $Project.Synthesis['ramBlocks'] -or $Project.Synthesis['ramInstances'] -or $Project.Synthesis['dspBlocks'] -or $quartusTimed)) {
+                Add-RtlFitResult $Project.Synthesis $Report $LogDirectory $TimeoutSeconds
+            }
+        }
+        $diagnosticOnly = Test-RtlReplayAfterTimingFailure $netlistSettings $Report
+        if (($Report.status -eq 'passed' -or $diagnosticOnly) -and $netlistSettings) {
+            $gate = if ($quartusTimed) {
+                Invoke-RtlQuartusSdfCornerChecks $Project $Report $build $ReferenceRoot $LogDirectory $TimeoutSeconds $Compiler $Simulator
+            } elseif ($netlistExport -and $netlistExport['cornerArtifacts']) {
+                Invoke-RtlSdfCornerChecks $Project $Report $build $ReferenceRoot $LogDirectory $TimeoutSeconds $Compiler $Simulator $netlistExport
+            } elseif ($netlistSettings['sdfSelections']) {
+                Invoke-RtlGowinSdfSelectionChecks $Project $Report $build $ReferenceRoot $LogDirectory $TimeoutSeconds $Compiler $Simulator
+            } else {
+                Invoke-RtlNetlistSimulation $Project $Report $build $ReferenceRoot $LogDirectory $TimeoutSeconds $Compiler $Simulator $netlistExport
+            }
+            if ($diagnosticOnly) {
+                $gate.diagnosticOnly = $true
+                $Report.netlist = $gate
+                return
+            }
+            Set-RtlHardwareStage $Report 'netlist' $gate
+            if ($gate.check) {
+                $Report.exitCode = $gate.check.exitCode
+                $Report.timedOut = $gate.check.timedOut
+                $Report.memoryLoadFailure = $gate.check.memoryLoadFailure
+            }
         }
     }
     finally {
         if ($path.junction) {
             try {
-                foreach ($stage in @('synthesis', 'fit', 'timing')) {
+                foreach ($stage in @('synthesis', 'fit', 'timing', 'netlist')) {
                     $details = $Report[$stage]
                     if (-not $details) { continue }
-                    Restore-RtlReportedToolPath $details.process $path
-                    foreach ($key in @('qsfPath', 'projectPath', 'scriptPath', 'summaryPath', 'reportPath', 'pinReportPath', 'artifactDirectory')) {
-                        if ($details[$key]) {
-                            $details[$key] = Join-Path $path.working ([IO.Path]::GetRelativePath($build, $details[$key]))
+                    $stageResults = @($details)
+                    if ($stage -eq 'netlist' -and $details['cornerRuns']) { $stageResults += $details.cornerRuns }
+                    if ($stage -eq 'netlist' -and $details['selectionRuns']) { $stageResults += $details.selectionRuns }
+                    foreach ($entry in $stageResults) {
+                        Restore-RtlReportedToolPath $entry.process $path
+                        if ($stage -eq 'timing' -and $entry['busSkew']) {
+                            Restore-RtlReportedToolPath $entry.busSkew.process $path
                         }
-                    }
-                    if ($details['firstError']) {
-                        $relativeLog = Get-RtlDiagnosticInputFile $details.firstError.log $build
-                        if ($relativeLog) { $details.firstError.log = Join-Path $path.working $relativeLog }
+                        if ($stage -eq 'timing' -and $entry['resetPaths']) {
+                            Restore-RtlReportedToolPath $entry.resetPaths.process $path
+                        }
+                        if ($stage -eq 'fit') {
+                            foreach ($field in 'ramBlocks','dspBlocks') {
+                                $resources = $entry[$field]
+                                if ($resources -and $resources['netlistPath']) {
+                                    $relativeNetlist = Get-RtlDiagnosticInputFile $resources.netlistPath $build
+                                    if ($relativeNetlist) { $resources.netlistPath = Join-Path $path.working $relativeNetlist }
+                                }
+                            }
+                        }
+                        foreach ($key in @('qsfPath', 'projectPath', 'scriptPath', 'summaryPath', 'reportPath', 'pinReportPath', 'placementPath', 'artifactDirectory', 'exportedPath', 'exportedSdfPath')) {
+                            if ($entry[$key]) {
+                                $entry[$key] = Join-Path $path.working ([IO.Path]::GetRelativePath($build, $entry[$key]))
+                            }
+                        }
+                        if ($stage -eq 'fit' -and $entry['ioPlacement'] -and $entry.ioPlacement['reportPath']) {
+                            # The execution junction goes away after this block. Keep the evidence addressable.
+                            $entry.ioPlacement.reportPath = $entry.reportPath
+                            $entry.ioPlacement.summaryPath = $entry.summaryPath
+                        }
+                        if ($entry['firstError']) {
+                            $relativeLog = Get-RtlDiagnosticInputFile $entry.firstError.log $build
+                            if ($relativeLog) { $entry.firstError.log = Join-Path $path.working $relativeLog }
+                        }
                     }
                 }
             }

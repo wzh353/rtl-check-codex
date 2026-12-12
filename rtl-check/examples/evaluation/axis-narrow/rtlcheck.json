@@ -1,0 +1,41 @@
+{
+  "top": "axis_narrow_tb",
+  "sources": ["axis_narrow.sv"],
+  "testbenches": ["axis_narrow_tb.sv"],
+  "specification": "spec.txt",
+  "repairFiles": ["axis_narrow.sv"],
+  "passMarker": "AXIS_NARROW_PASS",
+  "regressions": [
+    {"id":"backpressure","top":"axis_narrow_tb","testbenches":["axis_narrow_tb.sv"],"plusArgs":["+PRESSURE"],"passMarker":"AXIS_NARROW_PASS"},
+    {"id":"masked-ends","top":"axis_narrow_tb","testbenches":["axis_narrow_tb.sv"],"plusArgs":["+MASKED_ENDS"],"passMarker":"AXIS_NARROW_PASS"},
+    {"id":"waveform","top":"axis_narrow_tb","testbenches":["axis_narrow_tb.sv"],"plusArgs":["+MASKED_ENDS","+PRESSURE"],"passMarker":"AXIS_NARROW_PASS"}
+  ],
+  "validation": [{"id":"packet-events","top":"axis_packet_tb","testbenches":["axis_packet_tb.sv"],"passMarker":"AXIS_PACKET_PASS"}],
+  "waveformAcceptance": {
+    "regression":"waveform",
+    "observer":"axis_narrow_observer.sv",
+    "observerTop":"axis_narrow_observer",
+    "expectedSource":"testbench",
+    "verifyVcd":true,
+    "signals":["axis_narrow_tb.clk","axis_narrow_tb.rst_n","axis_narrow_tb.s_valid","axis_narrow_tb.s_ready",
+               "axis_narrow_tb.s_data","axis_narrow_tb.s_keep","axis_narrow_tb.s_last","axis_narrow_tb.m_valid",
+               "axis_narrow_tb.m_ready","axis_narrow_tb.m_data","axis_narrow_tb.m_keep","axis_narrow_tb.m_last"],
+    "locations":{
+      "control":{"file":"axis_narrow_tb.sv","anchor":"if ({s_ready, m_valid} !== {exp_ready, exp_valid})",
+                 "vcdSampleEdge":{"signal":"axis_narrow_tb.clk","edge":"posedge"}},
+      "payload":{"file":"axis_narrow_tb.sv","anchor":"if (exp_valid && ({m_keep, m_last} !== {exp_keep, exp_last} || (exp_keep && m_data !== exp_data)))",
+                 "vcdSampleEdge":{"signal":"axis_narrow_tb.clk","edge":"posedge"}}
+    },
+    "handshakes":{
+      "location":"control", "reset":{"signal":"axis_narrow_tb.rst_n","active":0},
+      "channels":{
+        "input":{"valid":"axis_narrow_tb.s_valid","ready":"axis_narrow_tb.s_ready",
+                 "payload":["axis_narrow_tb.s_data","axis_narrow_tb.s_keep","axis_narrow_tb.s_last"],"holdWhileStalled":true,
+                 "payloadMasks":{"axis_narrow_tb.s_data":{"mask":"axis_narrow_tb.s_keep","bitsPerLane":8}}},
+        "output":{"valid":"axis_narrow_tb.m_valid","ready":"axis_narrow_tb.m_ready",
+                  "payload":["axis_narrow_tb.m_data","axis_narrow_tb.m_keep","axis_narrow_tb.m_last"],"holdWhileStalled":true,
+                  "payloadMasks":{"axis_narrow_tb.m_data":{"mask":"axis_narrow_tb.m_keep","bitsPerLane":8}}}
+      }
+    }
+  }
+}

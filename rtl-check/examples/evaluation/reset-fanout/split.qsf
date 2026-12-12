@@ -1,0 +1,10 @@
+set_global_assignment -name FAMILY "Cyclone IV E"
+set_global_assignment -name DEVICE EP4CE6E22C8
+set_global_assignment -name TOP_LEVEL_ENTITY split
+set_global_assignment -name SYSTEMVERILOG_FILE split.sv
+set_global_assignment -name PROJECT_OUTPUT_DIRECTORY output
+set_global_assignment -name NUM_PARALLEL_PROCESSORS 2
+
+set_global_assignment -name LAST_QUARTUS_VERSION "13.0 SP1"
+set_global_assignment -name EDA_SIMULATION_TOOL "ModelSim (Verilog)"
+set_global_assignment -name EDA_OUTPUT_DATA_FORMAT "VERILOG HDL" -section_id eda_simulation

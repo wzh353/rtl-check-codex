@@ -1,0 +1,26 @@
+{
+  "top": "line_tb",
+  "sources": ["line_store.sv"],
+  "testbenches": ["line_tb.sv"],
+  "passMarker": "LINE_PASS",
+  "repairFiles": ["line_store.sv"],
+  "specification": "spec.txt",
+  "synthesis": {
+    "engine": "gowin",
+    "top": "line_store",
+    "device": "GW1NR-LV9QN88PC6/I5",
+    "deviceVariant": "GW1NR-9C",
+    "ramBlocks": {"BSRAM": {"min": 1, "max": 1}}
+  },
+  "validation": [
+    {"id": "all-bytes-two-clocks", "top": "line_matrix_tb", "testbenches": ["line_matrix_tb.sv"], "passMarker": "LINE_MATRIX_PASS"}
+  ],
+  "waveformAcceptance": {
+    "observer": "line_observer.sv",
+    "observerTop": "line_observer",
+    "signals": ["line_tb.bus_clk","line_tb.pixel_clk","line_tb.wr_en","line_tb.word_addr","line_tb.wr_data","line_tb.pixel_en","line_tb.byte_addr","line_tb.pixel"],
+    "expectedSource": "testbench",
+    "verifyVcd": true,
+    "locations": {"read": {"file": "line_tb.sv","anchor": "if (pixel !== expected)"}}
+  }
+}

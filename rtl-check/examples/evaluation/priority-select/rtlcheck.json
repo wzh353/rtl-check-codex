@@ -1,0 +1,23 @@
+{
+  "top": "priority_select_tb",
+  "sources": ["priority_select.sv"],
+  "testbenches": ["priority_select_tb.sv"],
+  "specification": "spec.txt",
+  "repairFiles": ["priority_select.sv"],
+  "validation": {"top": "priority_pairs_tb", "testbenches": ["priority_pairs_tb.sv"], "passMarker": "PRIORITY_PAIRS_PASS"},
+  "waveformAcceptance": {
+    "observer": "priority_observer.sv", "observerTop": "priority_observer",
+    "expectedSource": "testbench", "verifyVcd": true,
+    "signals": ["priority_select_tb.requests", "priority_select_tb.valid", "priority_select_tb.index"],
+    "vcdDriveEvent": {
+      "file": "priority_select_tb.sv", "anchor": "requests = mask;",
+      "trigger": "priority_select_tb.drove", "signals": ["priority_select_tb.requests"], "slots": 3
+    },
+    "locations": {
+      "priority": {
+        "file": "priority_select_tb.sv", "anchor": "if ({valid, index} !== expected)",
+        "vcdSampleEvent": {"trigger": "priority_select_tb.checked", "signals": ["priority_select_tb.valid", "priority_select_tb.index"], "slots": 3}
+      }
+    }
+  }
+}

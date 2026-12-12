@@ -1,0 +1,8 @@
+Implement spi_rx, the byte assembly stage of an MSB-first SPI mode-0 receive path.
+Inputs cs_n, mosi and the one-cycle pulse sclk_rise have already been sampled in the system clock domain.
+Evaluate these inputs on the rising edge of clk. Reset is synchronous and active low. It clears the partial word, byte_valid and rx_byte.
+With cs_n low, each asserted sclk_rise accepts one bit. Cycles without a strobe preserve the partial word.
+A sampled high cs_n discards the partial word even if sclk_rise is low; a simultaneous strobe during deselection is ignored.
+The eighth accepted bit completes the byte. Publish rx_byte including that eighth bit and pulse byte_valid for exactly the following system-clock interval.
+Keep rx_byte until the next complete byte or reset. With chip select continuously low, assemble consecutive bytes in order.
+This block begins after input synchronization and edge detection.

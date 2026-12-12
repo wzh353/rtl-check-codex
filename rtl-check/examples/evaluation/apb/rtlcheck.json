@@ -1,0 +1,28 @@
+{
+  "top": "apb_adapter_tb",
+  "sources": ["request_to_apb.sv"],
+  "testbenches": ["apb_adapter_tb.sv"],
+  "specification": "spec.txt",
+  "repairFiles": ["request_to_apb.sv"],
+  "regressions": [
+    {
+      "id": "wait-states",
+      "top": "apb_adapter_tb",
+      "testbenches": ["apb_adapter_tb.sv"],
+      "parameters": { "SCENARIO": 1 },
+      "waveform": { "signals": ["apb_adapter_tb.clk", "apb_adapter_tb.psel", "apb_adapter_tb.penable", "apb_adapter_tb.pready", "apb_adapter_tb.paddr", "apb_adapter_tb.resp_valid"] }
+    },
+    {
+      "id": "held-response",
+      "top": "apb_adapter_tb",
+      "testbenches": ["apb_adapter_tb.sv"],
+      "parameters": { "SCENARIO": 2 },
+      "waveform": { "signals": ["apb_adapter_tb.clk", "apb_adapter_tb.pready", "apb_adapter_tb.pslverr", "apb_adapter_tb.prdata", "apb_adapter_tb.resp_valid", "apb_adapter_tb.resp_ready", "apb_adapter_tb.resp_error", "apb_adapter_tb.resp_data"] }
+    }
+  ],
+  "validation": {
+    "top": "apb_reset_tb",
+    "testbenches": ["apb_reset_tb.sv"],
+    "passMarker": "VALIDATION_PASS"
+  }
+}

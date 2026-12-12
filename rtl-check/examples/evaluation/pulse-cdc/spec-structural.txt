@@ -1,0 +1,3 @@
+Transfer each spaced source pulse into one destination-clock pulse on the second destination rising edge after acceptance. At least three destination edges must separate accepted source pulses. Reset both domains together. Consecutive unobserved source toggles may cancel.
+
+The source-domain register phase launches a scalar level on src_clk. The named destination register stable is the last of two consecutive, continuously sampled dst_clk registers. The intermediate receiver may feed only the D input of the next receiver. Generate the output pulse from stable and its destination-clock history. Keep phase and stable observable under the names declared in the structural check.

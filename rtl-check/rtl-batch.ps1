@@ -17,6 +17,7 @@ param (
     [ValidateRange(1, 3600)][int]$TimeoutSeconds = 15,
     [ValidateRange(1, 3600)][int]$CodexTimeoutSeconds = 240,
     [string]$Model,
+    [switch]$Fast,
     [string]$OutDir,
     [switch]$Json
 )
@@ -79,6 +80,10 @@ $summary = [ordered]@{
 }
 $exitCode = 2
 try {
+    if ($Fast) {
+        if ($Mode -ne 'repair') { throw '-Fast is an option for repair mode.' }
+        $summary.settings.requestedServiceTier = 'priority'
+    }
     if ($Mode -eq 'repair' -and $Parallelism -gt 1) {
         throw 'Batch repair runs serially. Use -Parallelism 1 in repair mode.'
     }

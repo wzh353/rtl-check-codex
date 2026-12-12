@@ -1,0 +1,131 @@
+{
+  "testbenchProfiles": [
+    {
+      "id": "together",
+      "regressions": [],
+      "validation": false
+    },
+    {
+      "id": "address-leads",
+      "regressions": ["aw-first"],
+      "validation": false
+    },
+    {
+      "id": "data-leads",
+      "regressions": ["w-first"],
+      "validation": false
+    },
+    {
+      "id": "b-stalled",
+      "regressions": ["blocked-b"],
+      "validation": false
+    },
+    {
+      "id": "zero",
+      "regressions": ["zero-strobe"],
+      "validation": false
+    },
+    {
+      "id": "independent",
+      "regressions": [],
+      "validation": ["scoreboard"]
+    }
+  ],
+  "cases": [
+    {
+      "id": "live-address",
+      "config": "axil-write/rtlcheck.json",
+      "mutations": [
+        {
+          "path": "axil_write.sv",
+          "before": "wire [3:0] commit_addr = addr_q;",
+          "after": "wire [3:0] commit_addr = awaddr;"
+        }
+      ],
+      "failure": {
+        "stage": "regression",
+        "regression": "aw-first",
+        "messageContains": "check saved address",
+        "assertion": {
+          "file": "axil_tb.sv"
+        }
+      }
+    },
+    {
+      "id": "live-strobes",
+      "config": "axil-write/rtlcheck.json",
+      "mutations": [
+        {
+          "path": "axil_write.sv",
+          "before": "if (strb_q[lane])",
+          "after": "if (wstrb[lane])"
+        }
+      ],
+      "failure": {
+        "stage": "regression",
+        "regression": "w-first",
+        "messageContains": "check saved byte lanes",
+        "assertion": {
+          "file": "axil_tb.sv"
+        }
+      }
+    },
+    {
+      "id": "overwrites-blocked-response",
+      "config": "axil-write/rtlcheck.json",
+      "mutations": [
+        {
+          "path": "axil_write.sv",
+          "before": "aw_full && w_full && (!bvalid || bready)",
+          "after": "aw_full && w_full"
+        }
+      ],
+      "failure": {
+        "stage": "regression",
+        "regression": "blocked-b",
+        "messageContains": "check blocked B",
+        "assertion": {
+          "file": "axil_tb.sv"
+        }
+      }
+    },
+    {
+      "id": "drops-isolated-address",
+      "config": "axil-write/rtlcheck.json",
+      "mutations": [
+        {
+          "path": "axil_write.sv",
+          "before": "if (awvalid && awready)",
+          "after": "if (awvalid && awready && wvalid)"
+        }
+      ],
+      "failure": {
+        "stage": "regression",
+        "regression": "aw-first",
+        "messageContains": "AW stored",
+        "assertion": {
+          "file": "axil_tb.sv"
+        }
+      }
+    },
+    {
+      "id": "loses-zero-strobe-response",
+      "config": "axil-write/rtlcheck.json",
+      "mutations": [
+        {
+          "path": "axil_write.sv",
+          "before": "bvalid <= 1;",
+          "after": "bvalid <= |strb_q;"
+        }
+      ],
+      "failure": {
+        "stage": "regression",
+        "regression": "zero-strobe",
+        "messageContains": "check response",
+        "assertion": {
+          "file": "axil_tb.sv"
+        }
+      }
+    }
+  ]
+}

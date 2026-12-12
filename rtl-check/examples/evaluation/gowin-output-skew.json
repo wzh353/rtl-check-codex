@@ -1,0 +1,20 @@
+{
+  "cases": [
+    {
+      "id": "late-encoded-lane",
+      "config": "gowin-io-pipe/skew.json",
+      "mutations": [
+        {
+          "path": "port_pipe.v",
+          "before": "    assign tx = sent;",
+          "after": "    reg [3:0] stored_inputs;\n    always @(posedge clk) begin\n        if (!rst_n) stored_inputs <= 0;\n        else stored_inputs <= d;\n    end\n    wire [3:0] late_encoding = stored_inputs + {stored_inputs[2:0], 1'b0};\n    assign tx = {late_encoding[3], sent[2:0]};"
+        }
+      ],
+      "failure": {
+        "stage": "timing",
+        "reason": "output_bus_skew_violation",
+        "messageContains": "has a 6.168 ns skew bound"
+      }
+    }
+  ]
+}

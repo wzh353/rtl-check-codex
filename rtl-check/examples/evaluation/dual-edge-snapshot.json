@@ -1,0 +1,21 @@
+{
+  "cases": [
+    {
+      "id": "falling-edge-swaps-nibbles",
+      "config": "dual-edge-snapshot/snapshot.json",
+      "mutations": [
+        {
+          "path": "snapshot.sv",
+          "before": "popped <= payload;",
+          "after": "popped <= {payload[3:0], payload[7:4]};"
+        }
+      ],
+      "failure": {
+        "stage": "formal",
+        "reason": "assertion_failed",
+        "messageContains": "Formal assertion",
+        "assertion": { "file": "snapshot_formal.sv" }
+      }
+    }
+  ]
+}

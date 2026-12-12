@@ -1,0 +1,21 @@
+{
+  "cases": [
+    {
+      "id": "simulation-only-led-polarity",
+      "config": "mes50hp/pango-parameters.json",
+      "mutations": [
+        {
+          "path": "mes50hp_blink.v",
+          "before": "assign led = ticks[COUNTER_BITS-1];",
+          "after": "reg led_value;\n    always @* begin\n        led_value = ~ticks[COUNTER_BITS-1];\n        // synthesis translate_off\n        led_value = ticks[COUNTER_BITS-1];\n        // synthesis translate_on\n    end\n    assign led = led_value;"
+        }
+      ],
+      "failure": {
+        "stage": "netlist",
+        "reason": "netlist_simulation_failed",
+        "assertion": {"file": "blink_tb.sv"},
+        "messageContains": "blink cycle=1 expected=0 actual=1"
+      }
+    }
+  ]
+}

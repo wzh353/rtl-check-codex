@@ -1,0 +1,20 @@
+{
+  "cases": [
+    {
+      "id": "cannot-replace-a-consumed-frame-result",
+      "config": "axis-frame-length/icarus-original-waveform.json",
+      "mutations": [
+        {
+          "path": "axis_frame_length.sv",
+          "before": "assign s_ready = rst_n && (!m_valid || m_ready);",
+          "after": "assign s_ready = rst_n && !m_valid;"
+        }
+      ],
+      "failure": {
+        "stage": "simulate",
+        "messageContains": "Consume empty result and accept gapped keep expected ready/valid=11 actual=01",
+        "assertion": {"file": "axis_frame_length_tb.sv"}
+      }
+    }
+  ]
+}

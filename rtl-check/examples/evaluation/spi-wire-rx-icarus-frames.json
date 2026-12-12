@@ -1,0 +1,20 @@
+{
+  "cases": [
+    {
+      "id": "uses-leading-edge-in-spi-mode-one",
+      "config": "spi-wire-rx/icarus-frames-waveform.json",
+      "mutations": [
+        {
+          "path": "spi_wire_rx.sv",
+          "before": "SAMPLE_RISING = SPI_MODE == 0 || SPI_MODE == 3;",
+          "after": "SAMPLE_RISING = SPI_MODE == 0 || SPI_MODE == 1 || SPI_MODE == 3;"
+        }
+      ],
+      "failure": {
+        "stage": "simulate",
+        "assertion": {"file": "spi_wire_tb.sv"},
+        "messageContains": "Leading edge mode=1 expected valid=0 word=00 actual valid=1 word=69"
+      }
+    }
+  ]
+}

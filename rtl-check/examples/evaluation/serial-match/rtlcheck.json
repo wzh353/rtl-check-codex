@@ -1,0 +1,7 @@
+{
+  "top": "serial_match_tb",
+  "sources": ["serial_match.sv"],
+  "testbenches": ["serial_match_tb.sv"],
+  "specification": "spec.txt",
+  "repairFiles": ["serial_match.sv"]
+}

@@ -1,0 +1,12 @@
+{
+  "cases": [
+    {
+      "id": "falling-bits-reversed",
+      "config": "ddr-input/rtlcheck.json",
+      "mutations": [
+        { "path": "ddr_input.sv", "before": "fall_q <= pad;", "after": "fall_q <= {pad[0], pad[1], pad[2], pad[3]};" }
+      ],
+      "failure": { "stage": "simulate", "assertion": { "file": "ddr_input_tb.sv" }, "messageContains": "after capture level=0" }
+    }
+  ]
+}

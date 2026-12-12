@@ -1,0 +1,8 @@
+{
+  "top":"spi_smoke_tb", "sources":["spi_rx.sv"], "testbenches":["spi_smoke_tb.sv"],
+  "repairFiles":["spi_rx.sv"], "specification":"spec.txt",
+  "formal":{"top":"spi_formal","sources":["spi_formal.sv"],"clock":"clk","depth":12,
+            "requiredCovers":["ordinary_byte","resumed_byte"]},
+  "validation":[{"id":"histories","top":"spi_history_tb","testbenches":["spi_history_tb.sv"],
+                 "passMarker":"HISTORY_PASS","plusArgs":["+SPI_SEED=2027"]}]
+}

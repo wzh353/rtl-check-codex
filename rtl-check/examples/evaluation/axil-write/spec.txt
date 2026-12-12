@@ -1,0 +1,12 @@
+Implement the 32-bit, single-clock AXI4-Lite write path in axil_write.sv. Ports are fixed.
+A transfer occurs on a rising edge when VALID and READY are both high and rst_n is high.
+The project requires one independent registered address slot and one independent registered data/strobes slot.
+Drive AWREADY/WREADY high whenever the corresponding slot is empty. Each source can lead by arbitrarily many cycles.
+Use only the accepted AWADDR and the accepted WDATA/WSTRB for a write. The source may immediately change idle pins.
+When both previously captured halves are pending and the B slot is empty or retiring, commit one write on that edge.
+An occupied input slot cannot accept a replacement on its commit edge. Empty inputs can accept while B is stalled.
+Byte addresses 0 and 4 select reg0 and reg1. For each set WSTRB bit update that byte, preserving the other bytes.
+An unmapped address returns SLVERR (2) without changing either register. A mapped zero-strobe write returns OKAY (0) and changes no bytes.
+A completed pair generates exactly one registered response. Hold BVALID/BRESP stable while BREADY is low.
+Retiring an old response and creating the next response can occur at the same rising edge.
+Synchronous active-low reset discards all partial writes, clears any response, and zeros both registers.

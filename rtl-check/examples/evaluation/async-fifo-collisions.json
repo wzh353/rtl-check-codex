@@ -1,0 +1,21 @@
+{
+  "testbenchProfiles": [
+    {"id":"coincident",       "regressions":["coincident"],       "validation":false},
+    {"id":"write-first",      "regressions":["write-first"],      "validation":false},
+    {"id":"read-first",       "regressions":["read-first"],       "validation":false},
+    {"id":"different-history","regressions":["different-history"],"validation":false},
+    {"id":"histories",        "regressions":[],                   "validation":["ordered-payload"]}
+  ],
+  "cases": [
+    {
+      "id":"overwrites-while-full", "config":"async-fifo-flags/collisions.json",
+      "mutations":[{"path":"async_fifo4.sv","before":"if (rst_n && put) mem","after":"if (rst_n && wreq) mem"}],
+      "failure":{"stage":"regression","regression":"write-first","messageContains":"full head expected=11 actual=ee","assertion":{"file":"fifo_collision_tb.sv"}}
+    },
+    {
+      "id":"updates-output-while-empty", "config":"async-fifo-flags/collisions.json",
+      "mutations":[{"path":"async_fifo4.sv","before":"if (get) rdata","after":"if (rreq) rdata"}],
+      "failure":{"stage":"regression","regression":"write-first","messageContains":"empty hold expected=a4 actual=e7","assertion":{"file":"fifo_collision_tb.sv"}}
+    }
+  ]
+}

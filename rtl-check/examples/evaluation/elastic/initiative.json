@@ -1,0 +1,13 @@
+{
+  "top":"initiative_tb","sources":["elastic_stage.sv"],"testbenches":["initiative_tb.sv"],
+  "repairFiles":["elastic_stage.sv"],"specification":"spec.txt",
+  "regressions":[
+    {"id":"scheduled-ready","top":"initiative_tb","testbenches":["initiative_tb.sv"],"plusArgs":["+FIXED_DELAY"]},
+    {"id":"reactive-ready","top":"initiative_tb","testbenches":["initiative_tb.sv"],"plusArgs":["+WAIT_FOR_VALID"]},
+    {"id":"held-closed","top":"initiative_tb","testbenches":["initiative_tb.sv"],"plusArgs":["+KEEP_CLOSED"]}
+  ],
+  "validation":[
+    {"id":"independent-stream","top":"elastic_stage_tb","testbenches":["elastic_stage_tb.sv"],"plusArgs":["+SEED=29"]},
+    {"id":"reset-while-stalled","top":"elastic_reset_tb","testbenches":["elastic_reset_tb.sv"],"passMarker":"VALIDATION_PASS"}
+  ]
+}

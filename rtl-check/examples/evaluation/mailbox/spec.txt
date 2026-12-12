@@ -1,0 +1,5 @@
+Transfer one 8-bit word at a time between the source and destination clocks. The two active-low synchronous resets initialize both domains before traffic. They may release at different times, with the first transfer starting after both are released.
+
+The source captures input data on a source edge with src_valid and src_ready high. Toggle a request for each accepted word and hold the payload until the destination has consumed it and the acknowledgement has returned. Do not accept a second word while one is outstanding.
+
+Use two sequential samples to synchronize the request and the acknowledgement into their receiving domains. The destination may capture a word on the edge after the synchronized request changes. Keep dst_valid and dst_data stable while dst_ready is low. When the destination consumes the word, acknowledge its request toggle and clear dst_valid. Support both toggle phases and preserve exactly-once delivery in input order.

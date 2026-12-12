@@ -1,0 +1,5 @@
+Add the two unsigned two-digit packed BCD operands a and b and the one-bit carry_in.
+Each nibble on an operand is a decimal digit from 0 through 9. The combinational
+output sum contains the low two decimal digits of that total. carry_out is one
+when the mathematical total reaches 100. For example 09 + 01 gives 10 with
+carry_out=0, and 99 + 00 + 1 gives 00 with carry_out=1.

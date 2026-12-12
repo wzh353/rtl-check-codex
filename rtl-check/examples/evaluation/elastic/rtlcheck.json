@@ -1,0 +1,32 @@
+{
+  "top": "elastic_stage_tb",
+  "sources": ["elastic_stage.sv"],
+  "testbenches": ["elastic_stage_tb.sv"],
+  "specification": "spec.txt",
+  "repairFiles": ["elastic_stage.sv"],
+  "plusArgs": ["+SEED=11", "+ALWAYS_READY"],
+  "regressions": [
+    {
+      "id": "stall-29",
+      "top": "elastic_stage_tb",
+      "testbenches": ["elastic_stage_tb.sv"],
+      "plusArgs": ["+SEED=29"],
+      "waveform": {
+        "signals": ["elastic_stage_tb.clk", "elastic_stage_tb.in_valid", "elastic_stage_tb.in_ready", "elastic_stage_tb.out_valid", "elastic_stage_tb.out_ready", "elastic_stage_tb.out_data", "elastic_stage_tb.out_last"],
+        "maxEvents": 8
+      }
+    },
+    {
+      "id": "stall-73",
+      "top": "elastic_stage_tb",
+      "testbenches": ["elastic_stage_tb.sv"],
+      "plusArgs": ["+SEED=73"]
+    }
+  ],
+  "validation": {
+    "top": "elastic_reset_tb",
+    "testbenches": ["elastic_reset_tb.sv"],
+    "passMarker": "VALIDATION_PASS",
+    "plusArgs": []
+  }
+}

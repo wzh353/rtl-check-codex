@@ -241,6 +241,28 @@ endmodule
         Assert-Equal $result.initial.stage 'simulate' 'Stage'
     }
 
+    $romConfig = Get-Content -LiteralPath $manifest -Raw | ConvertFrom-Json -AsHashtable
+    $romConfig.supportFiles = @('shared headers/width.vh')
+    [IO.File]::WriteAllText($manifest, (ConvertTo-Json -InputObject $romConfig -Depth 8))
+    Invoke-Case 'Reports an existing but unstaged ROM input as a configuration error' 2 {
+        param($result)
+        Assert-Equal $result.initial.memoryLoadFailure.missingSupportFile 'data.hex' 'Missing configured input'
+        Assert-Equal ($result.error -match 'supportFiles' -and $result.error -match 'Unable to open') $true 'Original error and staging guidance'
+        Assert-Equal $result.attempts.Count 0 'Model calls'
+    }
+
+    $romConfig.supportFiles += 'data.hex'
+    [IO.File]::WriteAllText($manifest, (ConvertTo-Json -InputObject $romConfig -Depth 8))
+    $romSource = Join-Path $project 'memory model.sv'
+    $romText = [IO.File]::ReadAllText($romSource)
+    [IO.File]::WriteAllText($romSource, $romText.Replace('data.hex', 'wrong-name.hex'))
+    Invoke-Case 'Keeps an unresolved HDL memory filename as a design failure' 1 {
+        param($result)
+        Assert-Equal $result.initial.memoryLoadFailure.file 'wrong-name.hex' 'Reported filename'
+        Assert-Equal $result.initial.memoryLoadFailure.missingSupportFile $null 'Staging hint'
+        Assert-Equal $result.initial.firstError.inputFile 'memory model.sv' 'Native location'
+    }
+
     Write-Host "$script:tests smoke tests passed."
 }
 finally {

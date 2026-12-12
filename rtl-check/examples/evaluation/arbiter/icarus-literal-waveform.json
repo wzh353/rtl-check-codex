@@ -1,0 +1,58 @@
+{
+  "top": "round_robin_tb",
+  "sources": ["round_robin.sv"],
+  "testbenches": ["round_robin_tb.sv"],
+  "specification": "spec.txt",
+  "repairFiles": ["round_robin.sv"],
+  "defines": ["ARB_PORTS=4"],
+  "regressions": [
+    {
+      "id": "three-requesters",
+      "top": "round_robin_tb",
+      "testbenches": ["round_robin_tb.sv"],
+      "defines": ["ARB_PORTS=3"]
+    },
+    {
+      "id": "one-requester",
+      "top": "round_robin_tb",
+      "testbenches": ["round_robin_tb.sv"],
+      "defines": ["ARB_PORTS=1"]
+    },
+    {
+      "id": "literal-grant",
+      "top": "round_robin_literal_tb",
+      "testbenches": ["round_robin_literal_tb.sv"],
+      "passMarker": "ROUND_ROBIN_LITERAL_PASS"
+    }
+  ],
+  "validation": {
+    "top": "round_robin_hold_tb",
+    "testbenches": ["round_robin_hold_tb.sv"],
+    "passMarker": "VALIDATION_PASS"
+  },
+  "waveformAcceptance": {
+    "regression": "literal-grant",
+    "signals": ["round_robin_literal_tb.clk", "round_robin_literal_tb.rst_n",
+                "round_robin_literal_tb.request", "round_robin_literal_tb.take", "round_robin_literal_tb.grant"],
+    "expectedSource": "testbench",
+    "verifyVcd": true,
+    "icarusAssertion": {"randomSeeds": {}},
+    "vcdDriveEvent": {
+      "file": "round_robin_literal_tb.sv",
+      "anchor": "take = 1;",
+      "signals": ["round_robin_literal_tb.rst_n", "round_robin_literal_tb.request", "round_robin_literal_tb.take"]
+    },
+    "locations": {
+      "held": {
+        "file": "round_robin_literal_tb.sv",
+        "anchor": "if (grant !== PORT_FOUR)",
+        "vcdSampleEvent": {"signals": ["round_robin_literal_tb.grant"]}
+      },
+      "wrapped": {
+        "file": "round_robin_literal_tb.sv",
+        "anchor": "if (grant !== 5'b00001)",
+        "vcdSampleEvent": {"signals": ["round_robin_literal_tb.grant"]}
+      }
+    }
+  }
+}

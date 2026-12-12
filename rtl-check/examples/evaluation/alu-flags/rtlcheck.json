@@ -1,0 +1,13 @@
+{
+  "top": "alu_smoke_tb",
+  "sources": ["binary_alu.sv"], "testbenches": ["alu_smoke_tb.sv"],
+  "repairFiles": ["binary_alu.sv"], "specification": "spec.txt",
+  "formal": {
+    "top": "alu_formal", "sources": ["alu_formal.sv"], "depth": 1,
+    "requiredCovers": ["positive_overflow", "unsigned_wrap", "subtract_borrow", "negative_overflow"],
+    "replay": {"dut": "binary_alu"}
+  },
+  "validation": [
+    {"id": "all-binary-inputs", "top": "alu_exhaustive_tb", "testbenches": ["alu_exhaustive_tb.sv"], "passMarker": "MATRIX_PASS"}
+  ]
+}

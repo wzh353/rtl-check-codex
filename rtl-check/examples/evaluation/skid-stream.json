@@ -1,0 +1,25 @@
+{
+  "testbenchProfiles":[
+    {"id":"always-ready","regressions":[],"validation":false},
+    {"id":"transfers","regressions":["transfers"],"validation":false},
+    {"id":"valid-cycles","regressions":["valid-cycles"],"validation":false},
+    {"id":"histories","regressions":[],"validation":["queue-histories"]}
+  ],
+  "cases":[
+    {
+      "id":"drops-buffered-beat","config":"skid-stream/rtlcheck.json",
+      "mutations":[{"path":"skid_stage.sv","before":"out_valid <= 1'b1;","after":"out_valid <= 1'b0;"}],
+      "failure":{"stage":"regression","regression":"transfers","messageContains":"beat=1 ready=1 expected=0c2 actual=15a","assertion":{"file":"stream_tb.sv"}}
+    },
+    {
+      "id":"repeats-buffered-beat","config":"skid-stream/rtlcheck.json",
+      "mutations":[{"path":"skid_stage.sv","before":"head_word <= spill_word;\n            spill_valid <= 1'b0;","after":"head_word <= spill_word;\n            spill_valid <= 1'b1;"}],
+      "failure":{"stage":"regression","regression":"transfers","messageContains":"extra beat=2 actual=0c2 accepted_inputs=2","assertion":{"file":"stream_tb.sv"}}
+    },
+    {
+      "id":"hides-stalled-last","config":"skid-stream/rtlcheck.json",
+      "mutations":[{"path":"skid_stage.sv","before":"assign out_last = head_word[8];","after":"assign out_last = head_word[8] && out_ready;"}],
+      "failure":{"stage":"regression","regression":"valid-cycles","messageContains":"beat=0 ready=0 expected=131 actual=031","assertion":{"file":"stream_tb.sv"}}
+    }
+  ]
+}

@@ -1,0 +1,33 @@
+{
+  "top": "baser_block_decoder",
+  "sources": [
+    "baser_block_decoder.sv"
+  ],
+  "specification": "spec.txt",
+  "repairFiles": [
+    "baser_block_decoder.sv"
+  ],
+  "formal": {
+    "top": "baser_control_formal",
+    "sources": [
+      "baser_control_formal.sv"
+    ],
+    "clock": "clk",
+    "depth": 6,
+    "requiredCovers": [
+      "alias_while_stalled",
+      "good_replacement"
+    ],
+    "earliestCovers": [
+      "alias_while_stalled"
+    ],
+    "replay": {
+      "dut": "baser_block_decoder",
+      "outputGuards": {
+        "m_rxd": "m_valid",
+        "m_rxc": "m_valid",
+        "m_error": "m_valid"
+      }
+    }
+  }
+}

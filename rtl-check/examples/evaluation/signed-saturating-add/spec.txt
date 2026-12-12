@@ -1,0 +1,3 @@
+Compute the exact signed sum of a and b. Clamp above the signed WIDTH-bit maximum and below the signed WIDTH-bit minimum. Assert saturated only when clamping occurs. Exact boundary values and mixed-sign sums must not set saturated.
+
+The design is combinational. Preserve the ports, WIDTH parameter, original lint and simulation settings, and independent validation.

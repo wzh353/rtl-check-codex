@@ -1,0 +1,28 @@
+{
+  "cases": [
+    {
+      "id": "swapped-bank-owner",
+      "config": "ram-owners/rtlcheck.json",
+      "mutations": [
+        {
+          "path": "table_pair.sv",
+          "before": "localparam MAIN_IN_BLOCK_RAM = 1;",
+          "after": "localparam MAIN_IN_BLOCK_RAM = 0;"
+        }
+      ],
+      "failure": {"stage": "fit", "reason": "ram_entity_limit", "messageContains": "including descendants"}
+    },
+    {
+      "id": "shared-read-address",
+      "config": "ram-owners/rtlcheck.json",
+      "mutations": [
+        {
+          "path": "table_pair.sv",
+          "before": "wr_en && !wr_shadow, wr_addr, wr_data, rd_en, rd_main, main_q",
+          "after": "wr_en && !wr_shadow, wr_addr, wr_data, rd_en, rd_shadow, main_q"
+        }
+      ],
+      "failure": {"stage": "simulate", "messageContains": "Independent tables expected", "assertion": {"file": "table_tb.sv"}}
+    }
+  ]
+}

@@ -1,0 +1,8 @@
+This pass-through stage uses a single rising-edge clock and an active-low synchronous reset.
+Before each rising edge the input source asserts in_valid with a word {in_last, in_data}.
+The reference in_ready equals out_ready. The downstream sees out_valid when rst_n and in_valid are both high.
+Under backpressure, a valid source holds both in_valid and its entire word through the next sampled cycle,
+including the cycle that accepts the word. Asserting reset cancels any pending word.
+When out_valid is high, every data and last bit is forwarded unchanged, including during a stall.
+Payload while out_valid is low is unspecified.
+

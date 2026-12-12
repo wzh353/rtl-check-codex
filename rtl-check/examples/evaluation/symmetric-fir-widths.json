@@ -1,0 +1,97 @@
+{
+  "testbenchProfiles": [
+    {
+      "id": "public-8",
+      "regressions": [
+        "impulse",
+        "full-scale",
+        "ties",
+        "elastic"
+      ],
+      "validation": false
+    },
+    {
+      "id": "all-minimum",
+      "regressions": [
+        "minimum"
+      ],
+      "validation": false
+    },
+    {
+      "id": "alternating",
+      "regressions": [
+        "alternating"
+      ],
+      "validation": false
+    },
+    {
+      "id": "independent",
+      "regressions": [],
+      "validation": true
+    }
+  ],
+  "cases": [
+    {
+      "id": "odd-accumulator",
+      "config": "symmetric-fir/widths.json",
+      "mutations": [
+        {
+          "path": "symmetric_fir.sv",
+          "before": "localparam integer ACC = WIDTH + 5;",
+          "after": "localparam integer ACC = 2*(WIDTH/2) + 5;"
+        }
+      ],
+      "failure": {
+        "stage": "regression",
+        "regression": "minimum",
+        "messageContains": "Width probe W=5 alt=0 item=4",
+        "assertion": {
+          "file": "fir_width_tb.sv"
+        }
+      }
+    },
+    {
+      "id": "odd-pair",
+      "config": "symmetric-fir/widths.json",
+      "mutations": [
+        {
+          "path": "symmetric_fir.sv",
+          "before": "reg signed [WIDTH:0] outer_pair, inner_pair;",
+          "after": "reg signed [2*(WIDTH/2):0] outer_pair, inner_pair;"
+        }
+      ],
+      "failure": {
+        "stage": "regression",
+        "regression": "minimum",
+        "messageContains": "Width probe W=5 alt=0 item=4",
+        "assertion": {
+          "file": "fir_width_tb.sv"
+        }
+      }
+    },
+    {
+      "id": "odd-both",
+      "config": "symmetric-fir/widths.json",
+      "mutations": [
+        {
+          "path": "symmetric_fir.sv",
+          "before": "reg signed [WIDTH:0] outer_pair, inner_pair;",
+          "after": "reg signed [2*(WIDTH/2):0] outer_pair, inner_pair;"
+        },
+        {
+          "path": "symmetric_fir.sv",
+          "before": "localparam integer ACC = WIDTH + 5;",
+          "after": "localparam integer ACC = 2*(WIDTH/2) + 5;"
+        }
+      ],
+      "failure": {
+        "stage": "regression",
+        "regression": "minimum",
+        "messageContains": "Width probe W=5 alt=0 item=4",
+        "assertion": {
+          "file": "fir_width_tb.sv"
+        }
+      }
+    }
+  ]
+}

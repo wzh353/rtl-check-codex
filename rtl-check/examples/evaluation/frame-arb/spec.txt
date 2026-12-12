@@ -1,0 +1,15 @@
+Build a two-input, one-output, unbuffered packet multiplexer using ready/valid.
+At each rising edge with rst_n high a beat transfers when valid and ready are both high.
+The accepted input and the output transfer are the same beat on that edge.
+m_src identifies its input (0 or 1). m_data and m_last come from that source.
+m_src, m_data and m_last have no specified value when m_valid is low.
+
+The first selection after synchronous active-low reset prefers input 0 when both are valid.
+With a frame in progress, reserve its owner through idle cycles between its beats.
+The competing source cannot transfer during that gap. A valid beat presented under
+backpressure must keep its source, data and last stable until accepted, including
+when it is the first or last beat. Only an accepted last beat releases the owner
+and gives the other source first choice for the next frame. A sole available source
+can take another frame. There is no bound on downstream backpressure or on the time
+between two offered beats. Reset abandons any partial frame and restores initial priority.
+Sources hold each offered beat until accepted or reset.

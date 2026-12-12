@@ -1,0 +1,20 @@
+{
+  "cases": [
+    {
+      "id": "quartus-m9k-hold-instance",
+      "config": "ram-blocks/quartus-timing.json",
+      "mutations": [
+        {
+          "path": "quartus_byte_bank.sv",
+          "before": ") storage (",
+          "after": ") storage_alias ("
+        }
+      ],
+      "failure": {
+        "reason": "netlist_sdf_coverage_failed",
+        "stage": "netlist",
+        "messageContains": "could not confirm HOLD d to posedge clk"
+      }
+    }
+  ]
+}

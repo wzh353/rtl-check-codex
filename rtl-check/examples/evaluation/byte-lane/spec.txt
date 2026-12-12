@@ -1,0 +1,7 @@
+Select a byte and its write strobe from a 512-byte packed bus. With enable=1,
+sel=0 returns data[7:0] and strobes[0]; sel=511 returns data[4095:4088] and
+strobes[511]. Within each byte retain the original bit order. The byte output
+is independent of whether its strobe is set. With enable=0, drive both
+outputs low. All outputs are combinational. For a known enabled address,
+preserve any X/Z on the selected byte. The strobe is the logical conjunction
+of enable and the selected strobe, using normal four-state Verilog semantics.

@@ -1,0 +1,22 @@
+{
+  "top": "gray_public_tb",
+  "sources": ["gray_ptr.sv"],
+  "testbenches": ["gray_public_tb.sv"],
+  "specification": "spec.txt",
+  "repairFiles": ["gray_ptr.sv"],
+  "regressions": [
+    {"id":"source-code","top":"gray_cycle_tb","testbenches":["gray_cycle_tb.sv"]},
+    {"id":"source-distance","top":"gray_distance_tb","testbenches":["gray_distance_tb.sv"]}
+  ],
+  "validation": [
+    {"id":"histories","top":"gray_histories_tb","testbenches":["gray_histories_tb.sv"],"passMarker":"GRAY_VALIDATED"}
+  ],
+  "cdc": {
+    "top":"gray_ptr",
+    "chains":[
+      {"id":"ptr0","source":"launched[0]","sourceClock":"wclk","destination":"observed[0]","destinationClock":"rclk","stages":2},
+      {"id":"ptr1","source":"launched[1]","sourceClock":"wclk","destination":"observed[1]","destinationClock":"rclk","stages":2},
+      {"id":"ptr2","source":"launched[2]","sourceClock":"wclk","destination":"observed[2]","destinationClock":"rclk","stages":2}
+    ]
+  }
+}

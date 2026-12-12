@@ -1,0 +1,42 @@
+{
+  "top": "queue_tb",
+  "sources": ["stream_queue.sv"],
+  "testbenches": ["queue_tb.sv"],
+  "specification": "spec.txt",
+  "repairFiles": ["stream_queue.sv"],
+  "parameters": { "DEPTH": 4, "DATA_WIDTH": 8, "CHECK_FULL": 0 },
+  "regressions": [
+    {
+      "id": "full-turnover",
+      "top": "queue_tb",
+      "testbenches": ["queue_tb.sv"],
+      "parameters": { "DEPTH": 4, "DATA_WIDTH": 8, "CHECK_FULL": 1 },
+      "waveform": { "signals": ["queue_tb.clk", "queue_tb.in_valid", "queue_tb.in_ready", "queue_tb.out_valid", "queue_tb.out_ready", "queue_tb.dut.used"] }
+    },
+    {
+      "id": "odd-depth",
+      "top": "queue_tb",
+      "testbenches": ["queue_tb.sv"],
+      "parameters": { "DEPTH": 3, "DATA_WIDTH": 11, "CHECK_FULL": 1 },
+      "waveform": { "signals": ["queue_tb.clk", "queue_tb.out_data", "queue_tb.out_last", "queue_tb.out_valid", "queue_tb.dut.read_ptr", "queue_tb.dut.write_ptr"] }
+    },
+    {
+      "id": "one-word",
+      "top": "queue_tb",
+      "testbenches": ["queue_tb.sv"],
+      "parameters": { "DEPTH": 1, "DATA_WIDTH": 9, "CHECK_FULL": 1 }
+    },
+    {
+      "id": "seeded-backpressure",
+      "top": "queue_tb",
+      "testbenches": ["queue_tb.sv"],
+      "parameters": { "DEPTH": 3, "DATA_WIDTH": 11, "CHECK_FULL": 1 },
+      "plusArgs": ["+SEED=131"]
+    }
+  ],
+  "validation": {
+    "top": "queue_reset_tb",
+    "testbenches": ["queue_reset_tb.sv"],
+    "passMarker": "VALIDATION_PASS"
+  }
+}

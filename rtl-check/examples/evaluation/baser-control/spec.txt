@@ -1,0 +1,16 @@
+Implement a one-entry elastic decoder from a fixed 64-bit BASE-R payload and a two-bit sync header to eight XGMII lanes. Lane zero occupies bits [7:0] of m_rxd. A one in m_rxc marks a control character. Inputs have already been aligned and descrambled. With the bit-zero-first convention, the literal header 2'b10 means data and 2'b01 means control. Data passes unchanged, including X/Z in simulation.
+
+Accept an input at a rising edge only when s_valid and s_ready are both high. Advertise capacity for an empty slot or simultaneous retirement. Hold the complete pending result during output backpressure. Active-low synchronous reset discards a pending result and suppresses ready and valid while asserted. m_bad_block is meaningful for a presented word and must be zero when m_valid is zero.
+
+Decode the complete eight-bit type for the 15 control formats. The low byte contains the type only on control blocks. C means a seven-bit control code, D means an eight-bit data field, S means XGMII 0xfb, T means XGMII 0xfd, and O means an ordered set. Lane lists below are in increasing order.
+
+  1e CCCCCCCC   2d CCCCODDD   33 CCCCSDDD
+  4b ODDDCCCC   55 ODDDODDD   66 ODDDSDDD   78 SDDDDDDD
+  87 TCCCCCCC   99 DTCCCCCC   aa DDTCCCCC   b4 DDDTCCCC
+  cc DDDDTCCC   d2 DDDDDTCC   e1 DDDDDDTC   ff DDDDDDDT
+
+Use the regular 64b/66b packed field positions. On control blocks with no T, ordinary data for lane n stays at payload[8*n+:8]. O0 is at [35:32] and O4 is at [39:36]. In 33 and 66, bits [39:36] are reserved. For terminate lane n, the n data bytes start immediately after the type. The next 7-n bits are reserved. In all formats a used C field for lane n is at payload[8+7*n+:7].
+
+This exercise uses strict checking of reserved padding. O code 0 is a sequence ordered set (XGMII 0x9c) and O code f is a signal ordered set (XGMII 0x5c). The C mapping is 00->07, 06->06, 1e->fe, 2d->1c, 33->3c, 4b->7c, 55->bc, 66->dc, 78->f7. An explicitly encoded 1e in a used C field decodes to 0xfe within a good block.
+
+For an invalid block, return 0xfefefefefefefefe with m_rxc=0xff and m_bad_block=1. Return m_error=0 for a good block and choose the first applicable error in this order. An invalid or unknown header gives 1, an invalid or unknown control type gives 2, nonzero or unknown used reserved padding gives 3, a bad or unknown used C code gives 4, and an unsupported or unknown used O code gives 5. Raw data bits never change that classification. Classify individual blocks and preserve their order. This exercise's port contract handles block syntax and elastic transport.

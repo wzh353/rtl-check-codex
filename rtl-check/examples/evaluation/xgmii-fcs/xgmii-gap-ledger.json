@@ -1,0 +1,57 @@
+{
+  "top": "xgmii_gap_tb",
+  "sources": [
+    "xgmii_frame_check64.sv"
+  ],
+  "testbenches": [
+    "xgmii_gap_tb.sv"
+  ],
+  "passMarker": "XGMII_GAP_PASS edges=29 verdicts=9 errors=1",
+  "waveformAcceptance": {
+    "observer": "xgmii_gap_observer.sv",
+    "observerTop": "xgmii_gap_observer",
+    "expectedSource": "testbench",
+    "verifyVcd": true,
+    "signals": [
+      "xgmii_gap_tb.clk",
+      "xgmii_gap_tb.rst_n",
+      "xgmii_gap_tb.s_valid",
+      "xgmii_gap_tb.s_ready",
+      "xgmii_gap_tb.s_rxd",
+      "xgmii_gap_tb.s_rxc"
+    ],
+    "locations": {
+      "wire": {
+        "file": "xgmii_gap_tb.sv",
+        "anchor": "if (s_ready !== expected_ready)",
+        "vcdSampleEdge": {
+          "signal": "xgmii_gap_tb.clk",
+          "edge": "posedge"
+        }
+      }
+    },
+    "handshakes": {
+      "location": "wire",
+      "reset": {
+        "signal": "xgmii_gap_tb.rst_n",
+        "active": 0
+      },
+      "channels": {
+        "wire": {
+          "valid": "xgmii_gap_tb.s_valid",
+          "ready": "xgmii_gap_tb.s_ready",
+          "payload": [
+            "xgmii_gap_tb.s_rxd",
+            "xgmii_gap_tb.s_rxc"
+          ]
+        }
+      }
+    },
+    "xgmii": {
+      "channel": "wire",
+      "data": "xgmii_gap_tb.s_rxd",
+      "control": "xgmii_gap_tb.s_rxc",
+      "interpacketGaps": true
+    }
+  }
+}

@@ -1,0 +1,4 @@
+At each rising edge, active-low synchronous reset or kick clears silence.
+Otherwise tick increments silence, saturating at LIMIT. A low tick holds
+silence. The expired output is high when silence equals LIMIT. The public
+exercise uses LIMIT=3 and services the watchdog before expiration.

@@ -1,0 +1,32 @@
+{
+  "top": "mixed_width_ram_tb",
+  "sources": ["mixed_width_ram.sv"],
+  "testbenches": ["mixed_width_ram_tb.sv"],
+  "specification": "spec.txt",
+  "passMarker": "MIXED_WIDTH_PASS samples=10",
+  "repairFiles": ["mixed_width_ram.sv"],
+  "validation": [
+    {
+      "id": "all-bytes-cross-half",
+      "top": "mixed_width_ram_sweep_tb",
+      "testbenches": ["mixed_width_ram_sweep_tb.sv"],
+      "passMarker": "MIXED_WIDTH_SWEEP_PASS comparisons=1088"
+    }
+  ],
+  "waveformAcceptance": {
+    "observer": "mixed_width_ram_observer.sv",
+    "observerTop": "mixed_width_ram_observer",
+    "expectedSource": "testbench",
+    "verifyVcd": true,
+    "signals": [
+      "mixed_width_ram_tb.clk",
+      "mixed_width_ram_tb.wr_en",
+      "mixed_width_ram_tb.wr_byte",
+      "mixed_width_ram_tb.wr_data",
+      "mixed_width_ram_tb.rd_en",
+      "mixed_width_ram_tb.rd_word",
+      "mixed_width_ram_tb.rd_data"
+    ],
+    "locations": {"word": {"file": "mixed_width_ram_tb.sv", "anchor": "if (rd_data !== expected)"}}
+  }
+}

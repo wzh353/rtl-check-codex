@@ -1,0 +1,13 @@
+{
+  "top":"reset_release_tb","sources":["reset_release.sv"],"testbenches":["reset_release_tb.sv"],
+  "specification":"spec.txt","repairFiles":["reset_release.sv"],
+  "validation":{"top":"reset_history_tb","testbenches":["reset_history_tb.sv"],"passMarker":"RESET_HISTORIES_PASS"},
+  "waveformAcceptance":{
+    "observer":"reset_observer.sv","observerTop":"reset_observer","expectedSource":"testbench","verifyVcd":true,
+    "signals":["reset_release_tb.arst_n","reset_release_tb.dut.clk","reset_release_tb.released"],
+    "vcdDriveEvent":{"trigger":"reset_release_tb.drove","signals":["reset_release_tb.arst_n"],"file":"reset_release_tb.sv","anchor":"arst_n = level;"},
+    "locations":{"release":{"file":"reset_release_tb.sv","anchor":"if (released !== expected)",
+      "vcdSampleEvent":{"trigger":"reset_release_tb.checked","signals":["reset_release_tb.released"],
+        "driveCaptureEdge":{"file":"reset_release.sv","anchor":"always @(posedge clk or negedge arst_n) begin","signal":"reset_release_tb.dut.clk","edge":"posedge","async":{"signal":"reset_release_tb.arst_n","edge":"negedge"}}}}}
+  }
+}

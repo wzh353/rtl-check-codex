@@ -1,0 +1,22 @@
+{
+  "cases": [
+    {
+      "id": "rotates-while-stalled",
+      "config": "arbiter/rtlcheck.json",
+      "mutations": [{ "path": "round_robin.sv", "before": "else if (take && (|grant))", "after": "else if (|grant)" }],
+      "failure": { "stage": "simulate", "messageContains": "stalled grant changed" }
+    },
+    {
+      "id": "binary-wrap-on-three-ports",
+      "config": "arbiter/rtlcheck.json",
+      "mutations": [{ "path": "round_robin.sv", "before": "if (slot >= PORTS) slot = slot - PORTS;", "after": "slot = slot & ((1 << INDEX_WIDTH) - 1);" }],
+      "failure": { "stage": "regression", "regression": "three-requesters", "messageContains": "sparse wrap missed requester ports=3" }
+    },
+    {
+      "id": "displaces-locked-grant",
+      "config": "arbiter/rtlcheck.json",
+      "mutations": [{ "path": "round_robin.sv", "before": "locked       <= 1'b1;", "after": "locked       <= 1'b0;" }],
+      "failure": { "stage": "validation", "messageContains": "new requester displaced a blocked grant" }
+    }
+  ]
+}

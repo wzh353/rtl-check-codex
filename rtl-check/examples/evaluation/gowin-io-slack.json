@@ -1,0 +1,17 @@
+{
+  "cases": [
+    {
+      "id": "encode-after-output-register",
+      "config": "gowin-io-pipe/rtlcheck.json",
+      "mutations": [
+        {"path": "port_pipe.v", "before": "else sent <= mixed;", "after": "else sent <= d;"},
+        {"path": "port_pipe.v", "before": "assign tx = sent;", "after": "assign tx = sent + {sent[2:0], 1'b0};"}
+      ],
+      "failure": {
+        "stage": "timing",
+        "reason": "io_slack_violation",
+        "messageContains": "setup slack for output 'tx[3]'"
+      }
+    }
+  ]
+}

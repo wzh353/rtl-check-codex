@@ -1,0 +1,36 @@
+{
+  "top": "ddr_input_tb",
+  "sources": ["ddr_input.sv"],
+  "testbenches": ["ddr_input_tb.sv"],
+  "specification": "spec.txt",
+  "repairFiles": ["ddr_input.sv"],
+  "validation": { "top": "ddr_pairs_tb", "testbenches": ["ddr_pairs_tb.sv"], "passMarker": "DDR_PAIRS_PASS" },
+  "waveformAcceptance": {
+    "signals": ["ddr_input_tb.clk", "ddr_input_tb.pad", "ddr_input_tb.rise_q", "ddr_input_tb.fall_q"],
+    "expectedSource": "testbench",
+    "verifyVcd": true,
+    "icarusAssertion": {"randomSeeds": {}},
+    "vcdDriveEvent": {
+      "file": "ddr_input_tb.sv",
+      "anchor": "#2 pad = word;",
+      "signals": ["ddr_input_tb.pad"]
+    },
+    "locations": {
+      "rise": {
+        "file": "ddr_input_tb.sv",
+        "anchor": "if ({rise_q, fall_q} !== {expected_rise, expected_fall})",
+        "vcdSampleEvent": {"signals": ["ddr_input_tb.rise_q", "ddr_input_tb.fall_q"]}
+      },
+      "fall": {
+        "file": "ddr_input_tb.sv",
+        "anchor": "if ({fall_q, rise_q} !== {expected_fall, expected_rise})",
+        "vcdSampleEvent": {"signals": ["ddr_input_tb.fall_q", "ddr_input_tb.rise_q"]}
+      },
+      "updated": {
+        "file": "ddr_input_tb.sv",
+        "anchor": "if (rise_q !== expected_rise || fall_q !== expected_fall)",
+        "vcdSampleEvent": {"signals": ["ddr_input_tb.rise_q", "ddr_input_tb.fall_q"]}
+      }
+    }
+  }
+}

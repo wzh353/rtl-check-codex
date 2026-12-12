@@ -1,0 +1,13 @@
+{
+  "cases": [
+    {"id":"late-unit-adjust","config":"bcd-add/rtlcheck.json",
+     "mutations":[{"path":"bcd_add.sv","before":"(low_raw >= 5'd10)","after":"(low_raw >= 5'd16)"}],
+     "failure":{"stage":"formal","reason":"assertion_failed","assertion":{"file":"bcd_formal.sv"}}},
+    {"id":"lost-digit-carry","config":"bcd-add/rtlcheck.json",
+     "mutations":[{"path":"bcd_add.sv","before":"+ {4'b0,low_adjust}","after":"+ {4'b0,low_raw[4]}"}],
+     "failure":{"stage":"formal","reason":"assertion_failed","assertion":{"file":"bcd_formal.sv"}}},
+    {"id":"binary-hundreds","config":"bcd-add/rtlcheck.json",
+     "mutations":[{"path":"bcd_add.sv","before":"assign carry_out = high_adjust;","after":"assign carry_out = high_raw[4];"}],
+     "failure":{"stage":"formal","reason":"assertion_failed","assertion":{"file":"bcd_formal.sv"}}}
+  ]
+}

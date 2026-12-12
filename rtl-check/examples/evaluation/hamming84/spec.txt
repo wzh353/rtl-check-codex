@@ -1,0 +1,4 @@
+Build a registered extended Hamming(8,4) SECDED receiver. All inputs are sampled on the rising clock edge.
+The even-parity codeword is packed MSB to LSB as p1,p2,d3,p4,d2,d1,d0,p0. Positions 1 through 7 run from bit 7 to bit 1. Each p1,p2,p4 covers positions whose binary index contains that bit. Bit 0 (p0) makes the entire byte even.
+The channel model flips zero, one or two different bits in an encoded nibble. On a valid word, set out_valid. Pass clean data and clear both flags. Correct any single flipped bit, including p0, report corrected=1, uncorrectable=0 and return the original nibble. On a double flip, report corrected=0, uncorrectable=1 and return nibble 0.
+An active-low synchronous reset has priority. Both reset and idle clear all three output flags and hold the previous data. The initial data value before the first accepted word is unspecified.

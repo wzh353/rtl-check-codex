@@ -1,0 +1,36 @@
+{
+  "top": "drm_pair_tb",
+  "sources": ["drm_pair.v"],
+  "testbenches": ["drm_pair_tb.sv"],
+  "simulator": {"engine": "modelsim"},
+  "passMarker": "DRM_PUBLIC samples=5",
+  "repairFiles": ["drm_pair.v"],
+  "specification": "spec.txt",
+  "synthesis": {
+    "engine": "pango",
+    "top": "drm_pair",
+    "family": "Logos",
+    "device": "PGL50H",
+    "speedGrade": "-6",
+    "package": "FBG484",
+    "ramBlocks": {"DRM": {"min": 0.5, "max": 0.5, "byEntity": {
+      "drm_pair/preferred/u_bank": {"min": 0.5, "max": 0.5},
+      "drm_pair/auxiliary/u_bank": {"max": 0}
+    }}},
+    "netlistSimulation": {"instance": "drm_pair_tb.dut"}
+  },
+  "validation": {
+    "top": "drm_validation_tb",
+    "simulator": {"engine": "icarus"},
+    "testbenches": ["drm_validation_tb.sv"],
+    "passMarker": "DRM_VALIDATED pairs=1024 holds=32"
+  },
+  "waveformAcceptance": {
+    "observer": "drm_wave_observer.sv",
+    "observerTop": "drm_wave_observer",
+    "signals": ["drm_pair_tb.clk", "drm_pair_tb.wr_en", "drm_pair_tb.rd_en", "drm_pair_tb.wr_addr", "drm_pair_tb.rd_addr", "drm_pair_tb.left_in", "drm_pair_tb.right_in", "drm_pair_tb.left_out", "drm_pair_tb.right_out"],
+    "expectedSource": "testbench",
+    "verifyVcd": true,
+    "locations": {"memory": {"file": "drm_pair_tb.sv", "anchor": "if (left_out !== expected_left || right_out !== expected_right)"}}
+  }
+}

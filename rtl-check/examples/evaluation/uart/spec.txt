@@ -1,0 +1,5 @@
+Implement an 8N1 UART receiver for a serial input already synchronized to clk. Each serial bit lasts eight rising clock edges. Idle is high. There is one low start bit, eight data bits least significant first, and one high stop bit.
+
+When a low level is first detected, confirm that it is still low four cycles later. An isolated shorter low pulse that ends before this check is ignored without output or frame error. Sample each subsequent bit eight clocks after the preceding sample.
+
+On a valid stop bit, update out_data and pulse out_valid for one clock. On a low stop bit, pulse frame_error for one clock, discard the byte, and wait for idle high before looking for the next start. Two valid frames may be adjacent. Both outputs must stay low outside their respective event. Active-low reset is synchronous and returns the receiver to idle.

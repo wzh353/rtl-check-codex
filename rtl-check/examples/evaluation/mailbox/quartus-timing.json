@@ -1,0 +1,29 @@
+{
+  "top": "cdc_mailbox_tb",
+  "sources": ["cdc_mailbox.sv"],
+  "testbenches": ["cdc_mailbox_tb.sv"],
+  "specification": "spec.txt",
+  "repairFiles": ["cdc_mailbox.sv"],
+  "regressions": [
+    { "id": "faster-destination", "top": "cdc_mailbox_tb", "testbenches": ["cdc_mailbox_tb.sv"], "plusArgs": ["+SLOW_SOURCE"] }
+  ],
+  "validation": {
+    "top": "cdc_mailbox_hold_tb",
+    "testbenches": ["cdc_mailbox_hold_tb.sv"],
+    "passMarker": "VALIDATION_PASS"
+  },
+  "synthesis": {
+    "top": "cdc_mailbox",
+    "family": "Cyclone IV E",
+    "device": "EP4CE6E22C8",
+    "timing": {
+      "sdcFiles": ["mailbox.sdc"],
+      "clocks": {
+        "src_clk": 20,
+        "dst_clk": { "periodNs": 30, "minSetupSlackNs": 12, "minHoldSlackNs": 0 }
+      },
+      "minSetupSlackNs": 2,
+      "minHoldSlackNs": 0.1
+    }
+  }
+}

@@ -1,0 +1,61 @@
+{
+  "top": "edges_tb",
+  "sources": ["ddr_tx.sv"],
+  "defines": ["PORTABLE_DDR"],
+  "testbenches": ["edges_tb.sv"],
+  "plusArgs": ["+DDR_SEED=37"],
+  "passMarker": "EDGES_PASS",
+  "specification": "spec.txt",
+  "repairFiles": ["ddr_tx.sv"],
+  "synthesis": {
+    "engine": "gowin",
+    "device": "GW1NR-LV9QN88PC6/I5",
+    "deviceVariant": "GW1NR-9C",
+    "top": "ddr_tx",
+    "netlistSimulation": {
+      "sdfCases": {
+        "phase-probe": "edges_phase_tb.dut",
+        "valid-gating": "edges_timed_tb.dut"
+      },
+      "timingAnnotation": "sdf",
+      "sdfSelections": ["maximum"],
+      "parallelism": 2,
+      "sdfCoverage": {
+        "requiredSetupHold": [
+          {"cellType": "ODDR", "data": "posedge D0", "clock": "posedge CLK"},
+          {"cellType": "ODDR", "data": "negedge D1", "clock": "posedge CLK"}
+        ]
+      },
+      "sdfRuntime": {"maxViolations": 0, "maxZeroedLimits": 0}
+    }
+  },
+  "regressions": [
+    {
+      "id": "phase-probe",
+      "top": "edges_phase_tb",
+      "testbenches": ["edges_phase_tb.sv"],
+      "plusArgs": ["+PHASE_PS=-6500"],
+      "simulator": {"engine": "modelsim"},
+      "waveform": {"signals": ["edges_phase_tb.clk", "edges_phase_tb.valid", "edges_phase_tb.rising_data", "edges_phase_tb.tx"]},
+      "passMarker": "GOWIN_PHASE_PASS"
+    },
+    {
+      "id": "valid-gating",
+      "top": "edges_timed_tb",
+      "testbenches": ["edges_timed_tb.sv"],
+      "parameters": {"EXTRA_FRAMES": 13, "SAMPLE_NS": 16},
+      "plusArgs": ["+DDR_SEED=41"],
+      "simulator": {"engine": "modelsim"},
+      "waveform": {"signals": ["edges_timed_tb.clk", "edges_timed_tb.valid", "edges_timed_tb.rising_data", "edges_timed_tb.falling_data", "edges_timed_tb.tx", "edges_timed_tb.expected_tx"]},
+      "passMarker": "EDGES_PASS"
+    }
+  ],
+  "validation": [
+    {
+      "id": "all-frame-transitions",
+      "top": "matrix_tb",
+      "testbenches": ["matrix_tb.sv"],
+      "passMarker": "MATRIX_PASS"
+    }
+  ]
+}

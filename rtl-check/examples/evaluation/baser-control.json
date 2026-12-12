@@ -1,0 +1,166 @@
+{
+  "testbenchProfiles": [
+    {
+      "id": "public",
+      "regressions": [],
+      "validation": false
+    },
+    {
+      "id": "independent",
+      "regressions": [],
+      "validation": [
+        "layouts",
+        "fields",
+        "four-state"
+      ]
+    }
+  ],
+  "cases": [
+    {
+      "id": "accepts-type-prefix",
+      "config": "baser-control/rtlcheck.json",
+      "mutations": [
+        {
+          "path": "baser_block_decoder.sv",
+          "before": "case (s_payload[7:0])\n            8'h1e: begin end",
+          "after": "casez (s_payload[7:0])\n            8'h1?: begin end"
+        }
+      ],
+      "failure": {
+        "stage": "simulate",
+        "messageContains": "Reject type 1f during backpressure expected reason=2",
+        "assertion": {
+          "file": "baser_control_tb.sv"
+        }
+      }
+    },
+    {
+      "id": "interprets-data-as-type",
+      "config": "baser-control/rtlcheck.json",
+      "mutations": [
+        {
+          "path": "baser_block_decoder.sv",
+          "before": "2'b10: begin decoded_data=s_payload; decoded_ctrl=0; end",
+          "after": "2'b10: if (!known_type) decoded_error=BAD_TYPE;"
+        }
+      ],
+      "failure": {
+        "stage": "simulate",
+        "messageContains": "Deliver raw data and accept all Idle expected reason=0",
+        "assertion": {
+          "file": "baser_control_tb.sv"
+        }
+      }
+    },
+    {
+      "id": "misplaces-terminate-lane",
+      "config": "baser-control/rtlcheck.json",
+      "mutations": [
+        {
+          "path": "baser_block_decoder.sv",
+          "before": "8'hb4: term_lanes=8'h08;",
+          "after": "8'hb4: term_lanes=8'h10;"
+        }
+      ],
+      "failure": {
+        "stage": "simulate",
+        "messageContains": "Deliver Terminate and accept invalid sync header expected reason=0",
+        "assertion": {
+          "file": "baser_control_tb.sv"
+        }
+      }
+    },
+    {
+      "id": "clears-stalled-diagnostic",
+      "config": "baser-control/rtlcheck.json",
+      "mutations": [
+        {
+          "path": "baser_block_decoder.sv",
+          "before": "m_error<=decoded_error;\n            end\n        end",
+          "after": "m_error<=decoded_error;\n            end\n        end else begin\n            m_error<=GOOD;\n        end"
+        }
+      ],
+      "failure": {
+        "stage": "simulate",
+        "messageContains": "Hold poison and reason on a second stalled edge expected reason=2",
+        "assertion": {
+          "file": "baser_control_tb.sv"
+        }
+      }
+    },
+    {
+      "id": "rejects-explicit-error-symbol",
+      "config": "baser-control/rtlcheck.json",
+      "mutations": [
+        {
+          "path": "baser_block_decoder.sv",
+          "before": "7'h1e: control_symbol={1'b1,8'hfe};",
+          "after": "7'h1e: control_symbol={1'b0,8'hfe};"
+        }
+      ],
+      "failure": {
+        "stage": "simulate",
+        "messageContains": "Deliver the legal Error symbol and accept a bad C field expected reason=0",
+        "assertion": {
+          "file": "baser_control_tb.sv"
+        }
+      }
+    },
+    {
+      "id": "rejects-signal-ordered-set",
+      "config": "baser-control/rtlcheck.json",
+      "mutations": [
+        {
+          "path": "baser_block_decoder.sv",
+          "before": "4'hf: decoded_data[8*lane+:8]=8'h5c;",
+          "after": "4'hf: bad_ordered=1;"
+        }
+      ],
+      "failure": {
+        "stage": "simulate",
+        "messageContains": "Deliver ordered sets on lanes zero and four expected reason=0",
+        "assertion": {
+          "file": "baser_control_tb.sv"
+        }
+      }
+    },
+    {
+      "id": "ignores-used-padding",
+      "config": "baser-control/rtlcheck.json",
+      "mutations": [
+        {
+          "path": "baser_block_decoder.sv",
+          "before": "else if ((s_payload & padding) !== 64'b0) decoded_error=BAD_PADDING;",
+          "after": "else if (1'b0) decoded_error=BAD_PADDING;"
+        }
+      ],
+      "failure": {
+        "stage": "validation",
+        "validation": "fields",
+        "messageContains": "Independent reserved padding type=33 bit=36",
+        "assertion": {
+          "file": "baser_control_scoreboard_tb.sv"
+        }
+      }
+    },
+    {
+      "id": "coerces-raw-z",
+      "config": "baser-control/rtlcheck.json",
+      "mutations": [
+        {
+          "path": "baser_block_decoder.sv",
+          "before": "2'b10: begin decoded_data=s_payload; decoded_ctrl=0; end",
+          "after": "2'b10: begin decoded_data=s_payload & {64{1'b1}}; decoded_ctrl=0; end"
+        }
+      ],
+      "failure": {
+        "stage": "validation",
+        "validation": "four-state",
+        "messageContains": "Independent raw XZ bytes",
+        "assertion": {
+          "file": "baser_control_scoreboard_tb.sv"
+        }
+      }
+    }
+  ]
+}

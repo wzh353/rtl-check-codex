@@ -1,0 +1,43 @@
+{
+  "cases": [
+    {
+      "id": "both-coverage-events",
+      "config": "coverage-slot/rtlcheck.json",
+      "mutations": [{"path": "coverage_slot.sv", "before": "out_data <= in_data;", "after": "out_data <= in_data ^ 4'h0;"}],
+      "equivalence": {
+        "top": "coverage_slot",
+        "bounded": {"clock": "clk", "reset": "rst_n", "resetValue": 0, "depth": 4},
+        "outputGuards": {"out_data": "out_valid"},
+        "inputHolds": [{"valid": "in_valid", "ready": "in_ready", "payload": ["in_data"]}],
+        "requiredCoverage": {"outputGuards": ["out_valid"], "inputHolds": ["in_valid"], "replay": true},
+        "induction": {"maxDepth": 2}
+      }
+    },
+    {
+      "id": "reachable-guard-only",
+      "config": "coverage-slot/rtlcheck.json",
+      "mutations": [{"path": "coverage_slot.sv", "before": "out_data <= in_data;", "after": "out_data <= in_data ^ 4'h0;"}],
+      "equivalence": {
+        "top": "coverage_slot",
+        "bounded": {"clock": "clk", "reset": "rst_n", "resetValue": 0, "depth": 3},
+        "outputGuards": {"out_data": "out_valid"},
+        "inputHolds": [{"valid": "in_valid", "ready": "in_ready", "payload": ["in_data"]}],
+        "requiredCoverage": {"outputGuards": ["out_valid"], "inputHolds": ["in_valid"], "replay": true}
+      }
+    },
+    {
+      "id": "fault-with-native-coverage",
+      "config": "coverage-slot/rtlcheck.json",
+      "mutations": [{"path": "coverage_slot.sv", "before": "out_data <= in_data;", "after": "out_data <= (in_data == 4'hd) ? 4'hc : in_data;"}],
+      "equivalence": {
+        "top": "coverage_slot",
+        "bounded": {"clock": "clk", "reset": "rst_n", "resetValue": 0, "depth": 3},
+        "outputGuards": {"out_data": "out_valid"},
+        "inputHolds": [{"valid": "in_valid", "ready": "in_ready", "payload": ["in_data"]}],
+        "requiredCoverage": {"outputGuards": ["out_valid"], "replay": true},
+        "shortestWitness": true,
+        "replay": true
+      }
+    }
+  ]
+}

@@ -1,0 +1,21 @@
+{
+  "cases": [
+    {
+      "id": "takes-padding-instead-of-i2s-payload",
+      "config": "i2s-rx/icarus-slots-waveform.json",
+      "mutations": [
+        {
+          "path": "i2s_rx.sv",
+          "before": "next_slot[SLOT_BITS-1 -: WORD_BITS]",
+          "after": "next_slot[WORD_BITS-1:0]"
+        }
+      ],
+      "failure": {
+        "stage": "regression",
+        "regression": "padded-24",
+        "assertion": {"file": "slots_tb.sv"},
+        "messageContains": "expected=1/0/800001"
+      }
+    }
+  ]
+}

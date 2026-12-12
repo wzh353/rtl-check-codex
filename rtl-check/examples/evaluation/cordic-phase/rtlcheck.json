@@ -1,0 +1,29 @@
+{
+  "top":"phase_tb","sources":["phase_vector.sv"],"testbenches":["phase_tb.sv"],"passMarker":"PHASE_PASS",
+  "specification":"spec.txt","repairFiles":["phase_vector.sv"],
+  "regressions":[
+    {"id":"wrap12","top":"phase_tb","testbenches":["phase_tb.sv"],"passMarker":"PHASE_PASS","parameters":{"WIDTH":12}}
+  ],
+  "validation":[
+    {"id":"small","top":"angle_oracle_tb","testbenches":["angle_oracle_tb.sv"],"parameters":{"WIDTH":4},"passMarker":"ORACLE_PASS width=4 vectors=256"},
+    {"id":"full8","top":"angle_oracle_tb","testbenches":["angle_oracle_tb.sv"],"parameters":{"WIDTH":8},"passMarker":"ORACLE_PASS width=8 vectors=65536"},
+    {"id":"seam12","top":"angle_oracle_tb","testbenches":["angle_oracle_tb.sv"],"parameters":{"WIDTH":12},"passMarker":"ORACLE_PASS width=12 vectors=40963"}
+  ],
+  "waveformAcceptance":{
+    "regression":"wrap12","observer":"phase_observer.sv","observerTop":"phase_observer","expectedSource":"testbench","verifyVcd":true,
+    "signals":["phase_tb.clk","phase_tb.rst","phase_tb.in_valid","phase_tb.in_ready","phase_tb.x_in","phase_tb.y_in",
+               "phase_tb.out_valid","phase_tb.out_ready","phase_tb.phase","phase_tb.defined_out"],
+    "signedSignals":["phase_tb.x_in","phase_tb.y_in","phase_tb.phase"],
+    "locations":{
+      "control":{"file":"phase_tb.sv","anchor":"if ({in_ready,out_valid} !== {expected_ready,expected_valid})","vcdSampleEdge":{"signal":"phase_tb.clk","edge":"posedge"}},
+      "value":{"file":"phase_tb.sv","anchor":"if (defined_out !== expected_defined || (^phase) === 1'bx)","vcdSampleEdge":{"signal":"phase_tb.clk","edge":"posedge"}}
+    },
+    "handshakes":{"location":"control","reset":{"signal":"phase_tb.rst","active":1},"channels":{
+      "input":{"valid":"phase_tb.in_valid","ready":"phase_tb.in_ready","payload":["phase_tb.x_in","phase_tb.y_in"],"holdWhileStalled":true},
+      "output":{"valid":"phase_tb.out_valid","ready":"phase_tb.out_ready","payload":["phase_tb.phase","phase_tb.defined_out"],"holdWhileStalled":true}
+    }},
+    "orderedPipeline":{"domain":"default","input":"input","output":"output","expectedEdges":210,
+      "phaseVector":{"x":"phase_tb.x_in","y":"phase_tb.y_in","phase":"phase_tb.phase","defined":"phase_tb.defined_out",
+                     "maxErrorCodes":1,"exactOctants":true}}
+  }
+}

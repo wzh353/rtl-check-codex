@@ -1,0 +1,113 @@
+{
+  "testbenchProfiles": [
+    {
+      "id": "original",
+      "regressions": [
+        "combined"
+      ],
+      "validation": false
+    },
+    {
+      "id": "limit",
+      "regressions": [
+        "limit-no-stall"
+      ],
+      "validation": false
+    },
+    {
+      "id": "blocked",
+      "regressions": [
+        "short-stalled"
+      ],
+      "validation": false
+    },
+    {
+      "id": "independent",
+      "regressions": [],
+      "validation": true
+    }
+  ],
+  "cases": [
+    {
+      "id": "overflows-exactly-at-limit",
+      "config": "axis-frame-length/discriminate.json",
+      "mutations": [
+        {
+          "path": "axis_frame_length.sv",
+          "before": "total > SUM_BITS'(MAX_LENGTH)",
+          "after": "total >= SUM_BITS'(MAX_LENGTH)"
+        }
+      ],
+      "failure": {
+        "stage": "regression",
+        "regression": "limit-no-stall",
+        "messageContains": "probe=1 expected length=15 overflow=0 actual length=15 overflow=1",
+        "assertion": {
+          "file": "axis_length_probe_tb.sv"
+        }
+      }
+    },
+    {
+      "id": "counts-a-blocked-source-beat",
+      "config": "axis-frame-length/discriminate.json",
+      "mutations": [
+        {
+          "path": "axis_frame_length.sv",
+          "before": "if (s_valid && s_ready) begin",
+          "after": "if (s_valid && rst_n) begin"
+        }
+      ],
+      "failure": {
+        "stage": "regression",
+        "regression": "short-stalled",
+        "messageContains": "probe=2 expected length=3 overflow=0 actual length=6 overflow=0",
+        "assertion": {
+          "file": "axis_length_probe_tb.sv"
+        }
+      }
+    },
+    {
+      "id": "blocked-and-limit",
+      "config": "axis-frame-length/discriminate.json",
+      "mutations": [
+        {
+          "path": "axis_frame_length.sv",
+          "before": "total > SUM_BITS'(MAX_LENGTH)",
+          "after": "total >= SUM_BITS'(MAX_LENGTH)"
+        },
+        {
+          "path": "axis_frame_length.sv",
+          "before": "if (s_valid && s_ready) begin",
+          "after": "if (s_valid && rst_n) begin"
+        }
+      ],
+      "failure": {
+        "stage": "regression",
+        "regression": "limit-no-stall",
+        "messageContains": "probe=1 expected length=15 overflow=0 actual length=15 overflow=1",
+        "assertion": {
+          "file": "axis_length_probe_tb.sv"
+        }
+      }
+    },
+    {
+      "id": "truncates-lane-count-before-sum",
+      "config": "axis-frame-length/discriminate.json",
+      "mutations": [
+        {
+          "path": "axis_frame_length.sv",
+          "before": " + beat_bytes;",
+          "after": " + COUNT_BITS'(beat_bytes);"
+        }
+      ],
+      "failure": {
+        "stage": "validation",
+        "validation": "two-bit-saturation",
+        "messageContains": "Result 15 expected count=3 overflow=1 got count=0 overflow=0",
+        "assertion": {
+          "file": "axis_frame_length_scoreboard_tb.sv"
+        }
+      }
+    }
+  ]
+}

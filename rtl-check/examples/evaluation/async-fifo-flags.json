@@ -1,0 +1,39 @@
+{
+  "testbenchProfiles":[
+    {"id":"smoke","regressions":[],"validation":false},
+    {"id":"directed","regressions":["four-word-boundary"],"validation":false},
+    {"id":"histories","regressions":[],"validation":["ordered-payload"]}
+  ],
+  "cases":[
+    {
+      "id":"flips-only-one-gray-bit","config":"async-fifo-flags/rtlcheck.json",
+      "mutations":[{"path":"async_fifo4.sv","before":"{~rg2[2:1], rg2[0]}","after":"{~rg2[2], rg2[1:0]}"}],
+      "failure":{"stage":"regression","regression":"four-word-boundary","messageContains":"four-word fill accepted=4 expected_full=1 actual=0","assertion":{"file":"fifo_boundary_tb.sv"}}
+    },
+    {
+      "id":"full-uses-current-pointer","config":"async-fifo-flags/rtlcheck.json",
+      "mutations":[{"path":"async_fifo4.sv","before":"next_full = wnext ==","after":"next_full = wgray =="}],
+      "failure":{"stage":"regression","regression":"four-word-boundary","messageContains":"four-word fill accepted=4 expected_full=1 actual=0","assertion":{"file":"fifo_boundary_tb.sv"}}
+    },
+    {
+      "id":"empty-uses-current-pointer","config":"async-fifo-flags/rtlcheck.json",
+      "mutations":[{"path":"async_fifo4.sv","before":"next_empty = rnext ==","after":"next_empty = rgray =="}],
+      "failure":{"stage":"regression","regression":"four-word-boundary","messageContains":"four-word drain accepted=4 expected_empty=1 actual=0","assertion":{"file":"fifo_boundary_tb.sv"}}
+    },
+    {
+      "id":"empty-reads-first-stage","config":"async-fifo-flags/rtlcheck.json",
+      "mutations":[{"path":"async_fifo4.sv","before":"next_empty = rnext == wg2","after":"next_empty = (rnext == wg2) && (rnext == wg1)"}],
+      "failure":{"stage":"regression","regression":"four-word-boundary","messageContains":"empty release edge=2 expected=1 actual=0","assertion":{"file":"fifo_boundary_tb.sv"}}
+    },
+    {
+      "id":"overwrites-while-full","config":"async-fifo-flags/rtlcheck.json",
+      "mutations":[{"path":"async_fifo4.sv","before":"if (rst_n && put) mem","after":"if (rst_n && wreq) mem"}],
+      "failure":{"stage":"regression","regression":"four-word-boundary","messageContains":"drain[1] expected=11 actual=ff","assertion":{"file":"fifo_boundary_tb.sv"}}
+    },
+    {
+      "id":"reads-next-address-after-wrap","config":"async-fifo-flags/rtlcheck.json",
+      "mutations":[{"path":"async_fifo4.sv","before":"rdata <= mem[rb[1:0]]","after":"rdata <= mem[(rb[2] && rb[1:0] == 0) ? 2'd1 : rb[1:0]]"}],
+      "failure":{"stage":"validation","validation":"ordered-payload","messageContains":"payload rd=5","assertion":{"file":"flags_model_tb.sv"}}
+    }
+  ]
+}

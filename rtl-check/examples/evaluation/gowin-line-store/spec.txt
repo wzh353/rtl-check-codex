@@ -1,0 +1,3 @@
+The bus port writes a whole 16-bit word on a rising bus_clk edge when wr_en is high. The pixel port uses an independent pixel_clk. On a rising pixel_clk edge with pixel_en high it returns the selected byte: byte address 2*n selects bits 7:0 of word n and 2*n+1 selects bits 15:8. When pixel_en is low the previous output must hold even if the address changes. All 256 words are addressable. Software must avoid simultaneous read and write of the same word across the two clock domains. Unwritten memory has no specified value.
+
+On the Gowin GW1NR-9C the line store must occupy exactly one physical BSRAM. Fit the actual hardware and satisfy both the resource budget and the pixel stream.

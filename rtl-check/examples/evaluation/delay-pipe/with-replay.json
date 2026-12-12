@@ -1,0 +1,27 @@
+{
+  "top": "delay_pipe_tb",
+  "sources": ["delay_pipe.sv"],
+  "testbenches": ["delay_pipe_tb.sv"],
+  "repairFiles": ["delay_pipe.sv"],
+  "specification": "spec.txt",
+  "regressions": [
+    {
+      "id": "reachable-valid",
+      "top": "delay_pipe_replay_tb",
+      "testbenches": ["delay_pipe_replay_tb.sv"],
+      "waveform": {
+        "maxEvents": 12,
+        "signals": [
+          "delay_pipe_replay_tb.clk", "delay_pipe_replay_tb.rst_n",
+          "delay_pipe_replay_tb.in_valid", "delay_pipe_replay_tb.in_data",
+          "delay_pipe_replay_tb.out_valid", "delay_pipe_replay_tb.out_data"
+        ]
+      }
+    }
+  ],
+  "validation": {
+    "top": "delay_pipe_validation_tb",
+    "testbenches": ["delay_pipe_validation_tb.sv"],
+    "passMarker": "PIPE_VALIDATION_PASS"
+  }
+}

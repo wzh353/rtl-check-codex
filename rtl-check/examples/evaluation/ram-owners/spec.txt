@@ -1,0 +1,3 @@
+table_pair has two independent 128 by 8 tables. On a rising clock edge, wr_en writes wr_data to wr_addr in the table selected by wr_shadow. A low wr_shadow selects the main table. With rd_en high, both registered outputs read their respective rd_main and rd_shadow addresses. If the selected read and write address coincide on that edge, the registered output receives the old word. With rd_en low both outputs hold. Stored data and outputs have no specified power-up value.
+
+Keep the table_bank instances u_main and u_main_shadow. On the target Cyclone IV E the main table uses exactly one M9K. The shadow table uses registers and consumes zero M9Ks. The entire design uses one M9K.

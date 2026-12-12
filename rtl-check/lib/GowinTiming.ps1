@@ -1,27 +1,35 @@
 function Read-RtlGowinTimingSettings($Settings, [string[]]$ConstraintFiles) {
     if ($Settings -isnot [System.Collections.IDictionary]) { throw 'synthesis.timing must be an object.' }
     foreach ($key in $Settings.Keys) {
-        if ($key -cnotin @('clocks', 'minSetupSlackNs', 'minHoldSlackNs')) { throw "Unknown Gowin synthesis.timing field: $key" }
+        if ($key -cnotin @('clocks', 'minSetupSlackNs', 'minHoldSlackNs', 'ioSlack', 'outputBusSkew')) {
+            throw "Unknown Gowin synthesis.timing field: $key"
+        }
     }
     $sdc = @($ConstraintFiles | Where-Object { [IO.Path]::GetExtension($_) -eq '.sdc' })
     if ($sdc.Count -ne 1) { throw 'Gowin timing requires an SDC file in synthesis.constraintFiles.' }
     $result = Read-RtlTimingLimits $Settings
+    if ($Settings.Contains('ioSlack')) {
+        $result.ioSlack = @(Read-RtlGowinIoSlackLimits $Settings['ioSlack'] $result.clocks)
+    }
+    if ($Settings.Contains('outputBusSkew')) {
+        $result.outputBusSkew = @(Read-RtlOutputBusSkewLimits $Settings['outputBusSkew'] $result.clocks)
+    }
     $result.sdcFile = $sdc[0]
     return $result
 }
 
-function Read-RtlGowinTimingTable([string[]]$Section, [string]$Header) {
-    $lines = @($Section | Where-Object { $_ -cnotlike '<Report Command>:*' })
-    if ($lines.Count -eq 1 -and $lines[0] -ceq 'Nothing to report!') { return @{ rows = @() } }
+function Read-RtlGowinTimingTable($Section, [string]$Header) {
+    $lines = @($Section | Where-Object { $_.text -cnotlike '<Report Command>:*' })
+    if ($lines.Count -eq 1 -and $lines[0].text -ceq 'Nothing to report!') { return @{ rows = @() } }
     $columns = $Header.Split('|')
-    if ($lines.Count -lt 3 -or (($lines[0].Trim() -split '\s{2,}') -join '|') -cne $Header -or
-        $lines[1] -cnotmatch '^\s*(?:=+\s+)*=+\s*$') { return }
-    $rules = [regex]::Matches($lines[1], '=+')
+    if ($lines.Count -lt 3 -or (($lines[0].text.Trim() -split '\s{2,}') -join '|') -cne $Header -or
+        $lines[1].text -cnotmatch '^\s*(?:=+\s+)*=+\s*$') { return }
+    $rules = [regex]::Matches($lines[1].text, '=+')
     if ($rules.Count -ne $columns.Count) { return }
     $rows = @(for ($index = 2; $index -lt $lines.Count; $index++) {
-        $line = $lines[$index]
+        $line = $lines[$index].text
         if ($line.Length -le $rules[-1].Index) { return }
-        $row = @{}
+        $row = @{line=$lines[$index].line}
         for ($column = 0; $column -lt $columns.Count; $column++) {
             $start = $rules[$column].Index
             $end = if ($column + 1 -lt $columns.Count) { $rules[$column + 1].Index } else { $line.Length }
@@ -32,22 +40,36 @@ function Read-RtlGowinTimingTable([string[]]$Section, [string]$Header) {
     return @{ rows = $rows }
 }
 
-function ConvertFrom-RtlGowinDecimal([string]$Text) {
+function ConvertFrom-RtlGowinDecimal([string]$Text, [switch]$Exact) {
+    $format = [Globalization.CultureInfo]::InvariantCulture
+    $style = [Globalization.NumberStyles]::Float
+    if ($Exact) {
+        $precise = [decimal]0
+        if ([decimal]::TryParse($Text, $style, $format, [ref]$precise)) { return $precise }
+        return
+    }
     $value = [double]0
-    if ([double]::TryParse($Text, [Globalization.NumberStyles]::Float, [Globalization.CultureInfo]::InvariantCulture, [ref]$value) -and
+    if ([double]::TryParse($Text, $style, $format, [ref]$value) -and
         [double]::IsFinite($value)) { return $value }
 }
 
-function Read-RtlGowinTimingReport([string]$Path) {
+function Read-RtlGowinTimingReport([string]$Path, [switch]$IncludeIoDetails) {
     if (-not [IO.File]::Exists($Path)) { return }
     $headers = @(
         '1. Timing Messages', '2.1 STA Tool Run Summary', '2.2 Clock Summary', '2.4 Total Negative Slack Summary',
         '3.1.1 Setup Paths Table', '3.1.2 Hold Paths Table', '3.8 Timing Constraints Report'
     )
+    $detailHeadings = @('3.3.1 Setup Analysis Report', '3.3.2 Hold Analysis Report')
+    if ($IncludeIoDetails) {
+        $headers += $detailHeadings
+        $reportSha256 = (Get-FileHash -LiteralPath $Path).Hash
+    }
     $sections = @{}
     $core = $false
     $active = $null
+    $lineNumber = 0
     foreach ($line in [IO.File]::ReadLines($Path)) {
+        $lineNumber++
         if (-not $core) {
             $core = $line -ceq 'Note:Core Timing Report'
             continue
@@ -57,17 +79,19 @@ function Read-RtlGowinTimingReport([string]$Path) {
             $active = $null
             if ($heading -cin $headers) {
                 if ($sections.ContainsKey($heading)) { return }
-                $active = [Collections.Generic.List[string]]::new()
+                $active = [Collections.Generic.List[object]]::new()
                 $sections[$heading] = $active
             }
         }
-        elseif ($null -ne $active -and -not [string]::IsNullOrWhiteSpace($line)) { $active.Add($line) }
+        elseif ($null -ne $active -and -not [string]::IsNullOrWhiteSpace($line)) {
+            $active.Add(@{text=$line;line=$lineNumber})
+        }
     }
     if ($sections.Count -ne $headers.Count) { return }
 
     $fields = @{}
-    foreach ($line in $sections[$headers[0]].ToArray() + $sections[$headers[1]].ToArray()) {
-        if ($line -cnotmatch '^<(?<key>[^>]+)>:\s*(?<value>.*)$') { continue }
+    foreach ($entry in $sections[$headers[0]].ToArray() + $sections[$headers[1]].ToArray()) {
+        if ($entry.text -cnotmatch '^<(?<key>[^>]+)>:\s*(?<value>.*)$') { continue }
         if ($fields.ContainsKey($Matches.key)) { return }
         $fields[$Matches.key] = $Matches.value.Trim()
     }
@@ -122,10 +146,13 @@ function Read-RtlGowinTimingReport([string]$Path) {
             if ($row['Path Number'] -cne [string]$index -or $null -eq $slack -or
                 -not $row['From Node'] -or -not $row['To Node']) { return }
             [ordered]@{
-                type = $kind; slackNs = $slack
+                type = $kind; slackNs = $slack; number = $index; line = $row.line
                 from = $row['From Node']; to = $row['To Node']
+                launchLabel = $row['From Clock']; captureLabel = $row['To Clock']
                 launchClock = $row['From Clock'] -creplace ':\[[RF]\]$', ''
                 captureClock = $row['To Clock'] -creplace ':\[[RF]\]$', ''
+                launchEdge = if ($row['From Clock'] -cmatch ':\[([RF])\]$') { @{R='rising';F='falling'}[$Matches[1]] }
+                captureEdge = if ($row['To Clock'] -cmatch ':\[([RF])\]$') { @{R='rising';F='falling'}[$Matches[1]] }
                 dataDelayNs = ConvertFrom-RtlGowinDecimal $row['Data Delay']
             }
         })
@@ -136,15 +163,24 @@ function Read-RtlGowinTimingReport([string]$Path) {
             ($checks.Count -and (($count -eq 0 -and $paths[$kind][0].slackNs -lt 0) -or
                 ($count -gt 0 -and $paths[$kind][0].slackNs -gt 0)))) { return }
     }
-    return @{
+    $result = @{
         constraintFile = $fields['Timing Constraints File']; clocks = $clocks
         coverage = $coverage; paths = $paths; negative = $negative; constraints = $constraintTable.rows
         setupDelayModel = $fields['Setup Delay Model']; holdDelayModel = $fields['Hold Delay Model']
     }
+    if ($IncludeIoDetails) {
+        $setup = Read-RtlGowinIoPathDetails $sections[$detailHeadings[0]]
+        $hold = Read-RtlGowinIoPathDetails $sections[$detailHeadings[1]]
+        if (-not $setup -or -not $hold -or (Get-FileHash -LiteralPath $Path).Hash -cne $reportSha256) { return }
+        $result.reportSha256 = $reportSha256
+        $result.ioDetails = @{setup=$setup;hold=$hold}
+    }
+    return $result
 }
 
-function Add-RtlGowinTimingEvidence($Result, $Settings, [string]$ExecutionWork, [string]$ReportedWork) {
-    $native = Read-RtlGowinTimingReport $Result.reportPath
+function Add-RtlGowinTimingEvidence($Result, $Settings, [string]$ExecutionWork, [string]$ReportedWork, [string]$Top) {
+    $scoped = $Settings['ioSlack'] -or $Settings['outputBusSkew']
+    $native = Read-RtlGowinTimingReport $Result.reportPath -IncludeIoDetails:$scoped
     if (-not $native) {
         Set-RtlHardwareGateFailure $Result 'error' 'unrecognized_timing_report' 'Gowin did not provide a complete, consistent post-route timing report.'
         return
@@ -192,6 +228,24 @@ function Add-RtlGowinTimingEvidence($Result, $Settings, [string]$ExecutionWork, 
             [ordered]@{ type = $path.type; slackNs = $path.slackNs; minimumNs = $minimum; failingEndpoints = $endpoints }
         }
     })
+    if ($scoped) {
+        $export = Join-Path $Result.artifactDirectory 'gowin/impl/pnr/rtlcheck.vo'
+        $netlist = Join-Path $ReportedWork ([IO.Path]::GetRelativePath($ExecutionWork, $export))
+        $gates = @(if ($Settings['ioSlack']) {
+            $Result.ioSlack = Get-RtlGowinIoSlackEvidence $native $Result.reportPath $netlist $Top $Settings.ioSlack
+            $Result.ioSlack
+        }
+        if ($Settings['outputBusSkew']) {
+            $Result.outputBusSkew = Get-RtlGowinOutputBusSkewEvidence $native $Result.reportPath $netlist $Top $Settings.outputBusSkew
+            $Result.outputBusSkew
+        })
+        $blocked = $gates | Where-Object status -CEQ 'error' | Select-Object -First 1
+        if (-not $blocked) { $blocked = $gates | Where-Object status -CEQ 'failed' | Select-Object -First 1 }
+        if ($blocked) {
+            Set-RtlHardwareGateFailure $Result $blocked.status $blocked.reason $blocked.diagnostic
+            return
+        }
+    }
     if ($Result.violations.Count) {
         Set-RtlHardwareGateFailure $Result 'failed' 'slack_violation' "Gowin post-route timing failed. Setup slack $($Result.worstSetupSlackNs) ns, hold slack $($Result.worstHoldSlackNs) ns."
     }

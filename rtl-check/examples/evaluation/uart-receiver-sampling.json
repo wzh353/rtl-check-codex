@@ -1,0 +1,30 @@
+{
+  "cases": [
+    {
+      "id": "confirms-uart-start-one-cycle-late",
+      "config": "uart/receiver-sampling-waveform.json",
+      "mutations": [
+        {"path": "uart_rx.sv", "before": "cycles_left <= 3'd3;", "after": "cycles_left <= 3'd4;"}
+      ],
+      "failure": {
+        "stage": "validation",
+        "validation": "receiver-timing",
+        "assertion": {"file": "uart_timing_tb.sv"},
+        "messageContains": "UART timing phase=0 byte=96 cycle=76 expected=1/0 actual=0/0"
+      }
+    },
+    {
+      "id": "loses-public-uart-start-confirmation",
+      "config": "uart/receiver-sampling-practice.json",
+      "mutations": [
+        {"path": "uart_rx.sv", "before": "cycles_left <= 3'd3;", "after": "cycles_left <= 3'd4;"}
+      ],
+      "failure": {
+        "stage": "regression",
+        "regression": "start-confirmation",
+        "assertion": {"file": "uart_start_tb.sv"},
+        "messageContains": "UART lost the pulse held through four-clock start confirmation"
+      }
+    }
+  ]
+}

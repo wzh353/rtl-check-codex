@@ -1,0 +1,112 @@
+{
+  "top": "mixed_width_ram_trace_tb",
+  "sources": [
+    "ram/byte_ram.sv"
+  ],
+  "testbenches": [
+    "mixed-width-ram/mixed_width_ram_trace_tb.sv"
+  ],
+  "passMarker": "MIXED_WIDTH_TRACE_PASS edges=13",
+  "validation": {
+    "top": "byte_ram_high_byte_tb",
+    "testbenches": [
+      "ram/byte_ram_high_byte_tb.sv"
+    ],
+    "parameters": {
+      "BYTE_LANES": 4,
+      "WRITE_FIRST": 1
+    },
+    "passMarker": "VALIDATION_PASS"
+  },
+  "waveformAcceptance": {
+    "observer": "mixed-width-ram/mixed_width_ram_trace_observer.sv",
+    "observerTop": "mixed_width_ram_trace_observer",
+    "expectedSource": "testbench",
+    "verifyVcd": true,
+    "signals": [
+      "mixed_width_ram_trace_tb.clk",
+      "mixed_width_ram_trace_tb.rst_n",
+      "mixed_width_ram_trace_tb.wr_en",
+      "mixed_width_ram_trace_tb.wr_addr",
+      "mixed_width_ram_trace_tb.wr_mask",
+      "mixed_width_ram_trace_tb.wr_data",
+      "mixed_width_ram_trace_tb.rd_en",
+      "mixed_width_ram_trace_tb.rd_addr",
+      "mixed_width_ram_trace_tb.rd_valid",
+      "mixed_width_ram_trace_tb.rd_data",
+      "mixed_width_ram_trace_tb.dut_valid",
+      "mixed_width_ram_trace_tb.dut_data"
+    ],
+    "locations": {
+      "flow": {
+        "file": "mixed-width-ram/mixed_width_ram_trace_tb.sv",
+        "anchor": "if (dut_valid !== expected_valid || (expected_valid && dut_data !== expected_data))",
+        "vcdSampleEdge": {
+          "signal": "mixed_width_ram_trace_tb.clk",
+          "edge": "posedge"
+        }
+      }
+    },
+    "handshakes": {
+      "domains": {
+        "ram": {
+          "location": "flow",
+          "reset": {
+            "signal": "mixed_width_ram_trace_tb.rst_n",
+            "active": 0
+          },
+          "channels": {
+            "writes": {
+              "valid": "mixed_width_ram_trace_tb.wr_en",
+              "ready": "mixed_width_ram_trace_tb.rst_n",
+              "payload": [
+                "mixed_width_ram_trace_tb.wr_addr",
+                "mixed_width_ram_trace_tb.wr_mask",
+                "mixed_width_ram_trace_tb.wr_data"
+              ]
+            },
+            "requests": {
+              "valid": "mixed_width_ram_trace_tb.rd_en",
+              "ready": "mixed_width_ram_trace_tb.rst_n",
+              "payload": [
+                "mixed_width_ram_trace_tb.rd_addr"
+              ]
+            },
+            "responses": {
+              "valid": "mixed_width_ram_trace_tb.rd_valid",
+              "ready": "mixed_width_ram_trace_tb.rst_n",
+              "payload": [
+                "mixed_width_ram_trace_tb.rd_data"
+              ]
+            }
+          }
+        }
+      }
+    },
+    "ramTransactions": {
+      "addressing": {
+        "bitsPerLane": 8
+      },
+      "write": {
+        "channel": "writes",
+        "address": "mixed_width_ram_trace_tb.wr_addr",
+        "data": "mixed_width_ram_trace_tb.wr_data",
+        "mask": "mixed_width_ram_trace_tb.wr_mask",
+        "bitsPerLane": 8
+      },
+      "request": {
+        "channel": "requests",
+        "address": "mixed_width_ram_trace_tb.rd_addr"
+      },
+      "response": {
+        "channel": "responses",
+        "data": "mixed_width_ram_trace_tb.rd_data"
+      },
+      "readDuringWrite": "write_first",
+      "retainMemoryOnReset": true
+    }
+  },
+  "parameters": {
+    "WIDE_WRITE": 1
+  }
+}

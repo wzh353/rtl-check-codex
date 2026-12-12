@@ -1,0 +1,34 @@
+{
+  "top": "hold_word_tb",
+  "sources": ["hold_word.sv"],
+  "testbenches": ["hold_word_tb.sv"],
+  "passMarker": "HOLD_WORD_PASS",
+  "waveformAcceptance": {
+    "observer": "hold_word_observer.sv",
+    "observerTop": "hold_word_observer",
+    "expectedSource": "testbench",
+    "verifyVcd": true,
+    "signals": ["hold_word_tb.clk", "hold_word_tb.rst", "hold_word_tb.out_valid", "hold_word_tb.out_ready",
+                "hold_word_tb.out_keep", "hold_word_tb.out_last", "hold_word_tb.out_data", "hold_word_tb.offered"],
+    "locations": {
+      "control": {
+        "file": "hold_word_tb.sv",
+        "anchor": "if (out_valid !== 1'b1 || out_keep !== expected_keep)",
+        "vcdSampleEdge": {"signal": "hold_word_tb.clk", "edge": "posedge"}
+      }
+    },
+    "handshakes": {
+      "location": "control",
+      "reset": {"signal": "hold_word_tb.rst", "active": 1},
+      "channels": {
+        "output": {
+          "valid": "hold_word_tb.out_valid",
+          "ready": "hold_word_tb.out_ready",
+          "payload": ["hold_word_tb.out_keep", "hold_word_tb.out_last", "hold_word_tb.out_data"],
+          "holdWhileStalled": true,
+          "payloadMasks": {"hold_word_tb.out_data": {"mask": "hold_word_tb.out_keep", "bitsPerLane": 8}}
+        }
+      }
+    }
+  }
+}

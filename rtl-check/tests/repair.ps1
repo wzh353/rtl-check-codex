@@ -64,7 +64,7 @@ function Test-ConcurrentPublication($Project, [string]$Snapshot, [string]$Librar
 }
 
 function Test-RepairLoop($Project, [string]$Snapshot, [string]$RunDirectory, [object[]]$Proposals,
-                         [string[]]$Targets = @('counter.sv'), [switch]$Preview, $InitialCheck) {
+                         [string[]]$Targets = @('counter.sv'), [switch]$Preview, $InitialCheck, [switch]$Fast) {
     # Replace only the model process. Compilation and both simulation suites use Icarus.
     $realProcess = (Get-Item -LiteralPath 'Function:Invoke-RtlProcess').ScriptBlock
     $compiler = Find-RtlExecutable 'iverilog'
@@ -88,7 +88,7 @@ function Test-RepairLoop($Project, [string]$Snapshot, [string]$RunDirectory, [ob
         $result = $responses.Dequeue()
         if ($result -is [scriptblock]) { $result = & $result $WorkingDirectory $InputText }
         [IO.File]::WriteAllText($responsePath, (ConvertTo-Json -InputObject $result -Depth 5))
-        return @{ timedOut = $false; exitCode = 0 }
+        return @{ timedOut = $false; exitCode = 0; arguments = $Arguments }
     }
 
     $summary = @{
@@ -108,7 +108,8 @@ function Test-RepairLoop($Project, [string]$Snapshot, [string]$RunDirectory, [ob
     $schema = Join-Path $toolRoot 'repair-response.schema.json'
     $requested = if ($Targets.Count -eq 1) { $Targets[0] } else { $Targets }
     try {
-        Invoke-RtlRepair $Project $summary $Snapshot $requested $compiler $simulator $schema 15 2 3 '' -Apply:(-not $Preview)
+        $speed = if ($Fast) { @{ Fast = $true } } else { @{} }
+        Invoke-RtlRepair $Project $summary $Snapshot $requested $compiler $simulator $schema 15 2 3 '' -Apply:(-not $Preview) @speed
     }
     catch {
         $summary.status = 'error'
@@ -255,7 +256,7 @@ try {
         @{ explanation = 'Try 3'; edits = @(@{ before = "count + 8'd2"; after = "count + 8'd3" }) },
         @{ explanation = 'Try the first design again'; edits = @(@{ before = "count + 8'd3"; after = "count + 8'd2" }) },
         @{ explanation = 'Correct increment'; edits = @(@{ before = "count + 8'd3"; after = "count + 8'd1" }) }
-    )
+    ) -Fast
     if ($repeated.status -ne 'repaired' -or -not $repeated.applied -or
         $repeated.attempts[1].status -ne 'repeated_candidate' -or $repeated.attempts[1].check -or
         ([IO.File]::ReadAllText($source)) -cne $fixedText) {
@@ -263,6 +264,16 @@ try {
     }
     [IO.File]::WriteAllText($source, $sourceText)
     Write-Host 'PASS Skips previously tested candidates'
+
+    if ($noFix.attempts[0].codex.arguments -clike 'service_tier=*') { throw 'A default repair requested a service tier.' }
+    foreach ($round in $repeated.attempts) {
+        $sent = $round.codex.arguments
+        $index = [Array]::IndexOf($sent, 'service_tier="priority"')
+        if ($index -lt 1 -or $sent[$index-1] -cne '-c' -or $sent -cnotcontains '--ignore-user-config' -or $sent[-1] -cne '-') {
+            throw 'Every fast retry must explicitly request the priority tier on the isolated Codex subprocess.'
+        }
+    }
+    Write-Host 'PASS Requests the priority service tier only on opted-in Codex repair calls, including retries'
 
     $recovered = Test-RepairLoop $project $baseline (Join-Path $root 'compile-regression') @(
         @{ explanation = 'Still fails the simulation'; edits = @(@{ before = "count + 8'd2"; after = "count + 8'd3" }) },
@@ -294,9 +305,11 @@ try {
     $caseConfig.regressions = @(
         @{ id = 'counting'; top = 'counter_tb'; testbenches = @('counter_tb.sv') },
         @{ id = 'edge-reset'; top = 'reset_case_tb'; testbenches = @('reset_case_tb.sv')
+            plusArgs = @('+SEED=29')
             passMarker = $caseConfig.validation.passMarker }
     )
     $caseConfig.validation.defines = @('PRIVATE_RESET_SEED=794021')
+    $caseConfig.validation.plusArgs = @('+HOLDOUT_SEED=8104')
     [IO.File]::WriteAllText($suiteConfigPath, (ConvertTo-Json -InputObject $caseConfig -Depth 8))
     $publicResetText = [IO.File]::ReadAllText((Join-Path $suiteProject 'counter_validation_tb.sv')).
         Replace('counter_validation_tb', 'reset_case_tb').Replace('independent reset check', 'public edge reset')
@@ -319,7 +332,9 @@ try {
             param($Work, $Prompt)
             $contextConfig = [IO.File]::ReadAllText((Join-Path $Work 'rtlcheck.json'))
             if (-not [IO.File]::Exists((Join-Path $Work 'reset_case_tb.sv')) -or $Prompt -notmatch 'public edge reset' -or
-                $Prompt -notmatch '"failedRegression"\s*:\s*"edge-reset"' -or $contextConfig -match 'PRIVATE_RESET_SEED|counter_validation_tb') {
+                $Prompt -notmatch '"failedRegression"\s*:\s*"edge-reset"' -or
+                $Prompt -notmatch '"simulationPlusArgs"\s*:\s*\["\+SEED=29"\]' -or
+                ($Prompt + $contextConfig) -match 'PRIVATE_RESET_SEED|counter_validation_tb|HOLDOUT_SEED') {
                 throw 'The prompt must describe the active public failure, with its input staged.'
             }
             @{ explanation = 'Fix reset but break the increment'; edits = @(
@@ -340,6 +355,7 @@ try {
         $caseRepair.attempts[0].check.failedRegression -ne 'counting' -or $caseRepair.attempts[1].baseRound -ne 0 -or
         $caseRepair.attempts[1].check.regressionsPassed -ne 2 -or $caseRepair.validation.status -ne 'passed' -or
         $caseRepair.validation.compile.arguments -notcontains '-DPRIVATE_RESET_SEED=794021' -or
+        '+HOLDOUT_SEED=8104' -cnotin $caseRepair.validation.simulate.arguments -or
         [IO.File]::ReadAllText((Join-Path $suiteProject 'counter.sv')) -cne $baseWithAsyncReset) {
         throw 'An earlier-case regression must preserve the base and a working candidate must pass private validation.'
     }
@@ -361,6 +377,45 @@ try {
         throw 'A failure on the independent suite must block publication without another model call.'
     }
     Write-Host 'PASS Keeps independent tests out of repair and rejects an unverified candidate'
+
+    $ramRoot = Join-Path $root 'ram-validation'
+    Copy-Item -LiteralPath (Join-Path $toolRoot 'examples/evaluation/ram') -Destination $ramRoot -Recurse
+    $ramConfig = Join-Path $ramRoot 'validation-cases.json'
+    $ramSettings = Get-Content -LiteralPath $ramConfig -Raw | ConvertFrom-Json -AsHashtable
+    $ramSettings.validation[1].supportFiles = @('private-byte-pattern.mem')
+    $ramSettings.validation[2].plusArgs = @('+PRIVATE_LANE_SEED=309')
+    [IO.File]::WriteAllText((Join-Path $ramRoot 'private-byte-pattern.mem'), 'b73c3c3c')
+    [IO.File]::WriteAllText($ramConfig, ($ramSettings | ConvertTo-Json -Depth 8))
+    $ramSource = Join-Path $ramRoot 'byte_ram.sv'
+    $disabledForward = '1''b0 && write_valid && wr_addr == rd_addr'
+    $normalForward = 'WRITE_FIRST != 0 && write_valid && wr_addr == rd_addr'
+    $broken = [IO.File]::ReadAllText($ramSource).Replace($normalForward, $disabledForward)
+    [IO.File]::WriteAllText($ramSource, $broken)
+    $ramProject = Read-RtlProject $ramConfig
+    $ramSnapshot = Join-Path $root 'ram-inputs'
+    Copy-RtlInputs $ramProject $ramRoot $ramSnapshot -WithValidation
+    $ramRepair = Test-RepairLoop $ramProject $ramSnapshot (Join-Path $root 'ram-repair') @(
+        {
+            param($Work, $Prompt)
+            $visibleConfig = [IO.File]::ReadAllText((Join-Path $Work 'validation-cases.json'))
+            if (($visibleConfig + $Prompt) -match 'top-byte-write-first|top-byte-read-first|PRIVATE_LANE_SEED|byte_ram_bounds_tb|byte_ram_high_byte_tb|private-byte-pattern' -or
+                (Test-Path -LiteralPath (Join-Path $Work 'byte_ram_high_byte_tb.sv')) -or
+                (Test-Path -LiteralPath (Join-Path $Work 'private-byte-pattern.mem'))) {
+                throw 'All independent case settings and exclusive inputs must stay out of the model context.'
+            }
+            @{ explanation = 'Restore forwarding but incorrectly restrict it to three lanes'; edits = @(
+                @{ before = '1''b0 && write_valid && wr_addr == rd_addr'; after = 'WRITE_FIRST != 0 && write_valid && wr_addr == rd_addr' },
+                @{ before = 'if (wr_mask[lane]) rd_data'; after = 'if (wr_mask[lane] && lane < 3) rd_data' }
+            ) }
+        }
+    ) -Targets @('byte_ram.sv')
+    if ($ramRepair.status -ne 'unresolved' -or $ramRepair.stopReason -ne 'validation_failed' -or
+        $ramRepair.attempts.Count -ne 1 -or $ramRepair.attempts[0].check.regressionsPassed -ne 3 -or
+        $ramRepair.validation.failedCase -cne 'top-byte-write-first' -or $ramRepair.validation.passedCount -ne 1 -or
+        $ramRepair.applied -or $ramRepair.candidateFiles.Count -or [IO.File]::ReadAllText($ramSource) -cne $broken) {
+        throw 'A later named holdout must reject the public-pass candidate without publication or another model call.'
+    }
+    Write-Host 'PASS Protects all named holdouts and their data when a public-pass candidate fails independent validation'
 
     $prompt = New-RtlRepairPrompt $project 'counter.sv' $baseline 'expected=1 actual=2'
     if ($prompt -notmatch 'regardless of en' -or $prompt -notmatch 'expected_count') {
@@ -641,5 +696,5 @@ finally {
         Remove-Item -LiteralPath $resolved -Recurse -Force
     }
 }
-$passedCount = if ($IsWindows) { 31 } else { 29 }
+$passedCount = if ($IsWindows) { 33 } else { 31 }
 Write-Host "$passedCount repair tests passed."

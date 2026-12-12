@@ -1,0 +1,150 @@
+{
+  "top": "queue_tb",
+  "sources": [
+    "stream_queue.sv"
+  ],
+  "testbenches": [
+    "queue_tb.sv"
+  ],
+  "specification": "spec.txt",
+  "repairFiles": [
+    "stream_queue.sv"
+  ],
+  "parameters": {
+    "DEPTH": 4,
+    "DATA_WIDTH": 8,
+    "CHECK_FULL": 0
+  },
+  "passMarker": "RTL_CHECK_PASS",
+  "regressions": [
+    {
+      "id": "depth-1",
+      "top": "queue_boundary_tb",
+      "testbenches": [
+        "queue_boundary_tb.sv"
+      ],
+      "parameters": {
+        "DEPTH": 1,
+        "DATA_WIDTH": 8
+      },
+      "passMarker": "BOUNDARY_PASS depth=1 edges=14 accepted=5 delivered=4 flushed=1 full_turns=2"
+    },
+    {
+      "id": "depth-3",
+      "top": "queue_boundary_tb",
+      "testbenches": [
+        "queue_boundary_tb.sv"
+      ],
+      "parameters": {
+        "DEPTH": 3,
+        "DATA_WIDTH": 8
+      },
+      "passMarker": "BOUNDARY_PASS depth=3 edges=24 accepted=13 delivered=10 flushed=3 full_turns=6"
+    },
+    {
+      "id": "depth-5",
+      "top": "queue_boundary_tb",
+      "testbenches": [
+        "queue_boundary_tb.sv"
+      ],
+      "parameters": {
+        "DEPTH": 5,
+        "DATA_WIDTH": 8
+      },
+      "passMarker": "BOUNDARY_PASS depth=5 edges=34 accepted=21 delivered=16 flushed=5 full_turns=10"
+    }
+  ],
+  "validation": [
+    {
+      "id": "reset",
+      "top": "queue_reset_tb",
+      "testbenches": [
+        "queue_reset_tb.sv"
+      ],
+      "passMarker": "VALIDATION_PASS"
+    }
+  ],
+  "waveformAcceptance": {
+    "regression": "depth-5",
+    "observer": "queue_boundary_observer.sv",
+    "observerTop": "queue_boundary_observer",
+    "expectedSource": "testbench",
+    "verifyVcd": true,
+    "signals": [
+      "queue_boundary_tb.clk",
+      "queue_boundary_tb.rst_n",
+      "queue_boundary_tb.in_valid",
+      "queue_boundary_tb.in_ready",
+      "queue_boundary_tb.in_data",
+      "queue_boundary_tb.in_last",
+      "queue_boundary_tb.out_valid",
+      "queue_boundary_tb.out_ready",
+      "queue_boundary_tb.out_data",
+      "queue_boundary_tb.out_last"
+    ],
+    "locations": {
+      "control": {
+        "file": "queue_boundary_tb.sv",
+        "anchor": "if (out_valid !== pending || (rst_n && in_ready !== space))",
+        "vcdSampleEdge": {
+          "signal": "queue_boundary_tb.clk",
+          "edge": "posedge"
+        }
+      },
+      "sample": {
+        "file": "queue_boundary_tb.sv",
+        "anchor": "if (pending && {out_last, out_data} !== expected)",
+        "vcdSampleEdge": {
+          "signal": "queue_boundary_tb.clk",
+          "edge": "posedge"
+        }
+      }
+    },
+    "orderedPipeline": {
+      "domain": "default",
+      "input": "input",
+      "output": "output",
+      "expectedEdges": 34,
+      "fifo": {
+        "depth": 5,
+        "fields": [
+          {
+            "input": "queue_boundary_tb.in_data",
+            "output": "queue_boundary_tb.out_data"
+          },
+          {
+            "input": "queue_boundary_tb.in_last",
+            "output": "queue_boundary_tb.out_last"
+          }
+        ]
+      }
+    },
+    "handshakes": {
+      "location": "control",
+      "reset": {
+        "signal": "queue_boundary_tb.rst_n",
+        "active": 0
+      },
+      "channels": {
+        "input": {
+          "valid": "queue_boundary_tb.in_valid",
+          "ready": "queue_boundary_tb.in_ready",
+          "payload": [
+            "queue_boundary_tb.in_data",
+            "queue_boundary_tb.in_last"
+          ],
+          "holdWhileStalled": true
+        },
+        "output": {
+          "valid": "queue_boundary_tb.out_valid",
+          "ready": "queue_boundary_tb.out_ready",
+          "payload": [
+            "queue_boundary_tb.out_data",
+            "queue_boundary_tb.out_last"
+          ],
+          "holdWhileStalled": true
+        }
+      }
+    }
+  }
+}

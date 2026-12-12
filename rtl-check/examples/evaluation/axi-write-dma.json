@@ -1,0 +1,185 @@
+{
+  "testbenchProfiles": [
+    {
+      "id": "public",
+      "regressions": [],
+      "validation": false
+    },
+    {
+      "id": "independent",
+      "regressions": [],
+      "validation": [
+        "width4-limited",
+        "width8-limited",
+        "full256"
+      ]
+    }
+  ],
+  "cases": [
+    {
+      "id": "opens-b-before-aw",
+      "config": "axi-burst/write-dma.json",
+      "mutations": [
+        {
+          "path": "axi_write_dma.sv",
+          "before": "rst_n && burst_active && !aw_pending && beats_left == 0",
+          "after": "rst_n && burst_active && beats_left == 0"
+        }
+      ],
+      "failure": {
+        "stage": "simulate",
+        "messageContains": "Response still waits for AW expected control=001000 actual=001010",
+        "assertion": {
+          "file": "axi_write_dma_tb.sv"
+        }
+      }
+    },
+    {
+      "id": "holds-w-until-aw-accepted",
+      "config": "axi-burst/write-dma.json",
+      "mutations": [
+        {
+          "path": "axi_write_dma.sv",
+          "before": "rst_n && burst_active && beats_left != 0 && buffered >= COUNT_BITS'(write_bytes)",
+          "after": "rst_n && burst_active && !aw_pending && beats_left != 0 && buffered >= COUNT_BITS'(write_bytes)"
+        }
+      ],
+      "failure": {
+        "stage": "simulate",
+        "messageContains": "Accept final W before stalled AW expected control=011100 actual=011000",
+        "assertion": {
+          "file": "axi_write_dma_tb.sv"
+        }
+      }
+    },
+    {
+      "id": "wlast-only-on-descriptor-tail",
+      "config": "axi-burst/write-dma.json",
+      "mutations": [
+        {
+          "path": "axi_write_dma.sv",
+          "before": "wlast = wvalid && beats_left == 9'd1;",
+          "after": "wlast = wvalid && write_left <= {8'd0, write_bytes};"
+        }
+      ],
+      "failure": {
+        "stage": "simulate",
+        "messageContains": "Accept final W before stalled AW expected data=33221100 strobe=a last=1 actual data=33221100 strobe=a last=0",
+        "assertion": {
+          "file": "axi_write_dma_tb.sv"
+        }
+      }
+    },
+    {
+      "id": "forgets-strobe-offset",
+      "config": "axi-burst/write-dma.json",
+      "mutations": [
+        {
+          "path": "axi_write_dma.sv",
+          "before": "lane_keep[lane] = keep_buffer[lane-int'(beat_offset)];",
+          "after": "lane_keep[lane] = keep_buffer[lane];"
+        }
+      ],
+      "failure": {
+        "stage": "simulate",
+        "messageContains": "Accept final W before stalled AW expected data=33221100 strobe=a last=1 actual data=33221100 strobe=c last=1",
+        "assertion": {
+          "file": "axi_write_dma_tb.sv"
+        }
+      }
+    },
+    {
+      "id": "drops-repack-remainder",
+      "config": "axi-burst/write-dma.json",
+      "mutations": [
+        {
+          "path": "axi_write_dma.sv",
+          "before": "byte_buffer >> (8*write_bytes)",
+          "after": "byte_buffer >> DATA_BITS"
+        }
+      ],
+      "failure": {
+        "stage": "simulate",
+        "messageContains": "Accept next-page AW while W stalls expected data=77665544 strobe=7 last=0 actual data=77665500 strobe=7 last=0",
+        "assertion": {
+          "file": "axi_write_dma_tb.sv"
+        }
+      }
+    },
+    {
+      "id": "overwrites-first-bresp",
+      "config": "axi-burst/write-dma.json",
+      "mutations": [
+        {
+          "path": "axi_write_dma.sv",
+          "before": "wire [1:0] response = first_error === 2'b00 ? bresp : first_error;",
+          "after": "wire [1:0] response = bresp;"
+        }
+      ],
+      "failure": {
+        "stage": "simulate",
+        "messageContains": "Retain first write error while status stalls expected status=1 resp=2 actual status=1 resp=3",
+        "assertion": {
+          "file": "axi_write_dma_tb.sv"
+        }
+      }
+    },
+    {
+      "id": "shrinks-256-beat-counter",
+      "config": "axi-burst/write-dma.json",
+      "mutations": [
+        {
+          "path": "axi_write_dma.sv",
+          "before": "reg [8:0] beats_left;",
+          "after": "reg [7:0] beats_left;"
+        }
+      ],
+      "failure": {
+        "stage": "validation",
+        "validation": "full256",
+        "messageContains": "opened B before accepting AW and all W",
+        "assertion": {
+          "file": "axi_write_dma_scoreboard_tb.sv"
+        }
+      }
+    },
+    {
+      "id": "coerces-z-in-write-data",
+      "config": "axi-burst/write-dma.json",
+      "mutations": [
+        {
+          "path": "axi_write_dma.sv",
+          "before": "= byte_buffer[8*(lane-int'(beat_offset)) +: 8];",
+          "after": "= byte_buffer[8*(lane-int'(beat_offset)) +: 8] | 8'h00;"
+        }
+      ],
+      "failure": {
+        "stage": "validation",
+        "validation": "width4-limited",
+        "messageContains": "W mismatch descriptor=2",
+        "assertion": {
+          "file": "axi_write_dma_scoreboard_tb.sv"
+        }
+      }
+    },
+    {
+      "id": "accepts-source-when-buffer-full",
+      "config": "axi-burst/write-dma.json",
+      "mutations": [
+        {
+          "path": "axi_write_dma.sv",
+          "before": " && after_push <= (COUNT_BITS+1)'(CAPACITY);",
+          "after": ";"
+        }
+      ],
+      "failure": {
+        "stage": "validation",
+        "validation": "width4-limited",
+        "messageContains": "Source exceeds two-word capacity",
+        "assertion": {
+          "file": "axi_write_dma_scoreboard_tb.sv"
+        }
+      }
+    }
+  ]
+}

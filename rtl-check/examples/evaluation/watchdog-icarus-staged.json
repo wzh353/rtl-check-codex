@@ -1,0 +1,21 @@
+{
+  "cases": [
+    {
+      "id": "tick-gates-watchdog-expiry",
+      "config": "watchdog/icarus-staged-waveform.json",
+      "mutations": [
+        {
+          "path": "tick_watchdog.sv",
+          "before": "assign expired = silence == LIMIT;",
+          "after": "assign expired = tick && silence == LIMIT;"
+        }
+      ],
+      "failure": {
+        "stage": "regression",
+        "regression": "staged-expiry",
+        "messageContains": "Before edge expected expired=1 silence=3, actual expired=0 silence=3",
+        "assertion": {"file": "tick_watchdog_staged_tb.sv"}
+      }
+    }
+  ]
+}

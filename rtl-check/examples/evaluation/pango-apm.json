@@ -1,0 +1,16 @@
+{
+  "cases": [
+    {
+      "id": "swapped-apm-ownership",
+      "config": "pango-apm-rounding/rtlcheck.json",
+      "mutations": [
+        {
+          "path": "scale_pair.v",
+          "before": "    nested_lane #(.FABRIC(0)) preferred(clk, rst_n, en, a, b, left);\n    nested_lane #(.FABRIC(1)) auxiliary(clk, rst_n, en, c, d, right);",
+          "after": "    nested_lane #(.FABRIC(1)) preferred(clk, rst_n, en, a, b, left);\n    nested_lane #(.FABRIC(0)) auxiliary(clk, rst_n, en, c, d, right);"
+        }
+      ],
+      "failure": {"stage": "fit", "reason": "dsp_entity_limit", "messageContains": "scale_pair/preferred/u_round"}
+    }
+  ]
+}

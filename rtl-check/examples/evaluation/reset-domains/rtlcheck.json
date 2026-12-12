@@ -1,0 +1,38 @@
+{
+  "top": "reset_domains_tb",
+  "sources": ["reset_domains.sv"],
+  "testbenches": ["reset_domains_tb.sv"],
+  "specification": "spec.txt",
+  "repairFiles": ["reset_domains.sv"],
+  "passMarker": "DOMAINS_PASS samples=34",
+  "validation": [
+    {"id":"histories","top":"reset_domain_histories_tb","testbenches":["reset_domain_histories_tb.sv"],
+     "passMarker":"HISTORIES_PASS traces=4096 observations=38912"}
+  ],
+  "cdc": {
+    "top": "reset_domains",
+    "resetChains": [
+      {"id":"a","source":"arst_n","destination":"a_reset_n","destinationClock":"aclk","activeLevel":0,"stages":2,"sinks":["a_q"]},
+      {"id":"b","source":"arst_n","destination":"b_reset_n","destinationClock":"bclk","activeLevel":0,"stages":3,"sinks":["b_q"]}
+    ]
+  },
+  "waveformAcceptance": {
+    "observer": "reset_domains_observer.sv",
+    "observerTop": "reset_domains_observer",
+    "expectedSource": "testbench",
+    "verifyVcd": true,
+    "signals": [
+      "reset_domains_tb.arst_n",
+      "reset_domains_tb.aclk", "reset_domains_tb.dut.a_first", "reset_domains_tb.a_reset_n",
+      "reset_domains_tb.a_data", "reset_domains_tb.a_q", "reset_domains_tb.a_ok",
+      "reset_domains_tb.bclk", "reset_domains_tb.dut.b_first", "reset_domains_tb.dut.b_second",
+      "reset_domains_tb.b_reset_n", "reset_domains_tb.b_data", "reset_domains_tb.b_q"
+    ],
+    "locations": {
+      "state": {
+        "file": "reset_domains_tb.sv",
+        "anchor": "if ({a_reset_n,b_reset_n,a_q,b_q,a_ok} !== {expected,expected[3]})"
+      }
+    }
+  }
+}

@@ -1,0 +1,15 @@
+{
+  "top": "hamming_smoke_tb",
+  "sources": ["hamming84_rx.sv"],
+  "testbenches": ["hamming_smoke_tb.sv"],
+  "repairFiles": ["hamming84_rx.sv"],
+  "specification": "spec.txt",
+  "formal": {
+    "top": "hamming_formal", "sources": ["hamming_formal.sv"], "clock": "clk", "depth": 4,
+    "requiredCovers": ["parity_bit_only", "double_then_clean"], "replay": {"dut": "hamming84_rx"}
+  },
+  "validation": [
+    {"id": "error-masks", "top": "hamming_matrix_tb", "testbenches": ["hamming_matrix_tb.sv"],
+     "passMarker": "MATRIX_PASS", "plusArgs": ["+HAM_SEED=11"]}
+  ]
+}

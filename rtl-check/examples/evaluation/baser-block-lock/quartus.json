@@ -1,0 +1,28 @@
+{
+  "top": "baser_block_lock_tb",
+  "sources": [
+    "baser_block_sync.sv",
+    "baser_block_sync_compact.sv"
+  ],
+  "specification": "spec.txt",
+  "repairFiles": [
+    "baser_block_sync.sv"
+  ],
+  "testbenches": [
+    "baser_block_lock_tb.sv"
+  ],
+  "passMarker": "BASER_BLOCK_LOCK_PASS checks=51 slips=2 blocks=12",
+  "synthesis": {
+    "engine": "quartus",
+    "top": "baser_block_sync_compact",
+    "family": "Cyclone IV E",
+    "device": "EP4CE115F29C7",
+    "netlistSimulation": {
+      "instance": "baser_block_lock_tb.dut",
+      "libraries": [
+        "altera_primitives.v",
+        "cycloneive_atoms.v"
+      ]
+    }
+  }
+}

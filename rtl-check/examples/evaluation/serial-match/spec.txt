@@ -1,0 +1,6 @@
+On each rising edge with rst_n low, clear the history and the number of collected bits.
+Otherwise sample serial_in only when sample_en is high. The most recent four accepted bits,
+oldest first, form a sliding window. Overlapping matches are allowed.
+matched is high while rst_n is high and the window contains 1011.
+Before four bits have been collected matched is low. With sampling disabled the window and
+the result hold their previous values while rst_n remains high.

@@ -1,0 +1,21 @@
+{
+  "top": "reset_release_tb",
+  "sources": ["reset_release.sv"],
+  "testbenches": ["reset_release_tb.sv"],
+  "specification": "spec.txt",
+  "repairFiles": ["reset_release.sv"],
+  "validation": {
+    "top": "reset_history_tb",
+    "testbenches": ["reset_history_tb.sv"],
+    "passMarker": "RESET_HISTORIES_PASS"
+  },
+  "formal": {
+    "top": "reset_release_formal",
+    "sources": ["reset_release_formal.sv"],
+    "clock": "clk",
+    "depth": 5,
+    "requiredCovers": ["release_after_two", "reset_asserted"],
+    "earliestCovers": ["release_after_two", "reset_asserted"],
+    "replay": {"dut": "reset_release"}
+  }
+}

@@ -1,0 +1,29 @@
+Byte-framed 64-bit division
+
+Implement only stream_divrem.sv. Use the supplied divrem WIDTH=64 core unchanged.
+This is a separate streaming interface with 22 external pins and a single
+transaction in flight. It is not a pin-compatible replacement for a parallel IP.
+
+Sample all transfers on rising clk with valid and ready both high.
+The synchronous active-high rst has priority over every transfer. It cancels
+any partial request, pending calculation or response, including a stalled
+last byte. Both in_ready and out_valid must be low when rst is high.
+
+Outside reset, assert in_ready throughout request reception. A request has
+exactly 17 accepted bytes. Byte 0 bit 0 is signed mode. Ignore bits 7:1.
+Bytes 1..8 encode the dividend and 9..16 encode the divisor, least significant
+byte first within each word. Ignore invalid bytes. A valid source holds its byte
+until accepted or reset. While computing or sending, deassert in_ready.
+
+Use unsigned division in mode 0 and signed two's-complement division in mode 1.
+Truncate toward zero. The sign of a nonzero remainder follows the dividend.
+For a zero divisor return an all-ones quotient and the original dividend as
+remainder. For signed minimum divided by -1 return the minimum and zero.
+
+Let E be the edge accepting the final request byte. Launch the core at E+1.
+It computes for 64 cycles, and the wrapper captures its response at E+66.
+At E+67 the first response byte must be valid before the edge, even under
+backpressure. Send 8 quotient bytes then 8 remainder bytes, both least
+significant byte first. Keep out_valid asserted without gaps during all 16
+bytes. Hold the byte during stalls. Accept no new input until the edge after
+the last response transfer. No assumption about out_byte when out_valid is low.

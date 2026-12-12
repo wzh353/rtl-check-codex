@@ -1,0 +1,130 @@
+{
+  "top": "fifo_smoke_tb",
+  "sources": [
+    "async_fifo4.sv"
+  ],
+  "testbenches": [
+    "fifo_smoke_tb.sv"
+  ],
+  "specification": "spec.txt",
+  "repairFiles": [
+    "async_fifo4.sv"
+  ],
+  "passMarker": "RTL_CHECK_PASS",
+  "regressions": [
+    {
+      "id": "gray-bursts",
+      "top": "fifo_gray_tb",
+      "testbenches": [
+        "fifo_gray_tb.sv"
+      ],
+      "parameters": {
+        "HOLD_HIGH": 1
+      },
+      "passMarker": "GRAY_PASS high=1 write=33 read=38 both=8 accepted=15 delivered=13 discarded=2"
+    },
+    {
+      "id": "gray-low",
+      "top": "fifo_gray_tb",
+      "testbenches": [
+        "fifo_gray_tb.sv"
+      ],
+      "parameters": {
+        "HOLD_HIGH": 0
+      },
+      "passMarker": "GRAY_PASS high=0 write=33 read=38 both=8 accepted=15 delivered=13 discarded=2"
+    }
+  ],
+  "validation": [
+    {
+      "id": "ordered-payload",
+      "top": "flags_model_tb",
+      "testbenches": [
+        "flags_model_tb.sv"
+      ],
+      "passMarker": "FLAGS_VALIDATED"
+    }
+  ],
+  "waveformAcceptance": {
+    "regression": "gray-bursts",
+    "observer": "fifo_gray_observer.sv",
+    "observerTop": "fifo_gray_observer",
+    "expectedSource": "testbench",
+    "verifyVcd": true,
+    "grayCrossings": [
+      {
+        "id": "write-to-read",
+        "sourceLocation": "write",
+        "destinationLocation": "read",
+        "request": "fifo_gray_tb.wreq",
+        "blocked": "fifo_gray_tb.wfull",
+        "pointer": "fifo_gray_tb.dut.wgray",
+        "stages": [
+          "fifo_gray_tb.dut.wg1",
+          "fifo_gray_tb.dut.wg2"
+        ],
+        "reset": {
+          "signal": "fifo_gray_tb.rst_n",
+          "active": 0
+        },
+        "sourceEdges": 33,
+        "destinationEdges": 38
+      },
+      {
+        "id": "read-to-write",
+        "sourceLocation": "read",
+        "destinationLocation": "write",
+        "request": "fifo_gray_tb.rreq",
+        "blocked": "fifo_gray_tb.rempty",
+        "pointer": "fifo_gray_tb.dut.rgray",
+        "stages": [
+          "fifo_gray_tb.dut.rg1",
+          "fifo_gray_tb.dut.rg2"
+        ],
+        "reset": {
+          "signal": "fifo_gray_tb.rst_n",
+          "active": 0
+        },
+        "sourceEdges": 38,
+        "destinationEdges": 33
+      }
+    ],
+    "signals": [
+      "fifo_gray_tb.rst_n",
+      "fifo_gray_tb.wclk",
+      "fifo_gray_tb.wreq",
+      "fifo_gray_tb.wdata",
+      "fifo_gray_tb.wfull",
+      "fifo_gray_tb.dut.wb",
+      "fifo_gray_tb.dut.wgray",
+      "fifo_gray_tb.dut.wg1",
+      "fifo_gray_tb.dut.wg2",
+      "fifo_gray_tb.rclk",
+      "fifo_gray_tb.rreq",
+      "fifo_gray_tb.rdata",
+      "fifo_gray_tb.rempty",
+      "fifo_gray_tb.dut.rb",
+      "fifo_gray_tb.dut.rgray",
+      "fifo_gray_tb.dut.rg1",
+      "fifo_gray_tb.dut.rg2"
+    ],
+    "locations": {
+      "write": {
+        "file": "fifo_gray_tb.sv",
+        "anchor": "if ({wfull,dut.wb,dut.wgray,dut.rg1,dut.rg2} !== {full_ref,writes[2:0],wp,rs1,rs2})",
+        "vcdSampleEdge": {
+          "signal": "fifo_gray_tb.wclk",
+          "edge": "posedge"
+        }
+      },
+      "read": {
+        "file": "fifo_gray_tb.sv",
+        "anchor": "if ({rempty,dut.rb,dut.rgray,dut.wg1,dut.wg2,rdata} !== {empty_ref,reads[2:0],rp,ws1,ws2,held})",
+        "vcdSampleEdge": {
+          "signal": "fifo_gray_tb.rclk",
+          "edge": "posedge"
+        }
+      }
+    }
+  }
+}

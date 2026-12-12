@@ -1,0 +1,13 @@
+{
+  "cases": [
+    {"id": "carry-as-overflow", "config": "alu-flags/rtlcheck.json",
+     "mutations": [{"path":"binary_alu.sv","before":"!(a[7] ^ addend[7]) && (a[7] ^ result[7])","after":"carry_out"}],
+     "failure": {"stage":"formal","reason":"assertion_failed","assertion":{"file":"alu_formal.sv"}}},
+    {"id": "inverted-no-borrow", "config": "alu-flags/rtlcheck.json",
+     "mutations": [{"path":"binary_alu.sv","before":"carry_out = extended[8]","after":"carry_out = sub ? ~extended[8] : extended[8]"}],
+     "failure": {"stage":"formal","reason":"assertion_failed","assertion":{"file":"alu_formal.sv"}}},
+    {"id": "dropped-borrow-in", "config": "alu-flags/rtlcheck.json",
+     "mutations": [{"path":"binary_alu.sv","before":"+ carry_in;","after":"+ (sub ? 1'b1 : carry_in);"}],
+     "failure": {"stage":"formal","reason":"assertion_failed","assertion":{"file":"alu_formal.sv"}}}
+  ]
+}

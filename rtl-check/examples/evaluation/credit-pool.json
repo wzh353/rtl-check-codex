@@ -1,0 +1,16 @@
+{
+  "cases": [
+    {
+      "id": "last-credit-dropped",
+      "config": "credit-pool/rtlcheck.json",
+      "mutations": [{"path":"credit_pool.sv","before":"take_ok && !give_ok","after":"take_ok && free_slots != 1 && !give_ok"}],
+      "failure": {"stage":"formal","reason":"assertion_failed","assertion":{"file":"credit_formal.sv"},"messageContains":"step 5"}
+    },
+    {
+      "id": "double-exchange",
+      "config": "credit-pool/rtlcheck.json",
+      "mutations": [{"path":"credit_pool.sv","before":"give_ok && !take_ok","after":"give_ok"}],
+      "failure": {"stage":"formal","reason":"assertion_failed","assertion":{"file":"credit_formal.sv"},"messageContains":"step 4"}
+    }
+  ]
+}

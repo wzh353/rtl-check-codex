@@ -33,7 +33,7 @@ function Read-RtlBoardProfile([string]$Path, $Synthesis) {
     $defaultStandard = $null
     $lineNumber = 0
     $boardGlobals = '^(?:FAMILY|DEVICE|STRATIX_DEVICE_IO_STANDARD|SEED|MIN_CORE_JUNCTION_TEMP|MAX_CORE_JUNCTION_TEMP|USE_CONFIGURATION_DEVICE|CRC_ERROR_OPEN_DRAIN|RESERVE_ALL_UNUSED_PINS|(?:CYCLONEII_)?RESERVE_[A-Z0-9_]+_AFTER_CONFIGURATION|OUTPUT_IO_TIMING_(?:NEAR|FAR)_END_VMEAS|POWER_BOARD_THERMAL_MODEL|POWER_PRESET_COOLING_SOLUTION)$'
-    foreach ($raw in [IO.File]::ReadLines($Path)) {
+    foreach ($raw in [IO.File]::ReadAllLines($Path)) {
         $lineNumber++
         $line = $raw.Trim()
         $where = "$($Synthesis.board.qsf):$lineNumber"
@@ -51,13 +51,33 @@ function Read-RtlBoardProfile([string]$Path, $Synthesis) {
             if ($locations.Contains($port) -or -not $usedPins.Add($pin)) { throw "Duplicate board location for $port or $pin in $where." }
             $locations[$port] = $pin
             $assignments.Add("set_location_assignment $pin -to $port")
+            continue
         }
-        elseif ($line -match '^set_instance_assignment\s+.*-name\s+IO_STANDARD\b') {
-            $standardFirst = "^set_instance_assignment\s+-name\s+IO_STANDARD\s+(?<value>$literal)\s+-to\s+(?<port>$literal)" + $end
-            $portFirst = "^set_instance_assignment\s+-to\s+(?<port>$literal)\s+-name\s+IO_STANDARD\s+(?<value>$literal)" + $end
-            if ($line -notmatch $standardFirst -and $line -notmatch $portFirst) { throw "Expected a literal I/O standard and port in $where." }
-            $port = Remove-RtlQsfQuotes $Matches['port']
-            $value = Remove-RtlQsfQuotes $Matches['value']
+        # Classify literal words before dispatch. Quartus accepts -name "IO_STANDARD"
+        # and quoted option tokens. Dropping an override here would verify the default.
+        $statement = [regex]::Match($line, ('(?i)^(?<command>set_global_assignment|set_instance_assignment|set_parameter)(?:\s+(?<arg>' + $literal + '))+' + $end))
+        if (-not $statement.Success) { throw "Expected a standalone QSF assignment or comment in $where." }
+        $command = $statement.Groups['command'].Value
+        $tokens = $statement.Groups['arg'].Captures
+        $words = @(foreach ($token in $tokens) {
+            if ($token.Value.StartsWith('{') -and $token.Value -match '^\{-(?:name|to)\}$') {
+                throw "Unsupported braced QSF option in $where."
+            }
+            Remove-RtlQsfQuotes $token.Value
+        })
+        $options = @(for ($i = 0; $i -lt $words.Count; $i++) { if ($words[$i] -eq '-name') { $i } })
+        if ($options.Count -ne 1 -or $options[0] + 2 -ge $words.Count -or
+            $tokens[$options[0] + 1].Value.StartsWith('{') -or $words[$options[0] + 1] -notmatch '^[A-Z_][A-Z0-9_]*$') {
+            throw "Expected one literal QSF -name option, setting name and value in $where."
+        }
+        $nameIndex = $options[0]
+        $name = $words[$nameIndex + 1].ToUpperInvariant()
+        $value = $words[$nameIndex + 2]
+        if ($name -eq 'IO_STANDARD' -and $command -eq 'set_instance_assignment') {
+            if ($words.Count -ne 5) { throw "Expected a literal I/O standard and port in $where." }
+            $port = if ($nameIndex -eq 0 -and $words[3] -eq '-to') { $words[4] }
+                    elseif ($nameIndex -eq 2 -and $words[0] -eq '-to') { $words[1] }
+                    else { throw "Expected a literal I/O standard and port in $where." }
             if ($port -cnotmatch ('^(?:\*|' + $portName + '(?:\[(?:-?\d+|\*)\])?)$') -or
                 [string]::IsNullOrWhiteSpace($value) -or $standards.Contains($port)) {
                 throw "Invalid or repeated board I/O standard for $port in $where."
@@ -65,13 +85,11 @@ function Read-RtlBoardProfile([string]$Path, $Synthesis) {
             $standards[$port] = $value
             $assignments.Add("set_instance_assignment -name IO_STANDARD $(ConvertTo-RtlTclWord $value) -to $port")
         }
-        elseif ($line -match '^set_global_assignment\s+-name\s+([A-Z0-9_]+)\b' -and $Matches[1] -match $boardGlobals) {
-            if ($line -notmatch ("^set_global_assignment\s+-name\s+(?<name>[A-Z0-9_]+)\s+(?<value>$literal)(?:\s+(?<edge>-rise|-fall))?" + $end)) {
+        elseif ($name -match $boardGlobals -and $command -eq 'set_global_assignment') {
+            if ($nameIndex -ne 0 -or $words.Count -notin 3,4 -or ($words.Count -eq 4 -and $words[3] -notin '-rise','-fall')) {
                 throw "Expected a literal board setting in $where."
             }
-            $name = $Matches['name'].ToUpperInvariant()
-            $edge = $Matches['edge']
-            $value = Remove-RtlQsfQuotes $Matches['value']
+            $edge = if ($words.Count -eq 4) { $words[3] }
             if ([string]::IsNullOrWhiteSpace($value) -or -not $globals.Add("$name$edge") -or
                 ($edge -and $name -notlike 'OUTPUT_IO_TIMING_*_END_VMEAS')) {
                 throw "Invalid or repeated board setting $name in $where."
@@ -83,12 +101,10 @@ function Read-RtlBoardProfile([string]$Path, $Synthesis) {
             if ($name -eq 'STRATIX_DEVICE_IO_STANDARD') { $defaultStandard = $value }
             $assignments.Add(("set_global_assignment -name $name $(ConvertTo-RtlTclWord $value) $edge").TrimEnd())
         } else {
-            if ($line -notmatch ('^(?:set_global_assignment|set_instance_assignment|set_parameter)(?:\s+' + $literal + ')+' + $end)) {
-                throw "Expected a standalone QSF assignment or comment in $where."
+            if ($name -match $boardGlobals -or $name -match '^(?:IO_STANDARD|LOCATION)(?:_|$)') {
+                throw "Unsupported board assignment $command -name $name in $where."
             }
-            if ($line -match ('(?:^|\s)-name\s+(?<name>' + $literal + ')')) {
-                $null = $unusedSettings.Add((Remove-RtlQsfQuotes $Matches['name']).ToUpperInvariant())
-            }
+            $null = $unusedSettings.Add($name)
         }
     }
     if ($locations.get_Count() -eq 0) { throw "No physical pin assignments found in $($Synthesis.board.qsf)." }

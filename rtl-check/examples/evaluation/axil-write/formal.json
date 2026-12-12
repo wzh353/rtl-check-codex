@@ -1,0 +1,8 @@
+{
+  "top":"axil_tb", "sources":["axil_write.sv"], "testbenches":["axil_tb.sv"],
+  "specification":"spec.txt", "repairFiles":["axil_write.sv"],
+  "formal":{"top":"axil_formal","sources":["axil_formal.sv"],"clock":"clk","depth":8,
+    "requiredCovers":["w_before_aw","replace_after_stall"]},
+  "validation":[{"id":"scoreboard","top":"axil_score_tb","testbenches":["axil_score_tb.sv"],
+    "passMarker":"SCORE_PASS","plusArgs":["+AXIL_SEED=5317"]}]
+}

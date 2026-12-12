@@ -1,0 +1,13 @@
+{
+  "cases": [
+    {"id":"upper-bank-alias","config":"byte-lane/rtlcheck.json",
+     "mutations":[{"path":"byte_lane.sv","before":"{sel,3'b000}","after":"{sel[7:0],3'b000}"}],
+     "failure":{"stage":"formal","reason":"assertion_failed","assertion":{"file":"byte_lane_formal.sv","line":8}}},
+    {"id":"reversed-byte","config":"byte-lane/rtlcheck.json",
+     "mutations":[{"path":"byte_lane.sv","before":"enable ? selected :","after":"enable ? {selected[0],selected[1],selected[2],selected[3],selected[4],selected[5],selected[6],selected[7]} :"}],
+     "failure":{"stage":"formal","reason":"assertion_failed","assertion":{"file":"byte_lane_formal.sv","line":8}}},
+    {"id":"even-strobe","config":"byte-lane/rtlcheck.json",
+     "mutations":[{"path":"byte_lane.sv","before":"strobes[sel]","after":"strobes[{sel[8:1],1'b0}]"}],
+     "failure":{"stage":"formal","reason":"assertion_failed","assertion":{"file":"byte_lane_formal.sv","line":9}}}
+  ]
+}

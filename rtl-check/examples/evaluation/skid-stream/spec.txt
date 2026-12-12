@@ -1,0 +1,5 @@
+Two-entry ready/valid stream buffer with an eight-bit payload and a last marker. Reset is synchronous and active low. A reset edge flushes both entries. Data on an invalid output is unspecified.
+
+On a rising edge outside reset an input or output transfers exactly when its own ready and valid are high. Senders hold valid, data and last from a stalled rising edge through the next rising edge. Preserve every accepted word and its last marker exactly once and in order. Once an output is valid, the receiver can stall for any number of cycles.
+
+The input is ready exactly when the stored word count before the edge is less than two. Its ready signal depends only on registered occupancy. The output is valid exactly when the buffer is nonempty. There is no combinational bypass. When the head is stalled, a second input word may enter the spare register. When a full buffer drains one word, input ready rises after that edge. With one occupied entry, simultaneous retirement and replacement sustain one word per clock cycle.

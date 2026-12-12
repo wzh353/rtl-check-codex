@@ -1,0 +1,28 @@
+{
+  "top":"audio_tb","sources":["cic_stream.sv"],"testbenches":["audio_tb.sv"],"passMarker":"AUDIO_PASS",
+  "specification":"spec.txt","repairFiles":["cic_stream.sv"],
+  "regressions":[
+    {"id":"impulse","top":"audio_tb","testbenches":["audio_tb.sv"],"passMarker":"AUDIO_PASS","parameters":{"MODE":1}},
+    {"id":"bipolar","top":"audio_tb","testbenches":["audio_tb.sv"],"passMarker":"AUDIO_PASS","parameters":{"MODE":2}},
+    {"id":"paced","top":"audio_tb","testbenches":["audio_tb.sv"],"passMarker":"AUDIO_PASS","parameters":{"MODE":3},"plusArgs":["+CIC_SEED=19"]},
+    {"id":"held-word","top":"audio_tb","testbenches":["audio_tb.sv"],"passMarker":"AUDIO_PASS","parameters":{"MODE":4},"plusArgs":["+CIC_SEED=19"]}
+  ],
+  "validation":[
+    {"id":"delay-history","top":"history_tb","testbenches":["history_tb.sv"],"passMarker":"HISTORY_PASS"},
+    {"id":"unit-rate","top":"history_tb","testbenches":["history_tb.sv"],"passMarker":"HISTORY_PASS","parameters":{"WIDTH":7,"RATE":1,"DELAY":1,"STAGES":1}},
+    {"id":"odd-rate","top":"history_tb","testbenches":["history_tb.sv"],"passMarker":"HISTORY_PASS","parameters":{"WIDTH":9,"RATE":7,"DELAY":3,"STAGES":2}}
+  ],
+  "waveformAcceptance":{
+    "regression":"held-word","observer":"audio_observer.sv","observerTop":"audio_observer","expectedSource":"testbench","verifyVcd":true,
+    "signals":["audio_tb.clk","audio_tb.rst","audio_tb.in_valid","audio_tb.in_ready","audio_tb.in_sample","audio_tb.out_valid","audio_tb.out_ready","audio_tb.out_sample"],
+    "signedSignals":["audio_tb.in_sample","audio_tb.out_sample"],
+    "locations":{
+      "control":{"file":"audio_tb.sv","anchor":"if (out_valid !== pending || in_ready !== expected_ready)","vcdSampleEdge":{"signal":"audio_tb.clk","edge":"posedge"}},
+      "value":{"file":"audio_tb.sv","anchor":"if (check_value && out_sample !== pending_sample)","vcdSampleEdge":{"signal":"audio_tb.clk","edge":"posedge"}}
+    },
+    "handshakes":{"location":"control","reset":{"signal":"audio_tb.rst","active":1},"channels":{
+      "input":{"valid":"audio_tb.in_valid","ready":"audio_tb.in_ready","payload":["audio_tb.in_sample"],"holdWhileStalled":true},
+      "output":{"valid":"audio_tb.out_valid","ready":"audio_tb.out_ready","payload":["audio_tb.out_sample"],"holdWhileStalled":true}
+    }}
+  }
+}

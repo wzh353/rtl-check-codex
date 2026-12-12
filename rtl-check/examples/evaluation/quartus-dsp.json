@@ -1,0 +1,20 @@
+{
+  "cases": [
+    {
+      "id": "one-fabric-product",
+      "config": "quartus-q7-products/rtlcheck.json",
+      "mutations": [
+        {
+          "path": "q7_products.sv",
+          "before": "    wire signed [15:0] right_product = c * d;",
+          "after": "    function automatic signed [15:0] shift_product(input signed [7:0] lhs, rhs);\n        reg signed [15:0] term, sum;\n        integer k;\n        begin\n            term = lhs;\n            sum = 0;\n            for (k = 0; k < 7; k = k + 1)\n                if (rhs[k]) sum = sum + (term <<< k);\n            if (rhs[7]) sum = sum - (term <<< 7);\n            shift_product = sum;\n        end\n    endfunction\n    wire signed [15:0] right_product = shift_product(c, d);"
+        }
+      ],
+      "failure": {
+        "stage": "fit",
+        "reason": "dsp_block_limit",
+        "messageContains": "used 1 Embedded Multiplier 9-bit elements"
+      }
+    }
+  ]
+}

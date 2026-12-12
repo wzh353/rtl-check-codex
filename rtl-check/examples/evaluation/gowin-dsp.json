@@ -1,0 +1,20 @@
+{
+  "cases": [
+    {
+      "id": "fabric-shift-add",
+      "config": "gowin-signed-mac/rtlcheck.json",
+      "mutations": [
+        {
+          "path": "signed_mac.sv",
+          "before": "    wire signed [23:0] product = a * b;",
+          "after": "    function automatic signed [23:0] shift_product(input signed [11:0] lhs, rhs);\n        reg signed [23:0] extended, sum;\n        integer bit_index;\n        begin\n            extended = lhs;\n            sum = 0;\n            for (bit_index = 0; bit_index < 11; bit_index = bit_index + 1)\n                if (rhs[bit_index]) sum = sum + (extended <<< bit_index);\n            if (rhs[11]) sum = sum - (extended <<< 11);\n            shift_product = sum;\n        end\n    endfunction\n    wire signed [23:0] product = shift_product(a, b);"
+        }
+      ],
+      "failure": {
+        "stage": "fit",
+        "reason": "dsp_block_limit",
+        "messageContains": "used 0 DSP blocks"
+      }
+    }
+  ]
+}

@@ -1,0 +1,7 @@
+{
+  "top": "tick_watchdog_tb",
+  "sources": ["tick_watchdog.sv"],
+  "testbenches": ["tick_watchdog_tb.sv"],
+  "repairFiles": ["tick_watchdog.sv"],
+  "specification": "spec.txt"
+}

@@ -1,0 +1,40 @@
+{
+  "testbenchProfiles":[
+    {"id":"standalone", "regressions":[], "validation":false},
+    {"id":"turnover", "regressions":["turnover"], "validation":false},
+    {"id":"cancel", "regressions":["cancel-after-error"], "validation":false},
+    {"id":"independent", "regressions":[], "validation":["target-history"]}
+  ],
+  "cases":[
+    {
+      "id":"mux-uses-next-address", "config":"ahb-interconnect/rtlcheck.json",
+      "mutations":[{"path":"ahb_lite_switch.sv", "before":"case (data_target)", "after":"case (HSEL != 0 && data_target != IDLE_TARGET ? address_target : data_target)"}],
+      "failure":{"stage":"regression", "regression":"turnover", "messageContains":"right write wait 1", "assertion":{"file":"ahb_switch_tb.sv", "line":41}}
+    },
+    {
+      "id":"ready-on-first-error", "config":"ahb-interconnect/rtlcheck.json",
+      "mutations":[{"path":"ahb_lite_switch.sv", "before":"HREADY = error_last_cycle;", "after":"HREADY = 1'b1;"}],
+      "failure":{"stage":"regression", "regression":"cancel-after-error", "messageContains":"first error offers right", "assertion":{"file":"ahb_switch_tb.sv", "line":41}}
+    },
+    {
+      "id":"drops-next-after-error", "config":"ahb-interconnect/rtlcheck.json",
+      "mutations":[{"path":"ahb_lite_switch.sv", "before":"data_target <= address_target;", "after":"data_target <= data_target == DEFAULT_TARGET ? IDLE_TARGET : address_target;"}],
+      "failure":{"stage":"validation", "validation":"target-history", "messageContains":"continued right transfer", "assertion":{"file":"ahb_switch_history_tb.sv", "line":26}}
+    },
+    {
+      "id":"captures-target-during-wait", "config":"ahb-interconnect/rtlcheck.json",
+      "mutations":[{"path":"ahb_lite_switch.sv", "before":"error_last_cycle <= 1'b1;\n        end", "after":"error_last_cycle <= 1'b1;\n        end else begin\n            data_target <= address_target;\n        end"}],
+      "failure":{"stage":"regression", "regression":"turnover", "messageContains":"right write wait 2", "assertion":{"file":"ahb_switch_tb.sv", "line":41}}
+    },
+    {
+      "id":"starts-transfer-on-busy", "config":"ahb-interconnect/rtlcheck.json",
+      "mutations":[{"path":"ahb_lite_switch.sv", "before":"if (HTRANS[1]) begin", "after":"if (HTRANS != 2'b00) begin"}],
+      "failure":{"stage":"validation", "validation":"target-history", "messageContains":"left returns across BUSY", "assertion":{"file":"ahb_switch_history_tb.sv", "line":26}}
+    },
+    {
+      "id":"forwards-wrong-slave-error", "config":"ahb-interconnect/rtlcheck.json",
+      "mutations":[{"path":"ahb_lite_switch.sv", "before":"{S_HREADYOUT[1], S_HRESP[1], S1_HRDATA}", "after":"{S_HREADYOUT[1], S_HRESP[0], S1_HRDATA}"}],
+      "failure":{"stage":"validation", "validation":"target-history", "messageContains":"continued right transfer", "assertion":{"file":"ahb_switch_history_tb.sv", "line":26}}
+    }
+  ]
+}

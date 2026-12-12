@@ -1,0 +1,5 @@
+The high status bit is a sticky pending interrupt. A synchronous active-low reset clears
+it. On every other rising edge an asserted request sets pending, even when the clear
+input is asserted at the same time. Without a request, clear_pending clears pending.
+Otherwise pending holds. The low status bit always reflects the live request pin.
+Four-state combinational simulation preserves the live pin exactly, including X and Z.

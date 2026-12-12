@@ -1,0 +1,22 @@
+{
+  "cases": [
+    {
+      "id": "crosses-page-in-formal",
+      "config": "axi-burst/formal.json",
+      "mutations": [
+        {
+          "path": "axi_read_burst_splitter.sv",
+          "before": "wire [15:0] page_room = 16'd4096 - {4'b0, next_addr[11:0]};",
+          "after": "wire [15:0] page_room = 16'd4096;"
+        }
+      ],
+      "failure": {
+        "stage": "formal",
+        "reason": "assertion_failed",
+        "assertion": {
+          "file": "axi_burst_formal.sv"
+        }
+      }
+    }
+  ]
+}

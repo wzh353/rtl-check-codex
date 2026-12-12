@@ -1,0 +1,4 @@
+Implement a combinational bank of WIDTH independent bidirectional FPGA package pins. WIDTH defaults to eight.
+For each enabled push-pull pin drive tx. For an enabled open-drain pin drive low for tx=0 and release the pin for tx=1. An output-disabled pin releases the line in every mode.
+Read the resolved pad into rx at all times, including while transmitting. The external driver can release a pin or drive an independent value. Agreeing drivers preserve their value, opposed strong known drivers resolve to X, and two released drivers leave Z in this model with no pulls.
+Preserve the parameter, port names, directions and widths.

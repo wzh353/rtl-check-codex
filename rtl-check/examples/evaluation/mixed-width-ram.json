@@ -1,0 +1,91 @@
+{
+  "testbenchProfiles": [
+    {
+      "id": "public",
+      "regressions": [],
+      "validation": false
+    },
+    {
+      "id": "independent",
+      "regressions": [],
+      "validation": [
+        "all-bytes-cross-half"
+      ]
+    }
+  ],
+  "cases": [
+    {
+      "id": "compares-byte-and-word-address",
+      "config": "mixed-width-ram/rtlcheck.json",
+      "mutations": [
+        {
+          "path": "mixed_width_ram.sv",
+          "before": "wr_en && wr_byte[7:2] == rd_word",
+          "after": "wr_en && wr_byte == rd_word"
+        }
+      ],
+      "failure": {
+        "stage": "simulate",
+        "messageContains": "Alias forwards byte lane 2 wr_byte=06 rd_word=01 expected=44a52211 actual=44332211",
+        "assertion": {
+          "file": "mixed_width_ram_tb.sv"
+        }
+      }
+    },
+    {
+      "id": "forwards-wrong-byte-lane",
+      "config": "mixed-width-ram/rtlcheck.json",
+      "mutations": [
+        {
+          "path": "mixed_width_ram.sv",
+          "before": "(4'b0001 << wr_byte[1:0])",
+          "after": "(4'b0001 << (wr_byte[1:0] ^ 2'b01))"
+        }
+      ],
+      "failure": {
+        "stage": "simulate",
+        "messageContains": "Alias forwards byte lane 2 wr_byte=06 rd_word=01 expected=44a52211 actual=a5332211",
+        "assertion": {
+          "file": "mixed_width_ram_tb.sv"
+        }
+      }
+    },
+    {
+      "id": "updates-bypass-while-read-disabled",
+      "config": "mixed-width-ram/rtlcheck.json",
+      "mutations": [
+        {
+          "path": "mixed_width_ram.sv",
+          "before": "if (rd_en) begin\n            pending_lanes",
+          "after": "if (rd_en || wr_en) begin\n            pending_lanes"
+        }
+      ],
+      "failure": {
+        "stage": "simulate",
+        "messageContains": "Read disable holds prior output wr_byte=05 rd_word=01 expected=44a52211 actual=4433b611",
+        "assertion": {
+          "file": "mixed_width_ram_tb.sv"
+        }
+      }
+    },
+    {
+      "id": "drops-high-word-address-bit",
+      "config": "mixed-width-ram/rtlcheck.json",
+      "mutations": [
+        {
+          "path": "mixed_width_ram.sv",
+          "before": "wr_en && wr_byte[7:2] == rd_word",
+          "after": "wr_en && wr_byte[6:2] == rd_word[4:0]"
+        }
+      ],
+      "failure": {
+        "stage": "validation",
+        "validation": "all-bytes-cross-half",
+        "messageContains": "Sweep wr=1 rd=1 byte=80 word=00 expected=4ee17462 actual=4ee17431",
+        "assertion": {
+          "file": "mixed_width_ram_sweep_tb.sv"
+        }
+      }
+    }
+  ]
+}

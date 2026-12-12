@@ -1,0 +1,124 @@
+{
+  "top": "baser_block_lock_tb",
+  "sources": [
+    "baser_block_sync.sv",
+    "baser_block_sync_compact.sv"
+  ],
+  "specification": "spec.txt",
+  "repairFiles": [
+    "baser_block_sync.sv"
+  ],
+  "testbenches": [
+    "baser_block_lock_tb.sv"
+  ],
+  "passMarker": "BASER_BLOCK_LOCK_PASS checks=51 slips=2 blocks=12",
+  "validation": [
+    {
+      "id": "standard64",
+      "top": "baser_serial_scoreboard_tb",
+      "testbenches": [
+        "baser_serial_scoreboard_tb.sv"
+      ],
+      "parameters": {
+        "BLOCK_WINDOW": 64,
+        "INVALID_LIMIT": 16,
+        "SLIP_SETTLE": 2,
+        "RANDOM_PAYLOAD": 1
+      },
+      "passMarker": "BASER_SERIAL_SCOREBOARD_PASS"
+    },
+    {
+      "id": "odd-window",
+      "top": "baser_serial_scoreboard_tb",
+      "testbenches": [
+        "baser_serial_scoreboard_tb.sv"
+      ],
+      "parameters": {
+        "BLOCK_WINDOW": 11,
+        "INVALID_LIMIT": 4,
+        "SLIP_SETTLE": 3,
+        "RANDOM_PAYLOAD": 0
+      },
+      "passMarker": "BASER_SERIAL_SCOREBOARD_PASS"
+    },
+    {
+      "id": "zero-guard",
+      "top": "baser_serial_scoreboard_tb",
+      "testbenches": [
+        "baser_serial_scoreboard_tb.sv"
+      ],
+      "parameters": {
+        "BLOCK_WINDOW": 7,
+        "INVALID_LIMIT": 1,
+        "SLIP_SETTLE": 0,
+        "RANDOM_PAYLOAD": 0
+      },
+      "passMarker": "BASER_SERIAL_SCOREBOARD_PASS"
+    }
+  ],
+  "waveformAcceptance": {
+    "observer": "baser_block_lock_observer.sv",
+    "observerTop": "baser_block_lock_observer",
+    "expectedSource": "testbench",
+    "verifyVcd": true,
+    "signals": [
+      "baser_block_lock_tb.clk",
+      "baser_block_lock_tb.rst_n",
+      "baser_block_lock_tb.rx_valid",
+      "baser_block_lock_tb.rx_header",
+      "baser_block_lock_tb.slip_ready",
+      "baser_block_lock_tb.slip_valid",
+      "baser_block_lock_tb.block_lock",
+      "baser_block_lock_tb.block_valid",
+      "baser_block_lock_tb.always_ready"
+    ],
+    "displaySignals": [
+      "baser_block_lock_tb.clk",
+      "baser_block_lock_tb.rst_n",
+      "baser_block_lock_tb.rx_valid",
+      "baser_block_lock_tb.rx_header",
+      "baser_block_lock_tb.slip_ready",
+      "baser_block_lock_tb.slip_valid",
+      "baser_block_lock_tb.block_lock",
+      "baser_block_lock_tb.block_valid"
+    ],
+    "locations": {
+      "control": {
+        "file": "baser_block_lock_tb.sv",
+        "anchor": "if ({block_lock,slip_valid,block_valid} !== expected)",
+        "vcdSampleEdge": {
+          "signal": "baser_block_lock_tb.clk",
+          "edge": "posedge"
+        }
+      }
+    },
+    "handshakes": {
+      "location": "control",
+      "reset": {
+        "signal": "baser_block_lock_tb.rst_n",
+        "active": 0
+      },
+      "channels": {
+        "headers": {
+          "valid": "baser_block_lock_tb.rx_valid",
+          "ready": "baser_block_lock_tb.always_ready",
+          "payload": [
+            "baser_block_lock_tb.rx_header"
+          ]
+        },
+        "slide": {
+          "valid": "baser_block_lock_tb.slip_valid",
+          "ready": "baser_block_lock_tb.slip_ready",
+          "holdWhileStalled": true
+        },
+        "deliver": {
+          "valid": "baser_block_lock_tb.block_valid",
+          "ready": "baser_block_lock_tb.always_ready",
+          "payload": [
+            "baser_block_lock_tb.rx_header"
+          ]
+        }
+      }
+    }
+  }
+}

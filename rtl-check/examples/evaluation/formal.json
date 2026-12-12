@@ -1,0 +1,28 @@
+{
+  "cases": [
+    {
+      "id": "clips-all-ones-payload",
+      "config": "elastic/bounded.json",
+      "mutations": [
+        {
+          "path": "elastic_stage.sv",
+          "before": "out_data <= in_data;",
+          "after": "out_data <= (in_data == 8'hff) ? 8'h7f : in_data;"
+        }
+      ],
+      "failure": { "stage": "formal", "reason": "assertion_failed", "messageContains": "accepted_word" }
+    },
+    {
+      "id": "drops-last-on-all-ones-stall",
+      "config": "elastic/bounded.json",
+      "mutations": [
+        {
+          "path": "elastic_stage.sv",
+          "before": "end else if (in_ready) begin",
+          "after": "end else if (out_valid && !out_ready && out_data == 8'hff) begin out_last <= 1'b0; end else if (in_ready) begin"
+        }
+      ],
+      "failure": { "stage": "formal", "reason": "assertion_failed", "messageContains": "stalled_word" }
+    }
+  ]
+}

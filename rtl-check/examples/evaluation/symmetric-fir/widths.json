@@ -1,0 +1,282 @@
+{
+  "top": "fir_tb",
+  "sources": [
+    "symmetric_fir.sv"
+  ],
+  "testbenches": [
+    "fir_tb.sv"
+  ],
+  "specification": "spec.txt",
+  "repairFiles": [
+    "symmetric_fir.sv"
+  ],
+  "passMarker": "FIR_PASS mode=0 edges=10 accepted=6 delivered=6 flushed=0",
+  "regressions": [
+    {
+      "id": "impulse",
+      "top": "fir_tb",
+      "testbenches": [
+        "fir_tb.sv"
+      ],
+      "parameters": {
+        "MODE": 1
+      },
+      "passMarker": "FIR_PASS mode=1 edges=9 accepted=5 delivered=5 flushed=0"
+    },
+    {
+      "id": "full-scale",
+      "top": "fir_tb",
+      "testbenches": [
+        "fir_tb.sv"
+      ],
+      "parameters": {
+        "MODE": 2
+      },
+      "passMarker": "FIR_PASS mode=2 edges=18 accepted=14 delivered=14 flushed=0"
+    },
+    {
+      "id": "ties",
+      "top": "fir_tb",
+      "testbenches": [
+        "fir_tb.sv"
+      ],
+      "parameters": {
+        "MODE": 3
+      },
+      "passMarker": "FIR_PASS mode=3 edges=29 accepted=25 delivered=25 flushed=0"
+    },
+    {
+      "id": "elastic",
+      "top": "fir_tb",
+      "testbenches": [
+        "fir_tb.sv"
+      ],
+      "parameters": {
+        "MODE": 4
+      },
+      "passMarker": "FIR_PASS mode=4 edges=17 accepted=8 delivered=6 flushed=2"
+    },
+    {
+      "id": "minimum",
+      "top": "fir_width_tb",
+      "testbenches": [
+        "fir_width_tb.sv"
+      ],
+      "parameters": {
+        "WIDTH": 5,
+        "ALTERNATE": 0
+      },
+      "passMarker": "WIDTH_PASS width=5 alt=0 accepted=4 delivered=4"
+    },
+    {
+      "id": "alternating",
+      "top": "fir_width_tb",
+      "testbenches": [
+        "fir_width_tb.sv"
+      ],
+      "parameters": {
+        "WIDTH": 5,
+        "ALTERNATE": 1
+      },
+      "passMarker": "WIDTH_PASS width=5 alt=1 accepted=4 delivered=4"
+    }
+  ],
+  "validation": [
+    {
+      "id": "width-4",
+      "top": "fir_reference_tb",
+      "testbenches": [
+        "fir_reference_tb.sv"
+      ],
+      "passMarker": "FIR_REFERENCE_PASS",
+      "parameters": {
+        "WIDTH": 4
+      },
+      "plusArgs": [
+        "+FIR_SEED=3167"
+      ]
+    },
+    {
+      "id": "width-5",
+      "top": "fir_reference_tb",
+      "testbenches": [
+        "fir_reference_tb.sv"
+      ],
+      "passMarker": "FIR_REFERENCE_PASS",
+      "parameters": {
+        "WIDTH": 5
+      },
+      "plusArgs": [
+        "+FIR_SEED=137"
+      ]
+    },
+    {
+      "id": "width-6",
+      "top": "fir_reference_tb",
+      "testbenches": [
+        "fir_reference_tb.sv"
+      ],
+      "passMarker": "FIR_REFERENCE_PASS",
+      "parameters": {
+        "WIDTH": 6
+      },
+      "plusArgs": [
+        "+FIR_SEED=9511"
+      ]
+    },
+    {
+      "id": "width-7",
+      "top": "fir_reference_tb",
+      "testbenches": [
+        "fir_reference_tb.sv"
+      ],
+      "passMarker": "FIR_REFERENCE_PASS",
+      "parameters": {
+        "WIDTH": 7
+      },
+      "plusArgs": [
+        "+FIR_SEED=3167"
+      ]
+    },
+    {
+      "id": "width-8",
+      "top": "fir_reference_tb",
+      "testbenches": [
+        "fir_reference_tb.sv"
+      ],
+      "passMarker": "FIR_REFERENCE_PASS",
+      "parameters": {
+        "WIDTH": 8
+      },
+      "plusArgs": [
+        "+FIR_SEED=137"
+      ]
+    },
+    {
+      "id": "width-9",
+      "top": "fir_reference_tb",
+      "testbenches": [
+        "fir_reference_tb.sv"
+      ],
+      "passMarker": "FIR_REFERENCE_PASS",
+      "parameters": {
+        "WIDTH": 9
+      },
+      "plusArgs": [
+        "+FIR_SEED=9511"
+      ]
+    },
+    {
+      "id": "width-10",
+      "top": "fir_reference_tb",
+      "testbenches": [
+        "fir_reference_tb.sv"
+      ],
+      "passMarker": "FIR_REFERENCE_PASS",
+      "parameters": {
+        "WIDTH": 10
+      },
+      "plusArgs": [
+        "+FIR_SEED=3167"
+      ]
+    },
+    {
+      "id": "width-11",
+      "top": "fir_reference_tb",
+      "testbenches": [
+        "fir_reference_tb.sv"
+      ],
+      "passMarker": "FIR_REFERENCE_PASS",
+      "parameters": {
+        "WIDTH": 11
+      },
+      "plusArgs": [
+        "+FIR_SEED=137"
+      ]
+    },
+    {
+      "id": "width-12",
+      "top": "fir_reference_tb",
+      "testbenches": [
+        "fir_reference_tb.sv"
+      ],
+      "passMarker": "FIR_REFERENCE_PASS",
+      "parameters": {
+        "WIDTH": 12
+      },
+      "plusArgs": [
+        "+FIR_SEED=9511"
+      ]
+    }
+  ],
+  "waveformAcceptance": {
+    "regression": "minimum",
+    "observer": "fir_width_observer.sv",
+    "observerTop": "fir_width_observer",
+    "expectedSource": "testbench",
+    "verifyVcd": true,
+    "signals": [
+      "fir_width_tb.clk",
+      "fir_width_tb.rst",
+      "fir_width_tb.in_valid",
+      "fir_width_tb.in_ready",
+      "fir_width_tb.in_sample",
+      "fir_width_tb.out_valid",
+      "fir_width_tb.out_ready",
+      "fir_width_tb.out_sample"
+    ],
+    "signedSignals": [
+      "fir_width_tb.in_sample",
+      "fir_width_tb.out_sample"
+    ],
+    "locations": {
+      "control": {
+        "file": "fir_width_tb.sv",
+        "anchor": "if (in_ready !== space || (!rst && out_valid !== pending))",
+        "vcdSampleEdge": {
+          "signal": "fir_width_tb.clk",
+          "edge": "posedge"
+        }
+      },
+      "sample": {
+        "file": "fir_width_tb.sv",
+        "anchor": "if (pending && out_sample !== expected)",
+        "vcdSampleEdge": {
+          "signal": "fir_width_tb.clk",
+          "edge": "posedge"
+        }
+      }
+    },
+    "orderedPipeline": {
+      "domain": "default",
+      "input": "input",
+      "output": "output",
+      "expectedEdges": 8
+    },
+    "handshakes": {
+      "location": "control",
+      "reset": {
+        "signal": "fir_width_tb.rst",
+        "active": 1
+      },
+      "channels": {
+        "input": {
+          "valid": "fir_width_tb.in_valid",
+          "ready": "fir_width_tb.in_ready",
+          "payload": [
+            "fir_width_tb.in_sample"
+          ],
+          "holdWhileStalled": true
+        },
+        "output": {
+          "valid": "fir_width_tb.out_valid",
+          "ready": "fir_width_tb.out_ready",
+          "payload": [
+            "fir_width_tb.out_sample"
+          ],
+          "holdWhileStalled": true
+        }
+      }
+    }
+  }
+}

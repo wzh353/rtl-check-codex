@@ -1,0 +1,33 @@
+{
+  "top": "pulse_tb",
+  "sources": [
+    "pulse_sync.sv"
+  ],
+  "testbenches": [
+    "pulse_tb.sv"
+  ],
+  "specification": "spec-structural.txt",
+  "repairFiles": [
+    "pulse_sync.sv"
+  ],
+  "validation": {
+    "top": "pulse_phase_tb",
+    "testbenches": [
+      "pulse_phase_tb.sv"
+    ],
+    "passMarker": "PHASE_VALIDATED"
+  },
+  "cdc": {
+    "top": "pulse_sync",
+    "chains": [
+      {
+        "id": "pulse_level",
+        "source": "phase",
+        "sourceClock": "src_clk",
+        "destination": "stable",
+        "destinationClock": "dst_clk",
+        "stages": 2
+      }
+    ]
+  }
+}

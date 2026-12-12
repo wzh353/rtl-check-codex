@@ -1,0 +1,3 @@
+port_pipe is a synchronous four-bit output encoder. On each rising edge, active-low reset makes tx zero. Otherwise tx is three times the sampled d modulo 16. Between rising edges tx keeps the encoded value even when an input or reset changes.
+
+Use the board's supplied clock, pin assignments, external delays and I/O slack limits. Meet the limits on the registered path while keeping the exact cycle of the output and the original public and independent tests.

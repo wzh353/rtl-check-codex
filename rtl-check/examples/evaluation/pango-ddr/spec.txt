@@ -1,0 +1,10 @@
+MES50HP uses its 50 MHz oscillator, KEY1 reset and two active-high LEDs.
+Keep the original pin constraints, public tests and reset behavior.
+Sample the pre-increment 3-bit counter on each rising edge. Two rising
+edges later, drive D0 in the high half and D1 in the low half.
+
+LED1 high is count[0] and LED1 low is count[1].
+LED2 high is count[2] and LED2 low is count[2] xor count[0].
+Reset clears the serializer and restarts the count at zero.
+Synthesis uses the PGL50H ODDR pads. The portable RTL model uses the same
+sequence for the public and independent simulation suites.

@@ -1,0 +1,16 @@
+{
+  "top":"split_tb",
+  "sources":["split.sv"],
+  "testbenches":["split_tb.sv"],
+  "passMarker":"NESTED_PASS",
+  "synthesis":{
+    "top":"split","family":"Cyclone IV E","device":"EP4CE6E22C8",
+    "timing":{
+      "clocks":{"clock[2]":20},"sdcFiles":["local.sdc"],"requireFullyConstrained":true,
+      "resetPaths":[
+        {"id":"lane0","clock":"clock[2]","from":"tile:block|reset_unit:domain|stages[1]","to":"tile:block|sensor:lanes[0].u|state"},
+        {"id":"lane1","clock":"clock[2]","from":"tile:block|reset_unit:domain|stages[1]","to":"tile:block|sensor:lanes[1].u|state"}
+      ]
+    }
+  }
+}

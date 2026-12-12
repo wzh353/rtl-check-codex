@@ -1,0 +1,29 @@
+{
+  "top": "fifo_smoke_tb",
+  "sources": ["async_fifo4.sv"],
+  "testbenches": ["fifo_smoke_tb.sv"],
+  "specification": "spec.txt",
+  "repairFiles": ["async_fifo4.sv"],
+  "regressions": [
+    {"id":"coincident", "top":"fifo_collision_tb", "testbenches":["fifo_collision_tb.sv"]},
+    {"id":"write-first", "top":"fifo_collision_tb", "testbenches":["fifo_collision_tb.sv"], "plusArgs":["+WRITE_FIRST"]},
+    {"id":"read-first", "top":"fifo_collision_tb", "testbenches":["fifo_collision_tb.sv"], "plusArgs":["+READ_FIRST"]},
+    {"id":"different-history", "top":"fifo_collision_tb", "testbenches":["fifo_collision_tb.sv"], "plusArgs":["+DIFFERENT_HISTORY"]}
+  ],
+  "validation": [
+    {"id":"ordered-payload", "top":"flags_model_tb", "testbenches":["flags_model_tb.sv"], "passMarker":"FLAGS_VALIDATED"}
+  ],
+  "waveformAcceptance": {
+    "regression":"write-first", "observer":"fifo_collision_observer.sv", "observerTop":"fifo_collision_observer",
+    "expectedSource":"testbench", "verifyVcd":true,
+    "signals":["fifo_collision_tb.wclk","fifo_collision_tb.rclk","fifo_collision_tb.rst_n","fifo_collision_tb.wreq","fifo_collision_tb.rreq","fifo_collision_tb.wdata","fifo_collision_tb.wfull","fifo_collision_tb.rempty","fifo_collision_tb.rdata"],
+    "vcdDriveEvent":{
+      "trigger":"fifo_collision_tb.request_driven", "file":"fifo_collision_tb.sv", "anchor":"{wreq, rreq, wdata} = {offer, take, word};",
+      "signals":["fifo_collision_tb.rst_n","fifo_collision_tb.wreq","fifo_collision_tb.rreq","fifo_collision_tb.wdata"]
+    },
+    "locations":{
+      "word":{"file":"fifo_collision_tb.sv","anchor":"if (rdata !== expected_word)",
+              "vcdSampleEvent":{"trigger":"fifo_collision_tb.word_checked","signals":["fifo_collision_tb.rdata"]}}
+    }
+  }
+}

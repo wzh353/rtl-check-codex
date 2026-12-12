@@ -1,0 +1,14 @@
+{
+  "top": "fir_reference_tb",
+  "testbenches": [
+    "fir_reference_tb.sv"
+  ],
+  "passMarker": "FIR_REFERENCE_PASS",
+  "sources": [
+    "symmetric_fir.sv"
+  ],
+  "parameters": {
+    "WIDTH": 4,
+    "EXHAUST": 1
+  }
+}

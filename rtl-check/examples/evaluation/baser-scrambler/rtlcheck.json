@@ -1,0 +1,154 @@
+{
+  "top": "baser_scrambler_tb",
+  "sources": [
+    "baser_payload_codec.sv",
+    "baser_payload_loop.sv"
+  ],
+  "specification": "spec.txt",
+  "repairFiles": [
+    "baser_payload_codec.sv"
+  ],
+  "testbenches": [
+    "baser_scrambler_tb.sv"
+  ],
+  "passMarker": "BASER_SCRAMBLER_PASS checks=17 inputs=7 links=6 outputs=5 link_checks=9 output_checks=8",
+  "validation": [
+    {
+      "id": "serial64",
+      "top": "baser_scrambler_scoreboard_tb",
+      "testbenches": [
+        "baser_scrambler_scoreboard_tb.sv"
+      ],
+      "parameters": {
+        "DATA_WIDTH": 64,
+        "WORDS": 48
+      },
+      "passMarker": "BASER_SCRAMBLER_SCOREBOARD_PASS"
+    },
+    {
+      "id": "serial13",
+      "top": "baser_scrambler_scoreboard_tb",
+      "testbenches": [
+        "baser_scrambler_scoreboard_tb.sv"
+      ],
+      "parameters": {
+        "DATA_WIDTH": 13,
+        "WORDS": 49
+      },
+      "passMarker": "BASER_SCRAMBLER_SCOREBOARD_PASS"
+    },
+    {
+      "id": "midstream-sync",
+      "top": "baser_descrambler_midstream_tb",
+      "testbenches": [
+        "baser_scrambler_scoreboard_tb.sv"
+      ],
+      "passMarker": "BASER_MIDSTREAM_PASS"
+    }
+  ],
+  "waveformAcceptance": {
+    "observer": "baser_scrambler_observer.sv",
+    "observerTop": "baser_scrambler_observer",
+    "expectedSource": "testbench",
+    "verifyVcd": true,
+    "signals": [
+      "baser_scrambler_tb.clk",
+      "baser_scrambler_tb.rst_n",
+      "baser_scrambler_tb.s_valid",
+      "baser_scrambler_tb.s_ready",
+      "baser_scrambler_tb.s_header",
+      "baser_scrambler_tb.s_payload",
+      "baser_scrambler_tb.m_ready",
+      "baser_scrambler_tb.inject_enable",
+      "baser_scrambler_tb.link_valid",
+      "baser_scrambler_tb.link_ready",
+      "baser_scrambler_tb.link_header",
+      "baser_scrambler_tb.link_payload",
+      "baser_scrambler_tb.wire_payload",
+      "baser_scrambler_tb.error_mask",
+      "baser_scrambler_tb.m_valid",
+      "baser_scrambler_tb.m_header",
+      "baser_scrambler_tb.m_payload"
+    ],
+    "displaySignals": [
+      "baser_scrambler_tb.clk",
+      "baser_scrambler_tb.rst_n",
+      "baser_scrambler_tb.s_valid",
+      "baser_scrambler_tb.s_ready",
+      "baser_scrambler_tb.s_header",
+      "baser_scrambler_tb.link_valid",
+      "baser_scrambler_tb.link_ready",
+      "baser_scrambler_tb.link_payload",
+      "baser_scrambler_tb.wire_payload",
+      "baser_scrambler_tb.error_mask",
+      "baser_scrambler_tb.m_valid",
+      "baser_scrambler_tb.m_ready",
+      "baser_scrambler_tb.m_header",
+      "baser_scrambler_tb.m_payload"
+    ],
+    "locations": {
+      "control": {
+        "file": "baser_scrambler_tb.sv",
+        "anchor": "if (control !== expected_control)",
+        "vcdSampleEdge": {
+          "signal": "baser_scrambler_tb.clk",
+          "edge": "posedge"
+        }
+      },
+      "link": {
+        "file": "baser_scrambler_tb.sv",
+        "anchor": "if ({link_header,link_payload,wire_payload,error_mask} !== {expected_link,expected_wire,expected_error})",
+        "vcdSampleEdge": {
+          "signal": "baser_scrambler_tb.clk",
+          "edge": "posedge"
+        }
+      },
+      "delivery": {
+        "file": "baser_scrambler_tb.sv",
+        "anchor": "if ({m_header,m_payload} !== expected_delivery)",
+        "vcdSampleEdge": {
+          "signal": "baser_scrambler_tb.clk",
+          "edge": "posedge"
+        }
+      }
+    },
+    "handshakes": {
+      "location": "control",
+      "reset": {
+        "signal": "baser_scrambler_tb.rst_n",
+        "active": 0
+      },
+      "channels": {
+        "source": {
+          "valid": "baser_scrambler_tb.s_valid",
+          "ready": "baser_scrambler_tb.s_ready",
+          "payload": [
+            "baser_scrambler_tb.s_header",
+            "baser_scrambler_tb.s_payload"
+          ],
+          "holdWhileStalled": true
+        },
+        "line": {
+          "valid": "baser_scrambler_tb.link_valid",
+          "ready": "baser_scrambler_tb.link_ready",
+          "payload": [
+            "baser_scrambler_tb.link_header",
+            "baser_scrambler_tb.link_payload",
+            "baser_scrambler_tb.wire_payload",
+            "baser_scrambler_tb.error_mask"
+          ],
+          "holdWhileStalled": true
+        },
+        "delivery": {
+          "valid": "baser_scrambler_tb.m_valid",
+          "ready": "baser_scrambler_tb.m_ready",
+          "payload": [
+            "baser_scrambler_tb.m_header",
+            "baser_scrambler_tb.m_payload"
+          ],
+          "holdWhileStalled": true
+        }
+      }
+    }
+  }
+}

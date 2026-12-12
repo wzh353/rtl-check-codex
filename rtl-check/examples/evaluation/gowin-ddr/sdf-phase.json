@@ -1,0 +1,50 @@
+{
+  "top": "edges_timed_tb",
+  "sources": ["ddr_tx.sv"],
+  "defines": ["PORTABLE_DDR"],
+  "testbenches": ["edges_timed_tb.sv"],
+  "parameters": {"EXTRA_FRAMES": 13, "SAMPLE_NS": 16},
+  "plusArgs": ["+DDR_SEED=41"],
+  "simulator": {"engine": "modelsim"},
+  "passMarker": "EDGES_PASS",
+  "specification": "spec.txt",
+  "repairFiles": ["ddr_tx.sv"],
+  "synthesis": {
+    "engine": "gowin",
+    "device": "GW1NR-LV9QN88PC6/I5",
+    "deviceVariant": "GW1NR-9C",
+    "top": "ddr_tx",
+    "netlistSimulation": {
+      "regression": "ddr-phase",
+      "instance": "edges_phase_tb.dut",
+      "timingAnnotation": "sdf",
+      "sdfSelections": ["maximum"],
+      "sdfCoverage": {
+        "requiredSetupHold": [
+          {"cellType": "ODDR", "data": "posedge D0", "clock": "posedge CLK"},
+          {"cellType": "ODDR", "data": "negedge D1", "clock": "posedge CLK"}
+        ]
+      },
+      "sdfRuntime": {"maxViolations": 0, "maxZeroedLimits": 0}
+    }
+  },
+  "regressions": [
+    {
+      "id": "ddr-phase",
+      "top": "edges_phase_tb",
+      "testbenches": ["edges_phase_tb.sv"],
+      "plusArgs": ["+PHASE_PS=-1803"],
+      "simulator": {"engine": "modelsim"},
+      "waveform": {"signals": ["edges_phase_tb.clk", "edges_phase_tb.valid", "edges_phase_tb.rising_data", "edges_phase_tb.tx"]},
+      "passMarker": "GOWIN_PHASE_PASS"
+    }
+  ],
+  "validation": [
+    {
+      "id": "all-frame-transitions",
+      "top": "matrix_tb",
+      "testbenches": ["matrix_tb.sv"],
+      "passMarker": "MATRIX_PASS"
+    }
+  ]
+}

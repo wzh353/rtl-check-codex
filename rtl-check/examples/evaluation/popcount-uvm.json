@@ -1,0 +1,61 @@
+{
+  "cases": [
+    {
+      "id": "full-scale-count",
+      "config": "popcount-uvm/rtlcheck.json",
+      "mutations": [
+        {
+          "path": "mask_count.sv",
+          "before": "assign count = total;",
+          "after": "assign count = (total == WIDTH) ? 0 : total;"
+        }
+      ],
+      "failure": {
+        "stage": "regression",
+        "regression": "uvm-scoreboard",
+        "messageContains": "mask=ffff expected count=16",
+        "assertion": {
+          "file": "mask_score_tb.sv"
+        }
+      }
+    },
+    {
+      "id": "omit-highest-lane",
+      "config": "popcount-uvm/rtlcheck.json",
+      "mutations": [
+        {
+          "path": "mask_count.sv",
+          "before": "lane < WIDTH;",
+          "after": "lane < WIDTH - 1;"
+        }
+      ],
+      "failure": {
+        "stage": "regression",
+        "regression": "uvm-scoreboard",
+        "messageContains": "mask=8000 expected count=1",
+        "assertion": {
+          "file": "mask_score_tb.sv"
+        }
+      }
+    },
+    {
+      "id": "empty-is-one-hot",
+      "config": "popcount-uvm/rtlcheck.json",
+      "mutations": [
+        {
+          "path": "mask_count.sv",
+          "before": "assign one_hot = (total == 1);",
+          "after": "assign one_hot = (total <= 1);"
+        }
+      ],
+      "failure": {
+        "stage": "regression",
+        "regression": "uvm-scoreboard",
+        "messageContains": "mask=0000 expected one_hot=0",
+        "assertion": {
+          "file": "mask_score_tb.sv"
+        }
+      }
+    }
+  ]
+}

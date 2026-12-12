@@ -1,0 +1,36 @@
+Connect the AXI4 INCR address planner to an ordered R-channel receiver and a
+packed AXI-Stream output. Accept one descriptor containing a 32-bit byte
+address and a 16-bit useful-byte count. At most one AXI read burst can be
+outstanding. The planner supplies that burst's ARADDR, ARLEN, ARSIZE, ARBURST
+and useful-byte count. DATA_BYTES is a power of two from 1 to 128.
+MAX_BURST_BEATS is in the range 1 to 256.
+
+For each accepted response, trim the leading byte lanes according to the
+first address offset and trim trailing lanes according to the burst's
+remaining useful bytes. Assemble useful bytes in ascending address order
+across the descriptor. Pack each stream word from its low lane upwards and
+mark those lanes with m_keep. Assert m_last on the final stream word of the
+descriptor. A burst boundary can leave a partial word pending for the next
+burst. Accept R data only when the two-word byte buffer has room, accounting
+for a stream word accepted on the same edge. Preserve valid address, stream
+and completion fields during their respective stalls.
+
+Count R beats only when rvalid and rready are high at the rising edge.
+RLAST must agree with the count started by that burst's AR handshake.
+For each legal non-OKAY response, append zeros for its useful bytes, accept
+all declared beats, and retain the first response code for completion.
+For malformed RLAST, report a protocol error, keep already available full
+stream words stable until accepted, and halt new requests and AXI transfers
+until reset. Reset clears buffered state and reopens the command interface.
+
+Completion uses status_valid and status_ready. Status 0 is success, status 1
+is an AXI response error, status 2 is an out-of-range descriptor, and status 3
+is malformed RLAST. status_resp gives the first non-OKAY RRESP for status 1
+and is zero for the other statuses. For a descriptor with stream data,
+success or response-error completion follows acceptance of its final stream
+word. A zero-byte descriptor produces a success completion. A request whose
+last byte exceeds the address space produces a range-error completion. Both
+cases leave the AXI and stream interfaces idle.
+
+Only axi_read_dma.sv may be repaired. The existing address planner, testbenches,
+independent scoreboard, specification and observer are read-only inputs.

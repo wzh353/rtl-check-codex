@@ -1,0 +1,148 @@
+{
+  "testbenchProfiles": [
+    {
+      "id": "public",
+      "regressions": [],
+      "validation": false
+    },
+    {
+      "id": "independent",
+      "regressions": [],
+      "validation": [
+        "wide-four-lane",
+        "two-bit-saturation",
+        "seven-lane-strobes"
+      ]
+    }
+  ],
+  "cases": [
+    {
+      "id": "overflows-exactly-at-limit",
+      "config": "axis-frame-length/rtlcheck.json",
+      "mutations": [
+        {
+          "path": "axis_frame_length.sv",
+          "before": "total > SUM_BITS'(MAX_LENGTH)",
+          "after": "total >= SUM_BITS'(MAX_LENGTH)"
+        }
+      ],
+      "failure": {
+        "stage": "simulate",
+        "messageContains": "Exact limit is not overflow expected length=15 overflow=0 actual length=15 overflow=1",
+        "assertion": {
+          "file": "axis_frame_length_tb.sv"
+        }
+      }
+    },
+    {
+      "id": "counts-disabled-byte-lanes",
+      "config": "axis-frame-length/rtlcheck.json",
+      "mutations": [
+        {
+          "path": "axis_frame_length.sv",
+          "before": "SUM_BITS'(s_keep[lane]);",
+          "after": "SUM_BITS'(1);"
+        }
+      ],
+      "failure": {
+        "stage": "simulate",
+        "messageContains": "Hold result against a blocked head expected length=0 overflow=0 actual length=4 overflow=0",
+        "assertion": {
+          "file": "axis_frame_length_tb.sv"
+        }
+      }
+    },
+    {
+      "id": "loses-result-on-simultaneous-retire",
+      "config": "axis-frame-length/rtlcheck.json",
+      "mutations": [
+        {
+          "path": "axis_frame_length.sv",
+          "before": "m_valid <= 1;",
+          "after": "m_valid <= !m_ready;"
+        }
+      ],
+      "failure": {
+        "stage": "simulate",
+        "messageContains": "Exact limit is not overflow expected ready/valid=01 actual=10",
+        "assertion": {
+          "file": "axis_frame_length_tb.sv"
+        }
+      }
+    },
+    {
+      "id": "counts-a-blocked-source-beat",
+      "config": "axis-frame-length/rtlcheck.json",
+      "mutations": [
+        {
+          "path": "axis_frame_length.sv",
+          "before": "if (s_valid && s_ready) begin",
+          "after": "if (s_valid && rst_n) begin"
+        }
+      ],
+      "failure": {
+        "stage": "simulate",
+        "messageContains": "Exact limit is not overflow expected length=15 overflow=0 actual length=15 overflow=1",
+        "assertion": {
+          "file": "axis_frame_length_tb.sv"
+        }
+      }
+    },
+    {
+      "id": "keeps-overflow-in-next-frame",
+      "config": "axis-frame-length/rtlcheck.json",
+      "mutations": [
+        {
+          "path": "axis_frame_length.sv",
+          "before": "frame_length <= 0;\n                    frame_overflow <= 0;",
+          "after": "frame_length <= 0;\n                    frame_overflow <= exceeds_limit;"
+        }
+      ],
+      "failure": {
+        "stage": "simulate",
+        "messageContains": "Replacement result has no residual overflow expected length=0 overflow=0 actual length=15 overflow=1",
+        "assertion": {
+          "file": "axis_frame_length_tb.sv"
+        }
+      }
+    },
+    {
+      "id": "duplicates-one-tkeep-lane",
+      "config": "axis-frame-length/rtlcheck.json",
+      "mutations": [
+        {
+          "path": "axis_frame_length.sv",
+          "before": "s_keep[lane]",
+          "after": "s_keep[lane == 1 ? 0 : lane]"
+        }
+      ],
+      "failure": {
+        "stage": "validation",
+        "validation": "wide-four-lane",
+        "messageContains": "Result 1 expected count=1 overflow=0 got count=2 overflow=0",
+        "assertion": {
+          "file": "axis_frame_length_scoreboard_tb.sv"
+        }
+      }
+    },
+    {
+      "id": "truncates-lane-count-before-sum",
+      "config": "axis-frame-length/rtlcheck.json",
+      "mutations": [
+        {
+          "path": "axis_frame_length.sv",
+          "before": " + beat_bytes;",
+          "after": " + COUNT_BITS'(beat_bytes);"
+        }
+      ],
+      "failure": {
+        "stage": "validation",
+        "validation": "two-bit-saturation",
+        "messageContains": "Result 15 expected count=3 overflow=1 got count=0 overflow=0",
+        "assertion": {
+          "file": "axis_frame_length_scoreboard_tb.sv"
+        }
+      }
+    }
+  ]
+}

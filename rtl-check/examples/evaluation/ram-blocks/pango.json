@@ -1,0 +1,39 @@
+{
+  "top": "bank_tb",
+  "sources": ["pango_byte_bank.sv"],
+  "testbenches": ["bank_tb.sv"],
+  "passMarker": "BANK_PASS",
+  "repairFiles": ["pango_byte_bank.sv"],
+  "specification": "pango-spec.txt",
+  "regressions": [{
+    "id": "native-netlist",
+    "top": "bank_tb",
+    "testbenches": ["bank_tb.sv"],
+    "simulator": {"engine": "modelsim"},
+    "passMarker": "BANK_PASS"
+  }],
+  "synthesis": {
+    "engine": "pango",
+    "top": "byte_bank",
+    "family": "Logos",
+    "device": "PGL50H",
+    "speedGrade": "-6",
+    "package": "FBG484",
+    "ramBlocks": {"DRM": {"min": 1, "max": 1, "physicalSites": {"max": 1}}},
+    "netlistSimulation": {"regression": "native-netlist", "instance": "bank_tb.dut"}
+  },
+  "validation": [{
+    "id": "all-words-and-masks",
+    "top": "bank_matrix_tb",
+    "testbenches": ["bank_matrix_tb.sv"],
+    "passMarker": "MATRIX_PASS"
+  }],
+  "waveformAcceptance": {
+    "observer": "bank_observer.sv",
+    "observerTop": "bank_observer",
+    "signals": ["bank_tb.clk", "bank_tb.wr_addr", "bank_tb.wr_mask", "bank_tb.wr_data", "bank_tb.rd_en", "bank_tb.rd_addr", "bank_tb.rd_data"],
+    "expectedSource": "testbench",
+    "verifyVcd": true,
+    "locations": {"read": {"file": "bank_tb.sv", "anchor": "if ((rd_data & defined_bits) !== (expected & defined_bits))"}}
+  }
+}

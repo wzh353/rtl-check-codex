@@ -1,0 +1,22 @@
+{
+  "testbenchProfiles":[
+    {"id":"silence","regressions":[],"validation":false},
+    {"id":"packed","regressions":["packed-16"],"validation":false},
+    {"id":"padded","regressions":["padded-24"],"validation":false},
+    {"id":"recovery","regressions":[],"validation":["stereo-history"]}
+  ],
+  "cases":[
+    {"id":"one-bit-early","config":"i2s-rx/rtlcheck.json",
+     "mutations":[{"path":"i2s_rx.sv","before":"sample <= next_slot[SLOT_BITS-1 -: WORD_BITS];","after":"sample <= shift[SLOT_BITS-1 -: WORD_BITS];"}],
+     "failure":{"stage":"regression","regression":"packed-16","assertion":{"file":"slots_tb.sv"},"messageContains":"expected=1/0/8001"}},
+    {"id":"low-bits-with-padding","config":"i2s-rx/rtlcheck.json",
+     "mutations":[{"path":"i2s_rx.sv","before":"next_slot[SLOT_BITS-1 -: WORD_BITS]","after":"next_slot[WORD_BITS-1:0]"}],
+     "failure":{"stage":"regression","regression":"padded-24","assertion":{"file":"slots_tb.sv"},"messageContains":"expected=1/0/800001"}},
+    {"id":"uses-next-channel","config":"i2s-rx/rtlcheck.json",
+     "mutations":[{"path":"i2s_rx.sv","before":"sample_channel <= previous_ws;","after":"sample_channel <= ws;"}],
+     "failure":{"stage":"regression","regression":"packed-16","assertion":{"file":"slots_tb.sv"},"messageContains":"actual=1/1/8001"}},
+    {"id":"accepts-short-slot","config":"i2s-rx/rtlcheck.json",
+     "mutations":[{"path":"i2s_rx.sv","before":"if (aligned && bit_count == SLOT_BITS-1)","after":"if (aligned)"}],
+     "failure":{"stage":"validation","validation":"stereo-history","assertion":{"file":"history_tb.sv"},"messageContains":"short slot"}}
+  ]
+}

@@ -1,0 +1,197 @@
+{
+  "top": "axi_read_dma_tb",
+  "sources": [
+    "axi_read_burst_splitter.sv",
+    "axi_read_dma.sv"
+  ],
+  "testbenches": [
+    "axi_read_dma_tb.sv"
+  ],
+  "specification": "read-dma-spec.txt",
+  "passMarker": "DMA_DIRECT_PASS controls=38 status=7",
+  "repairFiles": [
+    "axi_read_dma.sv"
+  ],
+  "validation": [
+    {
+      "id": "packed-and-throttled-32",
+      "top": "axi_read_dma_scoreboard_tb",
+      "testbenches": [
+        "axi_read_dma_scoreboard_tb.sv"
+      ],
+      "parameters": {
+        "DATA_BYTES": 4,
+        "MAX_BURST_BEATS": 3
+      },
+      "passMarker": "DMA_SCOREBOARD_PASS width=4 max=3 jobs=21 bytes=1785 ar=164 r=462 stream=454 r_stalls=510 max256=0"
+    },
+    {
+      "id": "packed-and-throttled-64",
+      "top": "axi_read_dma_scoreboard_tb",
+      "testbenches": [
+        "axi_read_dma_scoreboard_tb.sv"
+      ],
+      "parameters": {
+        "DATA_BYTES": 8,
+        "MAX_BURST_BEATS": 5
+      },
+      "passMarker": "DMA_SCOREBOARD_PASS width=8 max=5 jobs=21 bytes=1785 ar=61 r=240 stream=231 r_stalls=316 max256=0"
+    },
+    {
+      "id": "full-length-256",
+      "top": "axi_read_dma_scoreboard_tb",
+      "testbenches": [
+        "axi_read_dma_scoreboard_tb.sv"
+      ],
+      "parameters": {
+        "DATA_BYTES": 4,
+        "MAX_BURST_BEATS": 256
+      },
+      "passMarker": "DMA_SCOREBOARD_PASS width=4 max=256 jobs=21 bytes=1785 ar=28 r=462 stream=454 r_stalls=529 max256=1"
+    }
+  ],
+  "waveformAcceptance": {
+    "observer": "axi_read_dma_observer.sv",
+    "observerTop": "axi_read_dma_observer",
+    "expectedSource": "testbench",
+    "verifyVcd": true,
+    "signals": [
+      "axi_read_dma_tb.clk",
+      "axi_read_dma_tb.rst_n",
+      "axi_read_dma_tb.req_valid",
+      "axi_read_dma_tb.req_ready",
+      "axi_read_dma_tb.req_addr",
+      "axi_read_dma_tb.req_bytes",
+      "axi_read_dma_tb.arvalid",
+      "axi_read_dma_tb.arready",
+      "axi_read_dma_tb.araddr",
+      "axi_read_dma_tb.arlen",
+      "axi_read_dma_tb.arsize",
+      "axi_read_dma_tb.arburst",
+      "axi_read_dma_tb.rvalid",
+      "axi_read_dma_tb.rready",
+      "axi_read_dma_tb.rdata",
+      "axi_read_dma_tb.rresp",
+      "axi_read_dma_tb.rlast",
+      "axi_read_dma_tb.m_valid",
+      "axi_read_dma_tb.m_ready",
+      "axi_read_dma_tb.m_data",
+      "axi_read_dma_tb.m_keep",
+      "axi_read_dma_tb.m_last",
+      "axi_read_dma_tb.status_valid",
+      "axi_read_dma_tb.status_ready",
+      "axi_read_dma_tb.status_code",
+      "axi_read_dma_tb.status_resp"
+    ],
+    "displaySignals": [
+      "axi_read_dma_tb.clk",
+      "axi_read_dma_tb.rst_n",
+      "axi_read_dma_tb.arvalid",
+      "axi_read_dma_tb.arready",
+      "axi_read_dma_tb.araddr",
+      "axi_read_dma_tb.rvalid",
+      "axi_read_dma_tb.rready",
+      "axi_read_dma_tb.rlast",
+      "axi_read_dma_tb.rresp",
+      "axi_read_dma_tb.m_valid",
+      "axi_read_dma_tb.m_ready",
+      "axi_read_dma_tb.m_data",
+      "axi_read_dma_tb.m_keep",
+      "axi_read_dma_tb.m_last",
+      "axi_read_dma_tb.status_valid",
+      "axi_read_dma_tb.status_code"
+    ],
+    "locations": {
+      "control": {
+        "file": "axi_read_dma_tb.sv",
+        "anchor": "if ({req_ready, arvalid, rready, m_valid, status_valid} !== expected_controls)",
+        "vcdSampleEdge": {
+          "signal": "axi_read_dma_tb.clk",
+          "edge": "posedge"
+        }
+      },
+      "address": {
+        "file": "axi_read_dma_tb.sv",
+        "anchor": "if ({araddr, arlen, arsize, arburst} !== {expected_araddr, expected_arlen, 3'd2, 2'b01})",
+        "vcdSampleEdge": {
+          "signal": "axi_read_dma_tb.clk",
+          "edge": "posedge"
+        }
+      },
+      "stream": {
+        "file": "axi_read_dma_tb.sv",
+        "anchor": "if ({select_lanes(m_data, expected_keep), m_keep, m_last} !== {expected_data, expected_keep, expected_last})",
+        "vcdSampleEdge": {
+          "signal": "axi_read_dma_tb.clk",
+          "edge": "posedge"
+        }
+      },
+      "completion": {
+        "file": "axi_read_dma_tb.sv",
+        "anchor": "if ({status_code, status_resp} !== {expected_status_code, expected_status_resp})",
+        "vcdSampleEdge": {
+          "signal": "axi_read_dma_tb.clk",
+          "edge": "posedge"
+        }
+      }
+    },
+    "handshakes": {
+      "location": "control",
+      "reset": {
+        "signal": "axi_read_dma_tb.rst_n",
+        "active": 0
+      },
+      "channels": {
+        "request": {
+          "valid": "axi_read_dma_tb.req_valid",
+          "ready": "axi_read_dma_tb.req_ready",
+          "payload": [
+            "axi_read_dma_tb.req_addr",
+            "axi_read_dma_tb.req_bytes"
+          ],
+          "holdWhileStalled": true
+        },
+        "address": {
+          "valid": "axi_read_dma_tb.arvalid",
+          "ready": "axi_read_dma_tb.arready",
+          "payload": [
+            "axi_read_dma_tb.araddr",
+            "axi_read_dma_tb.arlen",
+            "axi_read_dma_tb.arsize",
+            "axi_read_dma_tb.arburst"
+          ],
+          "holdWhileStalled": true
+        },
+        "response": {
+          "valid": "axi_read_dma_tb.rvalid",
+          "ready": "axi_read_dma_tb.rready",
+          "payload": [
+            "axi_read_dma_tb.rdata",
+            "axi_read_dma_tb.rlast",
+            "axi_read_dma_tb.rresp"
+          ],
+          "holdWhileStalled": true
+        },
+        "stream": {
+          "valid": "axi_read_dma_tb.m_valid",
+          "ready": "axi_read_dma_tb.m_ready",
+          "payload": [
+            "axi_read_dma_tb.m_data",
+            "axi_read_dma_tb.m_keep",
+            "axi_read_dma_tb.m_last"
+          ],
+          "holdWhileStalled": true
+        },
+        "completion": {
+          "valid": "axi_read_dma_tb.status_valid",
+          "ready": "axi_read_dma_tb.status_ready",
+          "payload": [
+            "axi_read_dma_tb.status_code",
+            "axi_read_dma_tb.status_resp"
+          ],
+          "holdWhileStalled": true
+        }
+      }
+    }
+  }
+}

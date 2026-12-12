@@ -1,0 +1,15 @@
+Receive configurable-length SPI words. SPI_MODE selects CPOL and CPHA:
+mode 0 samples the rising edge, mode 1 the falling edge, mode 2 the falling
+edge and mode 3 the rising edge. SCLK is idle low in modes 0 and 1 and
+idle high in modes 2 and 3. The SCLK, CS and MOSI inputs are stable around
+the system clock that detects the physical SCLK edges.
+
+While CS is low, capture one MOSI bit per selected edge. LSB_FIRST chooses
+which end of the output word is transmitted first. Publish one rx_valid
+pulse and update rx_word when WORD_BITS bits have arrived. Allow consecutive
+words within one selection. Deasserted CS drops any partial word. Reset
+clears the partial count, rx_valid and rx_word. Preserve the last complete
+word between publications while reset is inactive.
+
+Only repair spi_wire_rx.sv. Use the supplied testbenches, observer and
+configuration as read-only verification inputs.

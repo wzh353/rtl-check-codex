@@ -1,0 +1,6 @@
+{
+  "top": "boot_slots_tb",
+  "sources": ["boot_slots.sv"],
+  "testbenches": ["boot_slots_tb.sv"],
+  "passMarker": "BOOT_SLOT_PASS"
+}

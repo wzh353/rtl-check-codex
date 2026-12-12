@@ -1,0 +1,4 @@
+Run at a 40 ns clock period. Each input changes 4 ns after its source clock edge and is captured on the following rising edge. The selected native bench expects the entire read word to settle within 14.55 ns of the capture edge. It checks rising and falling output bits, and verifies that a same-address write returns the old word.
+The PDS timing constraints specify a 15 ns output window. The checker reserves an additional 0.45 ns and requires every output bit to meet 14.55 ns in both corners.
+Use 1 DRM unit across at most two physical sites. Preserve the byte mask, old-word collision semantics, read enable, clock and I/O requirements. Keep both public benches, the FDC and the independent address and byte-mask sweep unchanged.
+The exercise permits RTL placement attributes on the two byte arrays. DRM_178_148 and DRM_178_168 are available sites on the target.

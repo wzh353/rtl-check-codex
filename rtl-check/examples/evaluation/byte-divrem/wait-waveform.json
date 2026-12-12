@@ -1,0 +1,31 @@
+{
+  "top": "wait_wave_tb",
+  "sources": ["divrem.sv","stream_divrem.sv"],
+  "testbenches": ["wait_wave_tb.sv"],
+  "passMarker": "WAIT_WAVE_PASS inputs=17 outputs=16 stalls=512",
+  "specification": "spec.txt",
+  "repairFiles": ["stream_divrem.sv"],
+  "validation": {"top":"packet_tb","testbenches":["packet_tb.sv"],"passMarker":"PACKET_PASS frames=520"},
+  "waveformAcceptance": {
+    "signals": ["wait_wave_tb.clk","wait_wave_tb.rst","wait_wave_tb.in_valid","wait_wave_tb.in_ready",
+                "wait_wave_tb.in_byte","wait_wave_tb.out_valid","wait_wave_tb.out_ready","wait_wave_tb.out_byte"],
+    "observer": "wait_observer.sv",
+    "observerTop": "wait_observer",
+    "expectedSource": "testbench",
+    "verifyVcd": true,
+    "locations": {
+      "control": {"file":"wait_wave_tb.sv","anchor":"if ({in_ready,out_valid} !== expected_control)",
+                  "vcdSampleEdge":{"signal":"wait_wave_tb.clk","edge":"posedge"}},
+      "payload": {"file":"wait_wave_tb.sv","anchor":"if (expected_control[0] && out_byte !== expected_data)",
+                  "vcdSampleEdge":{"signal":"wait_wave_tb.clk","edge":"posedge"}}
+    },
+    "handshakes": {
+      "location": "control",
+      "reset": {"signal":"wait_wave_tb.rst","active":1},
+      "channels": {
+        "input": {"valid":"wait_wave_tb.in_valid","ready":"wait_wave_tb.in_ready","payload":["wait_wave_tb.in_byte"]},
+        "output": {"valid":"wait_wave_tb.out_valid","ready":"wait_wave_tb.out_ready","payload":["wait_wave_tb.out_byte"],"holdWhileStalled":true}
+      }
+    }
+  }
+}

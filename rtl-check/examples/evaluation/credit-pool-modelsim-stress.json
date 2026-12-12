@@ -1,0 +1,21 @@
+{
+  "cases": [
+    {
+      "id": "credit-bypass-at-full",
+      "config": "credit-pool/modelsim-stress-waveform.json",
+      "mutations": [
+        {
+          "path": "credit_pool.sv",
+          "before": "assign take_ok = take && free_slots != 0;",
+          "after": "assign take_ok = take && (free_slots != 0 || give);"
+        }
+      ],
+      "failure": {
+        "stage": "regression",
+        "regression": "seeded-history",
+        "messageContains": "expected free=1 used=2 actual free=0 used=3",
+        "assertion": {"file": "credit_stress_tb.sv"}
+      }
+    }
+  ]
+}

@@ -1,0 +1,13 @@
+{
+  "cases": [
+    {"id": "early-transition", "config": "debounce/rtlcheck.json",
+     "mutations": [{"path": "debounce3.sv", "before": "streak == 2'd2", "after": "streak == 2'd1"}],
+     "failure": {"stage": "formal", "reason": "assertion_failed", "assertion": {"file": "debounce_formal.sv", "line": 26}}},
+    {"id": "accumulated-bounce", "config": "debounce/rtlcheck.json",
+     "mutations": [{"path": "debounce3.sv", "before": "else if (sample == stable) begin\n            streak <= 2'd0;", "after": "else if (sample == stable) begin\n            streak <= streak;"}],
+     "failure": {"stage": "formal", "reason": "assertion_failed", "assertion": {"file": "debounce_formal.sv", "line": 26}}},
+    {"id": "frozen-bypass", "config": "debounce/rtlcheck.json",
+     "mutations": [{"path": "debounce3.sv", "before": "end else if (sample == stable)", "after": "end else if (!enable) begin\n            streak <= streak;\n        end else if (sample == stable)"}],
+     "failure": {"stage": "formal", "reason": "assertion_failed", "assertion": {"file": "debounce_formal.sv", "line": 26}}}
+  ]
+}

@@ -34,6 +34,7 @@ function Invoke-RtlBatchCase($Case, [string]$Directory, [string]$WorkingDirector
             $arguments += @('-MaxAttempts', $rounds.ToString(), '-CodexTimeoutSeconds', $Options.codexTimeoutSeconds.ToString())
             if ($Case.repairFile) { $arguments += @('-RepairFile', $Case.repairFile) }
             if ($Options.model) { $arguments += @('-Model', $Options.model) }
+            if ($Options['requestedServiceTier'] -ceq 'priority') { $arguments += '-Fast' }
         }
 
         $pwsh = Join-Path $PSHOME $(if ($IsWindows) { 'pwsh.exe' } else { 'pwsh' })

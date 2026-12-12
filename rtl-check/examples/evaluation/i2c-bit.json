@@ -1,0 +1,34 @@
+{
+  "cases": [
+    {
+      "id": "actively-drives-high",
+      "config": "i2c-bit/rtlcheck.json",
+      "mutations": [{ "path": "i2c_bit.sv", "before": "(state != IDLE && !tx_q) ? 1'b0 : 1'bz", "after": "(state != IDLE && !tx_q) ? 1'b0 : 1'b1" }],
+      "failure": { "stage": "simulate", "messageContains": "sample mismatch expected=1 driver=z loss=0 actual=1 driver=1", "assertion": { "file": "i2c_bit_tb.sv" } }
+    },
+    {
+      "id": "ignores-clock-stretch",
+      "config": "i2c-bit/rtlcheck.json",
+      "mutations": [{ "path": "i2c_bit.sv", "before": "WAIT_HIGH: if (scl) begin", "after": "WAIT_HIGH: begin" }],
+      "failure": { "stage": "regression", "regression": "clock-stretch", "messageContains": "sampled while the peer still held SCL low", "assertion": { "file": "i2c_bit_tb.sv" } }
+    },
+    {
+      "id": "drops-lost-arbitration",
+      "config": "i2c-bit/rtlcheck.json",
+      "mutations": [{ "path": "i2c_bit.sv", "before": "arbitration_lost <= tx_q && !sda;", "after": "arbitration_lost <= 1'b0;" }],
+      "failure": { "stage": "regression", "regression": "clock-stretch", "messageContains": "sample mismatch expected=0 driver=z loss=1 actual=0 driver=z loss=0", "assertion": { "file": "i2c_bit_tb.sv" } }
+    },
+    {
+      "id": "converts-floating-sda-to-zero",
+      "config": "i2c-bit/rtlcheck.json",
+      "mutations": [{ "path": "i2c_bit.sv", "before": "sampled_sda <= sda;", "after": "sampled_sda <= (sda === 1'b1);" }],
+      "failure": { "stage": "regression", "regression": "four-state-lines", "messageContains": "sample mismatch expected=z driver=z loss=x actual=0", "assertion": { "file": "i2c_bit_tb.sv" } }
+    },
+    {
+      "id": "ignores-reset-with-pending-request",
+      "config": "i2c-bit/rtlcheck.json",
+      "mutations": [{ "path": "i2c_bit.sv", "before": "if (!rst_n) begin", "after": "if (!rst_n && !req_valid) begin" }],
+      "failure": { "stage": "validation", "messageContains": "reset did not release SDA during a stretched bit", "assertion": { "file": "i2c_bit_reset_tb.sv" } }
+    }
+  ]
+}

@@ -1,0 +1,15 @@
+{
+  "top":"quadrature_tb","sources":["quadrature.sv"],"testbenches":["quadrature_tb.sv"],
+  "specification":"spec-four-state.txt","repairFiles":["quadrature.sv"],
+  "regressions":[{"id":"four-state-phase-pairs","top":"quad_four_state_tb","testbenches":["quad_four_state_tb.sv"],"passMarker":"FOUR_STATE_PASS"}],
+  "validation":{"top":"quad_history_tb","testbenches":["quad_history_tb.sv"],"passMarker":"QUADRATURE_VALIDATED"},
+  "waveformAcceptance":{
+    "observer":"quad_observer.sv","observerTop":"quad_observer","expectedSource":"testbench","verifyVcd":true,
+    "signals":["quadrature_tb.a","quadrature_tb.b","quadrature_tb.position","quadrature_tb.invalid","quadrature_tb.dut.clk"],
+    "vcdDriveEvent":{"sources":{"phase_a":{"file":"quadrature_tb.sv","anchor":"a = level;"},"phase_b":{"file":"quadrature_tb.sv","anchor":"b = level;"}},"trigger":"quadrature_tb.phase_driven",
+        "signals":["quadrature_tb.a","quadrature_tb.b"],"slots":2},
+    "locations":{"phase":{"file":"quadrature_tb.sv","anchor":"if (position !== expected || invalid !== expected_invalid)",
+        "vcdSampleEvent":{"trigger":"quadrature_tb.checked","signals":["quadrature_tb.position","quadrature_tb.invalid"],
+            "driveCaptureEdge":{"signal":"quadrature_tb.dut.clk","edge":"posedge","file":"quadrature.sv","anchor":"always @(posedge clk) begin"}}}}
+  }
+}

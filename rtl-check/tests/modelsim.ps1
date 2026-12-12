@@ -70,6 +70,27 @@ try {
         }
     }
 
+    $seededBench = $originalBench.Replace('    initial begin', @'
+    integer seed;
+    string label;
+    initial begin
+        if (!$value$plusargs("SEED=%d", seed) || seed != 57 ||
+            !$value$plusargs("LABEL=%s", label) || label != "stall case")
+            #1 $fatal(1, "runtime parameters absent or changed");
+'@)
+    [IO.File]::WriteAllText($bench, $seededBench)
+    $config.plusArgs = @('+SEED=57', '+LABEL=stall case')
+    Invoke-ModelSimTest 'Repeats the same ModelSim assertion with configured runtime arguments' 1 {
+        param($result)
+        if ($result.initial.firstError.message -notmatch 'expected=1 actual=2' -or
+            $result.initial.waveform.status -ne 'captured' -or
+            '+LABEL=stall case' -cnotin $result.initial.waveform.simulate.arguments) {
+            throw 'ModelSim did not preserve the plusarg values in the original run and replay.'
+        }
+    }
+    $null = $config.Remove('plusArgs')
+    [IO.File]::WriteAllText($bench, $originalBench)
+
     if ($IsWindows) {
         $longOutput = Join-Path $outDir ('long-' + ('x' * 90))
         Invoke-ModelSimTest 'Uses a short native path and preserves durable VCD and compiler logs' 1 {
@@ -84,6 +105,45 @@ try {
                 throw 'The temporary path must apply to compilation and waveform replay, with durable artifacts at the configured location.'
             }
         } -OutputDirectory $longOutput
+
+        $localized = Join-Path $root '板卡'
+        Invoke-ModelSimTest 'Replays the original 36 ns assertion from a Unicode Windows report directory' 1 {
+            param($result)
+            $wave = $result.initial.waveform
+            $compile = $result.initial.compile
+            if ($result.initial.stage -cne 'simulate' -or $result.initial.firstError.inputFile -cne 'counter_tb.sv' -or
+                $result.initial.firstError.simulationTime -ne 36 -or $result.initial.firstError.simulationTimeUnit -cne 'ns' -or
+                !$compile.executionDirectory -or $compile.executionDirectory -match '[^\x00-\x7f]' -or
+                [IO.Directory]::Exists($compile.executionDirectory) -or $compile.workingDirectory -notlike '*板卡*' -or
+                $wave.status -cne 'captured' -or $wave.trace.values['counter_tb.count'] -cne '00000010' -or
+                ![IO.File]::Exists($wave.path) -or ![IO.File]::Exists($compile.stdout)) {
+                throw 'The Unicode report must retain the real simulation failure, VCD and log after the native alias has been released.'
+            }
+        } -OutputDirectory $localized
+
+        $savedTemp = $env:TEMP
+        $savedTmp = $env:TMP
+        try {
+            $localTemp = [IO.Directory]::CreateDirectory((Join-Path $root '临时')).FullName
+            $env:TEMP = $localTemp
+            $env:TMP = $localTemp
+            [IO.File]::WriteAllText($source, $good)
+            Invoke-ModelSimTest 'Completes independent validation with Unicode Windows TEMP and TMP' 0 {
+                param($result)
+                foreach ($stage in $result.initial, $result.validation) {
+                    if ($stage.engine -cne 'modelsim' -or $stage.status -cne 'passed' -or
+                        !$stage.nativeTempDirectory -or $stage.nativeTempDirectory -match '[^\x00-\x7f]' -or
+                        ![IO.File]::Exists($stage.simulate.stdout)) {
+                        throw 'Both ModelSim runs must complete with an ASCII child temporary path and durable logs.'
+                    }
+                }
+            } -OutputDirectory $localized
+        }
+        finally {
+            [Environment]::SetEnvironmentVariable('TEMP', $savedTemp)
+            [Environment]::SetEnvironmentVariable('TMP', $savedTmp)
+            [IO.File]::WriteAllText($source, $bad)
+        }
     }
 
     $config.waveform.signals = @('counter_tb.clk')
@@ -203,6 +263,92 @@ endmodule
         if ($result.initial.stage -ne 'compile' -or $result.initial.compile.exitCode -ne 0 -or
             $result.initial.firstError.message -notmatch 'missing_top') {
             throw 'A successful compilation cannot mask a missing design hierarchy.'
+        }
+    }
+
+    [IO.File]::WriteAllText($bench, @'
+`timescale 1ns/1ps
+module param_leaf #(parameter integer DEPTH = 4) ();
+endmodule
+module counter_tb #(parameter integer DEPTH = 4) ();
+    logic seen = 0;
+    param_leaf leaf();
+    initial begin
+        #1 seen = 1;
+        #(DEPTH-1);
+        if (leaf.DEPTH != 4) $fatal(1, "top override affected a nested parameter");
+        if (DEPTH == 7) $fatal(1, "observed top depth 7 with nested default 4");
+        $display("RTL_CHECK_PASS");
+        $finish;
+    end
+endmodule
+'@)
+    $config.top = 'counter_tb'
+    $config.testbenches = @('counter_tb.sv')
+    $config.parameters = @{ DEPTH=7 }
+    $config.waveform = @{ signals = @('counter_tb.seen') }
+    Invoke-ModelSimTest 'Keeps a top-level parameter override in ModelSim failure replay' 1 {
+        param($result)
+        $wave = $result.initial.waveform
+        if ($result.initial.firstError.message -ne 'observed top depth 7 with nested default 4' -or
+            $result.initial.firstError.simulationTime -ne 7 -or $result.initial.firstError.simulationTimeUnit -ne 'ns' -or
+            $wave.status -ne 'captured' -or $wave.trace.values['counter_tb.seen'] -ne '1' -or
+            -not ($wave.simulate.arguments | Where-Object { $_ -match '^-g.+counter_tb.*DEPTH=7$' })) {
+            throw 'The selected override must be observed at the same assertion without affecting the nested parameter.'
+        }
+    }
+
+    $config.parameters = @{ UNKNOWN_DEPTH=7 }
+    Invoke-ModelSimTest 'Treats a missing ModelSim override as a setup error' 2 {
+        param($result)
+        if ($result.initial.status -ne 'error' -or $result.error -notmatch 'UNKNOWN_DEPTH') {
+            throw 'An unrecognized parameter must not qualify as passing with its defaults.'
+        }
+    }
+
+    $null = $config.Remove('parameters')
+    $null = $config.Remove('waveform')
+    $table = 'rom data/words.bin'
+    $tablePath = Join-Path $project $table
+    $null = [IO.Directory]::CreateDirectory([IO.Path]::GetDirectoryName($tablePath))
+    [IO.File]::WriteAllText($tablePath, "00110111`n")
+    $memoryBench = @'
+`timescale 1ns/1ps
+module counter_tb;
+    logic [7:0] words [0:0];
+    initial begin
+        $readmemb("rom data/words.bin", words);
+        #1;
+        $display("MEMORY word=%h", words[0]);
+        $display("RTL_CHECK_PASS");
+        $finish;
+    end
+endmodule
+'@
+    [IO.File]::WriteAllText($bench, $memoryBench)
+    Invoke-ModelSimTest 'Treats a missing declared input for readmemb as a configuration error' 2 {
+        param($result)
+        $check = $result.initial
+        if ($check.simulate.exitCode -ne 0 -or $check.memoryLoadFailure.missingSupportFile -cne $table -or
+            $result.error -notmatch '\(vsim-7\)' -or -not (Select-String -LiteralPath $check.simulate.stdout -Pattern '^# RTL_CHECK_PASS$' -Quiet)) {
+            throw 'The native warning must prevent a setup pass even when the testbench emits its success line.'
+        }
+    }
+
+    $config.supportFiles += $table
+    Invoke-ModelSimTest 'Reads a declared binary memory input in a path containing spaces' 0 {
+        param($result)
+        if ($result.initial.memoryLoadFailure -or -not (Select-String -LiteralPath $result.initial.simulate.stdout -Pattern '^# MEMORY word=37$' -Quiet)) {
+            throw 'Expected the actual staged binary word.'
+        }
+    }
+
+    [IO.File]::WriteAllText($bench, $memoryBench.Replace('words.bin', 'wrong.bin'))
+    Invoke-ModelSimTest 'Rejects a missing runtime file named by the HDL despite the success line' 1 {
+        param($result)
+        $failure = $result.initial.memoryLoadFailure
+        if ($result.initial.status -ne 'failed' -or $failure.file -cne 'rom data/wrong.bin' -or $failure.missingSupportFile) {
+            throw 'A failed open without a matching project file is diagnostic evidence for repair.'
         }
     }
 }

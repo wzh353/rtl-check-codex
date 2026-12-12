@@ -1,0 +1,118 @@
+{
+  "top": "xgmii_dic_tb",
+  "sources": [
+    "xgmii_dic_source.sv"
+  ],
+  "supportFiles": [
+    "xgmii_tx_reference.svh"
+  ],
+  "includeDirs": [
+    "."
+  ],
+  "specification": "spec.txt",
+  "repairFiles": [
+    "xgmii_dic_source.sv"
+  ],
+  "testbenches": [
+    "xgmii_dic_tb.sv"
+  ],
+  "passMarker": "XGMII_DIC_PASS words=86 frames=7",
+  "validation": [
+    {
+      "id": "enabled-burst",
+      "top": "xgmii_dic_scoreboard_tb",
+      "testbenches": [
+        "xgmii_dic_scoreboard_tb.sv"
+      ],
+      "parameters": {
+        "ENABLE_DIC": 1,
+        "RESET_PRELUDE": 0
+      },
+      "passMarker": "XGMII_DIC_SCOREBOARD_PASS"
+    },
+    {
+      "id": "disabled-burst",
+      "top": "xgmii_dic_scoreboard_tb",
+      "testbenches": [
+        "xgmii_dic_scoreboard_tb.sv"
+      ],
+      "parameters": {
+        "ENABLE_DIC": 0,
+        "RESET_PRELUDE": 0
+      },
+      "passMarker": "XGMII_DIC_SCOREBOARD_PASS"
+    },
+    {
+      "id": "reset-midframe",
+      "top": "xgmii_dic_scoreboard_tb",
+      "testbenches": [
+        "xgmii_dic_scoreboard_tb.sv"
+      ],
+      "parameters": {
+        "ENABLE_DIC": 1,
+        "RESET_PRELUDE": 1
+      },
+      "passMarker": "XGMII_DIC_SCOREBOARD_PASS"
+    }
+  ],
+  "waveformAcceptance": {
+    "observer": "xgmii_dic_observer.sv",
+    "observerTop": "xgmii_dic_observer",
+    "expectedSource": "testbench",
+    "verifyVcd": true,
+    "signals": [
+      "xgmii_dic_tb.clk",
+      "xgmii_dic_tb.rst_n",
+      "xgmii_dic_tb.s_valid",
+      "xgmii_dic_tb.s_length",
+      "xgmii_dic_tb.s_seed",
+      "xgmii_dic_tb.s_ready",
+      "xgmii_dic_tb.m_txd",
+      "xgmii_dic_tb.m_txc",
+      "xgmii_dic_tb.m_deficit"
+    ],
+    "locations": {
+      "wire": {
+        "file": "xgmii_dic_tb.sv",
+        "anchor": "if ({m_txc,m_txd,m_deficit} !== {expected_ctrl,expected_data,expected_debt})",
+        "vcdSampleEdge": {
+          "signal": "xgmii_dic_tb.clk",
+          "edge": "posedge"
+        }
+      }
+    },
+    "handshakes": {
+      "location": "wire",
+      "reset": {
+        "signal": "xgmii_dic_tb.rst_n",
+        "active": 0
+      },
+      "channels": {
+        "descriptors": {
+          "valid": "xgmii_dic_tb.s_valid",
+          "ready": "xgmii_dic_tb.s_ready",
+          "payload": [
+            "xgmii_dic_tb.s_length",
+            "xgmii_dic_tb.s_seed"
+          ],
+          "holdWhileStalled": true
+        },
+        "transmit": {
+          "valid": "xgmii_dic_tb.rst_n",
+          "ready": "xgmii_dic_tb.rst_n",
+          "payload": [
+            "xgmii_dic_tb.m_txd",
+            "xgmii_dic_tb.m_txc",
+            "xgmii_dic_tb.m_deficit"
+          ]
+        }
+      }
+    },
+    "xgmii": {
+      "channel": "transmit",
+      "data": "xgmii_dic_tb.m_txd",
+      "control": "xgmii_dic_tb.m_txc",
+      "interpacketGaps": true
+    }
+  }
+}

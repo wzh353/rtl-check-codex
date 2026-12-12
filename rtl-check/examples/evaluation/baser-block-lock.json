@@ -1,0 +1,166 @@
+{
+  "testbenchProfiles": [
+    {
+      "id": "public",
+      "regressions": [],
+      "validation": false
+    },
+    {
+      "id": "independent",
+      "regressions": [],
+      "validation": [
+        "standard64",
+        "odd-window",
+        "zero-guard"
+      ]
+    }
+  ],
+  "cases": [
+    {
+      "id": "ignores-window-tail",
+      "config": "baser-block-lock/rtlcheck.json",
+      "mutations": [
+        {
+          "path": "baser_block_sync.sv",
+          "before": "if (!header_good && invalid_count == ERROR_BITS'(INVALID_LIMIT-1)) begin",
+          "after": "if (!header_good && invalid_count == ERROR_BITS'(INVALID_LIMIT-1) && sample_count != SAMPLE_BITS'(BLOCK_WINDOW-1)) begin"
+        }
+      ],
+      "failure": {
+        "stage": "simulate",
+        "messageContains": "Drop lock when the third bad header was the window tail expected lock/slip/block=010 actual=101",
+        "assertion": {
+          "file": "baser_block_lock_tb.sv"
+        }
+      }
+    },
+    {
+      "id": "locks-one-header-early",
+      "config": "baser-block-lock/rtlcheck.json",
+      "mutations": [
+        {
+          "path": "baser_block_sync.sv",
+          "before": "end else if (sample_count == SAMPLE_BITS'(BLOCK_WINDOW-1)) begin\n                        phase <= TRACK;",
+          "after": "end else if (sample_count == SAMPLE_BITS'(BLOCK_WINDOW-2)) begin\n                        phase <= TRACK;"
+        }
+      ],
+      "failure": {
+        "stage": "simulate",
+        "messageContains": "Acquisition header 8 expected lock/slip/block=000 actual=101",
+        "assertion": {
+          "file": "baser_block_lock_tb.sv"
+        }
+      }
+    },
+    {
+      "id": "counts-invalid-idle-header",
+      "config": "baser-block-lock/rtlcheck.json",
+      "mutations": [
+        {
+          "path": "baser_block_sync.sv",
+          "before": "SEARCH: if (rx_valid) begin",
+          "after": "SEARCH: begin"
+        }
+      ],
+      "failure": {
+        "stage": "simulate",
+        "messageContains": "An invalid sampled sync header requests a new phase expected lock/slip/block=000 actual=010",
+        "assertion": {
+          "file": "baser_block_lock_tb.sv"
+        }
+      }
+    },
+    {
+      "id": "withdraws-stalled-slide",
+      "config": "baser-block-lock/rtlcheck.json",
+      "mutations": [
+        {
+          "path": "baser_block_sync.sv",
+          "before": "SLIDE: if (slip_ready) begin",
+          "after": "SLIDE: begin"
+        }
+      ],
+      "failure": {
+        "stage": "simulate",
+        "messageContains": "Keep the same slip while an illegal header is presented expected lock/slip/block=010 actual=000",
+        "assertion": {
+          "file": "baser_block_lock_tb.sv"
+        }
+      }
+    },
+    {
+      "id": "counts-only-valid-guard-clocks",
+      "config": "baser-block-lock/rtlcheck.json",
+      "mutations": [
+        {
+          "path": "baser_block_sync.sv",
+          "before": "SETTLE: begin",
+          "after": "SETTLE: if (rx_valid) begin"
+        }
+      ],
+      "failure": {
+        "stage": "simulate",
+        "messageContains": "Window one legal sample 1 expected lock/slip/block=101 actual=000",
+        "assertion": {
+          "file": "baser_block_lock_tb.sv"
+        }
+      }
+    },
+    {
+      "id": "carries-errors-between-windows",
+      "config": "baser-block-lock/rtlcheck.json",
+      "mutations": [
+        {
+          "path": "baser_block_sync.sv",
+          "before": "end else if (sample_count == SAMPLE_BITS'(BLOCK_WINDOW-1)) begin\n                        sample_count <= 0;\n                        invalid_count <= 0;\n                    end else begin\n                        sample_count <= sample_count + 1'b1;\n                        if (!header_good)",
+          "after": "end else if (sample_count == SAMPLE_BITS'(BLOCK_WINDOW-1)) begin\n                        sample_count <= 0;\n                    end else begin\n                        sample_count <= sample_count + 1'b1;\n                        if (!header_good)"
+        }
+      ],
+      "failure": {
+        "stage": "simulate",
+        "messageContains": "Window two legal sample 5 expected lock/slip/block=101 actual=010",
+        "assertion": {
+          "file": "baser_block_lock_tb.sv"
+        }
+      }
+    },
+    {
+      "id": "accepts-z-as-a-header",
+      "config": "baser-block-lock/rtlcheck.json",
+      "mutations": [
+        {
+          "path": "baser_block_sync.sv",
+          "before": "case (rx_header)",
+          "after": "casez (rx_header)"
+        }
+      ],
+      "failure": {
+        "stage": "validation",
+        "validation": "standard64",
+        "messageContains": "Serial scoreboard four-state input and reset while slip is pending",
+        "assertion": {
+          "file": "baser_serial_scoreboard_tb.sv"
+        }
+      }
+    },
+    {
+      "id": "truncates-standard-error-count",
+      "config": "baser-block-lock/rtlcheck.json",
+      "mutations": [
+        {
+          "path": "baser_block_sync.sv",
+          "before": "localparam int ERROR_BITS = INVALID_LIMIT > 1 ? $clog2(INVALID_LIMIT) : 1;",
+          "after": "localparam int ERROR_BITS = 2;"
+        }
+      ],
+      "failure": {
+        "stage": "validation",
+        "validation": "standard64",
+        "messageContains": "Serial scoreboard two disjoint windows",
+        "assertion": {
+          "file": "baser_serial_scoreboard_tb.sv"
+        }
+      }
+    }
+  ]
+}

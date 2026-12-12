@@ -1,0 +1,64 @@
+{
+  "top": "ram_no_change_tb",
+  "sources": ["ram_no_change.sv"],
+  "testbenches": ["ram_no_change_tb.sv"],
+  "specification": "spec.txt",
+  "repairFiles": ["ram_no_change.sv"],
+  "passMarker": "NO_CHANGE_PASS edges=25 responses=16",
+  "validation": {
+    "top": "ram_no_change_matrix_tb",
+    "testbenches": ["ram_no_change_matrix_tb.sv"],
+    "passMarker": "NO_CHANGE_MATRIX_PASS checks=144"
+  },
+  "waveformAcceptance": {
+    "observer": "ram_no_change_observer.sv",
+    "observerTop": "ram_no_change_observer",
+    "expectedSource": "testbench",
+    "verifyVcd": true,
+    "signals": [
+      "ram_no_change_tb.clk", "ram_no_change_tb.rst_n", "ram_no_change_tb.wr_en", "ram_no_change_tb.wr_addr",
+      "ram_no_change_tb.wr_mask", "ram_no_change_tb.wr_data", "ram_no_change_tb.rd_en", "ram_no_change_tb.rd_addr",
+      "ram_no_change_tb.rsp_valid", "ram_no_change_tb.rsp_data", "ram_no_change_tb.dut.read_output"
+    ],
+    "locations": {
+      "flow": {
+        "file": "ram_no_change_tb.sv",
+        "anchor": "if (rsp_valid !== expected_queue[2] || (expected_queue[2] && rsp_data !== expected_words[2]))",
+        "vcdSampleEdge": {"signal": "ram_no_change_tb.clk", "edge": "posedge"}
+      }
+    },
+    "handshakes": {
+      "domains": {
+        "ram": {
+          "location": "flow",
+          "reset": {"signal": "ram_no_change_tb.rst_n", "active": 0},
+          "channels": {
+            "writes": {
+              "valid": "ram_no_change_tb.wr_en", "ready": "ram_no_change_tb.rst_n",
+              "payload": ["ram_no_change_tb.wr_addr", "ram_no_change_tb.wr_mask", "ram_no_change_tb.wr_data"]
+            },
+            "requests": {
+              "valid": "ram_no_change_tb.rd_en", "ready": "ram_no_change_tb.rst_n",
+              "payload": ["ram_no_change_tb.rd_addr"]
+            },
+            "responses": {
+              "valid": "ram_no_change_tb.rsp_valid", "ready": "ram_no_change_tb.rst_n",
+              "payload": ["ram_no_change_tb.rsp_data"]
+            }
+          }
+        }
+      }
+    },
+    "ramTransactions": {
+      "write": {
+        "channel": "writes", "address": "ram_no_change_tb.wr_addr", "data": "ram_no_change_tb.wr_data",
+        "mask": "ram_no_change_tb.wr_mask", "bitsPerLane": 8
+      },
+      "request": {"channel": "requests", "address": "ram_no_change_tb.rd_addr"},
+      "response": {"channel": "responses", "data": "ram_no_change_tb.rsp_data"},
+      "readDuringWrite": "no_change",
+      "readResetBits": "0101101010100101",
+      "retainMemoryOnReset": true
+    }
+  }
+}

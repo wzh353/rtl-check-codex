@@ -1,0 +1,22 @@
+Implement an AXI-Stream frame-length meter for 1 to 32 byte lanes and a
+1-to-16-bit unsigned result. Each accepted beat contributes the number of
+ones in s_keep. A frame ends on an accepted s_last, including an empty frame
+or a zero-keep last beat. Only the handshake s_valid && s_ready changes the
+accumulator. Valid s_keep and s_last are known binary values.
+
+After a frame finishes, publish one result consisting of the saturated byte
+count m_length and m_overflow. A frame of exactly the maximum representable
+length has overflow clear. Greater lengths keep the maximum value and set
+overflow until frame completion. Accepting a new frame starts from zero.
+Do not truncate the byte count of a single beat before adding it when the
+bus has more lanes than the count can represent.
+
+Use one result slot. The input is ready when rst_n is high and the slot is
+empty or will be consumed on this edge. Hold m_valid, m_length and m_overflow
+under output backpressure. A result can be consumed and replaced by another
+frame's result on the same edge. When m_valid is low, its payload is
+unspecified. A rising clock edge with rst_n low flushes both the partial
+frame and any pending result. The input stays unready during reset.
+
+Only axis_frame_length.sv is editable. Use the public testbench, independent
+scoreboard, formal reference, specification, and observer as read-only inputs.

@@ -1,0 +1,21 @@
+{
+  "cases": [
+    {
+      "id": "releases-empty-before-second-stage",
+      "config": "async-fifo-flags/multiclock.json",
+      "mutations": [
+        {
+          "path": "async_fifo4.sv",
+          "before": "wire next_empty = rnext == wg2;",
+          "after": "wire next_empty = rnext == wg1;"
+        }
+      ],
+      "failure": {
+        "stage": "formal",
+        "reason": "assertion_failed",
+        "messageContains": "Formal assertion",
+        "assertion": { "file": "fifo_clock_formal.sv" }
+      }
+    }
+  ]
+}

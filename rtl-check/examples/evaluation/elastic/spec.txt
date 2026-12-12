@@ -1,0 +1,7 @@
+An 8-bit ready/valid register stage holds one word and its last flag.
+
+Transfers take place on rising clock edges when ready and valid are both asserted. The output is registered. With an empty stage, the input is ready whether or not the receiver is ready. With an occupied stage, input is ready exactly when the receiver is ready, allowing the stage to retire a word and accept its replacement on the same edge.
+
+While an output word is valid and the receiver is stalled, the stage must keep the valid bit, data, and last flag stable. The output presents accepted words in order with the original last flags. When out_valid is low, the data and last flag do not matter.
+
+The reset is active-low and synchronous. A reset edge takes precedence over transfers and clears the valid bit even if the input is active or the output is stalled.

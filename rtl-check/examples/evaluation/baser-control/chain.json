@@ -1,0 +1,126 @@
+{
+  "top": "baser_control_chain_tb",
+  "sources": [
+    "baser_block_decoder.sv",
+    "baser_payload_codec.sv",
+    "baser_payload_loop.sv"
+  ],
+  "testbenches": [
+    "baser_control_chain_tb.sv"
+  ],
+  "passMarker": "BASER_CONTROL_CHAIN_PASS edges=9 source=2 line=2 descrambled=2 delivered=2",
+  "waveformAcceptance": {
+    "observer": "baser_control_chain_observer.sv",
+    "observerTop": "baser_control_chain_observer",
+    "expectedSource": "testbench",
+    "verifyVcd": true,
+    "signals": [
+      "baser_control_chain_tb.clk",
+      "baser_control_chain_tb.s_ready",
+      "baser_control_chain_tb.link_valid",
+      "baser_control_chain_tb.link_ready",
+      "baser_control_chain_tb.raw_valid",
+      "baser_control_chain_tb.raw_ready",
+      "baser_control_chain_tb.m_valid",
+      "baser_control_chain_tb.rst_n",
+      "baser_control_chain_tb.s_valid",
+      "baser_control_chain_tb.s_header",
+      "baser_control_chain_tb.s_payload",
+      "baser_control_chain_tb.m_ready",
+      "baser_control_chain_tb.inject",
+      "baser_control_chain_tb.link_header",
+      "baser_control_chain_tb.link_payload",
+      "baser_control_chain_tb.wire_payload",
+      "baser_control_chain_tb.error_mask",
+      "baser_control_chain_tb.raw_header",
+      "baser_control_chain_tb.raw_payload",
+      "baser_control_chain_tb.m_error",
+      "baser_control_chain_tb.m_bad_block",
+      "baser_control_chain_tb.m_rxc",
+      "baser_control_chain_tb.m_rxd"
+    ],
+    "locations": {
+      "flow": {
+        "file": "baser_control_chain_tb.sv",
+        "anchor": "if ({s_ready,link_valid,link_ready,raw_valid,raw_ready,m_valid} !== expected_flow)",
+        "vcdSampleEdge": {
+          "signal": "baser_control_chain_tb.clk",
+          "edge": "posedge"
+        }
+      },
+      "link": {
+        "file": "baser_control_chain_tb.sv",
+        "anchor": "if ({link_header,link_payload,wire_payload,error_mask} !== {expected_link_header,expected_link_payload,expected_wire_payload,expected_mask})",
+        "vcdSampleEdge": {
+          "signal": "baser_control_chain_tb.clk",
+          "edge": "posedge"
+        }
+      },
+      "raw": {
+        "file": "baser_control_chain_tb.sv",
+        "anchor": "if ({raw_header,raw_payload} !== {expected_raw_header,expected_raw_payload})",
+        "vcdSampleEdge": {
+          "signal": "baser_control_chain_tb.clk",
+          "edge": "posedge"
+        }
+      },
+      "word": {
+        "file": "baser_control_chain_tb.sv",
+        "anchor": "if ({m_error,m_bad_block,m_rxc,m_rxd} !== {expected_error,expected_bad,expected_rxc,expected_rxd})",
+        "vcdSampleEdge": {
+          "signal": "baser_control_chain_tb.clk",
+          "edge": "posedge"
+        }
+      }
+    },
+    "handshakes": {
+      "location": "flow",
+      "reset": {
+        "signal": "baser_control_chain_tb.rst_n",
+        "active": 0
+      },
+      "channels": {
+        "source": {
+          "valid": "baser_control_chain_tb.s_valid",
+          "ready": "baser_control_chain_tb.s_ready",
+          "payload": [
+            "baser_control_chain_tb.s_header",
+            "baser_control_chain_tb.s_payload"
+          ],
+          "holdWhileStalled": true
+        },
+        "line": {
+          "valid": "baser_control_chain_tb.link_valid",
+          "ready": "baser_control_chain_tb.link_ready",
+          "payload": [
+            "baser_control_chain_tb.link_header",
+            "baser_control_chain_tb.link_payload",
+            "baser_control_chain_tb.wire_payload",
+            "baser_control_chain_tb.error_mask"
+          ],
+          "holdWhileStalled": true
+        },
+        "descrambled": {
+          "valid": "baser_control_chain_tb.raw_valid",
+          "ready": "baser_control_chain_tb.raw_ready",
+          "payload": [
+            "baser_control_chain_tb.raw_header",
+            "baser_control_chain_tb.raw_payload"
+          ],
+          "holdWhileStalled": true
+        },
+        "delivery": {
+          "valid": "baser_control_chain_tb.m_valid",
+          "ready": "baser_control_chain_tb.m_ready",
+          "payload": [
+            "baser_control_chain_tb.m_rxc",
+            "baser_control_chain_tb.m_rxd",
+            "baser_control_chain_tb.m_error",
+            "baser_control_chain_tb.m_bad_block"
+          ],
+          "holdWhileStalled": true
+        }
+      }
+    }
+  }
+}

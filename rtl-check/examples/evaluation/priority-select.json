@@ -1,0 +1,12 @@
+{
+  "cases": [{
+    "id": "bit-three-steals-priority",
+    "config": "priority-select/rtlcheck.json",
+    "mutations": [{
+      "path": "priority_select.sv",
+      "before": "if      (requests[0]) index = 0;",
+      "after": "if      (requests[3]) index = 3; else if (requests[0]) index = 0;"
+    }],
+    "failure": {"stage": "simulate", "assertion": {"file": "priority_select_tb.sv"}, "messageContains": "mask=1010 expected=101 actual=111"}
+  }]
+}

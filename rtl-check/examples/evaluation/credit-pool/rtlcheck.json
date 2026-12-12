@@ -1,0 +1,18 @@
+{
+  "top": "credit_tb",
+  "sources": ["credit_pool.sv"],
+  "repairFiles": ["credit_pool.sv"],
+  "specification": "spec.txt",
+  "testbenches": ["credit_tb.sv"],
+  "passMarker": "CREDIT_PASS",
+  "formal": {
+    "top": "credit_formal", "clock": "clk", "sources": ["credit_formal.sv"],
+    "depth": 2, "induction": {"maxDepth": 6},
+    "requiredCovers": ["first_grant", "empty_return"],
+    "replay": {"dut": "credit_pool"}
+  },
+  "validation": {
+    "top": "credit_history_tb", "testbenches": ["credit_history_tb.sv"],
+    "passMarker": "HISTORY_PASS"
+  }
+}

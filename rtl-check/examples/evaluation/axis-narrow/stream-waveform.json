@@ -1,0 +1,50 @@
+{
+  "top": "axis_narrow_tb",
+  "sources": ["axis_narrow.sv"],
+  "testbenches": ["axis_narrow_tb.sv"],
+  "specification": "spec.txt",
+  "repairFiles": ["axis_narrow.sv"],
+  "passMarker": "AXIS_NARROW_PASS",
+  "regressions": [
+    {"id": "backpressure", "top": "axis_narrow_tb", "testbenches": ["axis_narrow_tb.sv"], "plusArgs": ["+PRESSURE"], "passMarker": "AXIS_NARROW_PASS"},
+    {"id": "masked-ends", "top": "axis_narrow_tb", "testbenches": ["axis_narrow_tb.sv"], "plusArgs": ["+MASKED_ENDS"], "passMarker": "AXIS_NARROW_PASS"},
+    {"id": "stream-events", "top": "axis_stream_tb", "testbenches": ["axis_stream_tb.sv"], "passMarker": "AXIS_STREAM_PASS",
+     "waveform": {"signals": ["axis_stream_tb.clk", "axis_stream_tb.rst_n", "axis_stream_tb.s_valid", "axis_stream_tb.s_ready",
+                              "axis_stream_tb.s_keep", "axis_stream_tb.s_last", "axis_stream_tb.m_valid",
+                              "axis_stream_tb.m_ready", "axis_stream_tb.m_keep", "axis_stream_tb.m_last"]}}
+  ],
+  "validation": [{"id": "packet-events", "top": "axis_packet_tb", "testbenches": ["axis_packet_tb.sv"], "passMarker": "AXIS_PACKET_PASS"}],
+  "waveformAcceptance": {
+    "regression": "stream-events",
+    "observer": "axis_stream_observer.sv",
+    "observerTop": "axis_stream_observer",
+    "expectedSource": "testbench",
+    "verifyVcd": true,
+    "signals": ["axis_stream_tb.clk", "axis_stream_tb.rst_n", "axis_stream_tb.s_valid", "axis_stream_tb.s_ready",
+                "axis_stream_tb.s_data", "axis_stream_tb.s_keep", "axis_stream_tb.s_last", "axis_stream_tb.m_valid",
+                "axis_stream_tb.m_ready", "axis_stream_tb.m_data", "axis_stream_tb.m_keep", "axis_stream_tb.m_last"],
+    "locations": {
+      "control": {"file": "axis_stream_tb.sv", "anchor": "if ({s_ready,m_valid} !== expected_control)",
+                  "vcdSampleEdge": {"signal": "axis_stream_tb.clk", "edge": "posedge"}},
+      "payload": {"file": "axis_stream_tb.sv", "anchor": "if (expected_control[0] && ({m_keep,m_last} !== expected_flags || (expected_flags[1] && m_data !== expected_data)))",
+                  "vcdSampleEdge": {"signal": "axis_stream_tb.clk", "edge": "posedge"}}
+    },
+    "handshakes": {
+      "location": "control",
+      "reset": {"signal": "axis_stream_tb.rst_n", "active": 0},
+      "channels": {
+        "input": {"valid": "axis_stream_tb.s_valid", "ready": "axis_stream_tb.s_ready",
+                  "payload": ["axis_stream_tb.s_data", "axis_stream_tb.s_keep", "axis_stream_tb.s_last"]},
+        "output": {"valid": "axis_stream_tb.m_valid", "ready": "axis_stream_tb.m_ready",
+                   "payload": ["axis_stream_tb.m_data", "axis_stream_tb.m_keep", "axis_stream_tb.m_last"], "holdWhileStalled": true,
+                   "payloadMasks": {"axis_stream_tb.m_data": {"mask": "axis_stream_tb.m_keep", "bitsPerLane": 8}}}
+      }
+    },
+    "axisStream": {
+      "domain": "default",
+      "expectedEdges": 24,
+      "input": {"channel": "input", "data": "axis_stream_tb.s_data", "keep": "axis_stream_tb.s_keep", "last": "axis_stream_tb.s_last"},
+      "output": {"channel": "output", "data": "axis_stream_tb.m_data", "keep": "axis_stream_tb.m_keep", "last": "axis_stream_tb.m_last"}
+    }
+  }
+}

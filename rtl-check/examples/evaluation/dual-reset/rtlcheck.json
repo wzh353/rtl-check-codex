@@ -1,0 +1,6 @@
+{
+  "top": "lanes_tb",
+  "sources": ["lanes.sv"],
+  "testbenches": ["lanes_tb.sv"],
+  "passMarker": "LANES_PASS"
+}

@@ -1,0 +1,149 @@
+{
+  "testbenchProfiles": [
+    {
+      "id": "public",
+      "regressions": [],
+      "validation": false
+    },
+    {
+      "id": "independent",
+      "regressions": [],
+      "validation": [
+        "depth-two-slow-sink",
+        "depth-four-fast-sink",
+        "depth-eight-wide"
+      ]
+    }
+  ],
+  "cases": [
+    {
+      "id": "publishes-before-frame-tail",
+      "config": "axis-frame-cdc/rtlcheck.json",
+      "mutations": [
+        {
+          "path": "axis_frame_cdc.sv",
+          "before": "end else if (s_last) begin",
+          "after": "end else if (s_last || write_ptr == published_end) begin"
+        }
+      ],
+      "failure": {
+        "stage": "simulate",
+        "messageContains": "Incomplete frame must stay hidden expected output valid=0 actual=1",
+        "assertion": {
+          "file": "axis_frame_cdc_tb.sv"
+        }
+      }
+    },
+    {
+      "id": "publishes-bad-frame",
+      "config": "axis-frame-cdc/rtlcheck.json",
+      "mutations": [
+        {
+          "path": "axis_frame_cdc.sv",
+          "before": "if (s_bad) begin",
+          "after": "if (1'b0) begin"
+        }
+      ],
+      "failure": {
+        "stage": "simulate",
+        "messageContains": "Discarded frame must stay hidden expected output valid=0 actual=1",
+        "assertion": {
+          "file": "axis_frame_cdc_tb.sv"
+        }
+      }
+    },
+    {
+      "id": "advances-stalled-reader",
+      "config": "axis-frame-cdc/rtlcheck.json",
+      "mutations": [
+        {
+          "path": "axis_frame_cdc.sv",
+          "before": "if (m_valid && m_ready) begin",
+          "after": "if (m_valid) begin"
+        }
+      ],
+      "failure": {
+        "stage": "simulate",
+        "messageContains": "First committed word still held expected last=0 data=31",
+        "assertion": {
+          "file": "axis_frame_cdc_tb.sv"
+        }
+      }
+    },
+    {
+      "id": "uses-first-commit-synchronizer-stage",
+      "config": "axis-frame-cdc/rtlcheck.json",
+      "mutations": [
+        {
+          "path": "axis_frame_cdc.sv",
+          "before": "if (commit_sync != commit_ack) begin",
+          "after": "if (commit_meta != commit_ack) begin"
+        }
+      ],
+      "failure": {
+        "stage": "simulate",
+        "messageContains": "Destination captures held commit end expected output valid=0 actual=1",
+        "assertion": {
+          "file": "axis_frame_cdc_tb.sv"
+        }
+      }
+    },
+    {
+      "id": "keeps-space-reserved-after-oversize-drop",
+      "config": "axis-frame-cdc/rtlcheck.json",
+      "mutations": [
+        {
+          "path": "axis_frame_cdc.sv",
+          "before": "write_ptr <= published_end;\n                    dropping_frame <= 1;",
+          "after": "write_ptr <= write_next;\n                    dropping_frame <= 1;"
+        }
+      ],
+      "failure": {
+        "stage": "validation",
+        "validation": "depth-two-slow-sink",
+        "messageContains": "Timed out offering frame=13 word=0",
+        "assertion": {
+          "file": "axis_frame_cdc_scoreboard_tb.sv"
+        }
+      }
+    },
+    {
+      "id": "overwrites-while-full",
+      "config": "axis-frame-cdc/rtlcheck.json",
+      "mutations": [
+        {
+          "path": "axis_frame_cdc.sv",
+          "before": "(!full && commit_toggle == ack_sync)",
+          "after": "(commit_toggle == ack_sync)"
+        }
+      ],
+      "failure": {
+        "stage": "validation",
+        "validation": "depth-two-slow-sink",
+        "messageContains": "Output changed while stalled",
+        "assertion": {
+          "file": "axis_frame_cdc_scoreboard_tb.sv"
+        }
+      }
+    },
+    {
+      "id": "coerces-high-impedance-payload",
+      "config": "axis-frame-cdc/rtlcheck.json",
+      "mutations": [
+        {
+          "path": "axis_frame_cdc.sv",
+          "before": "{s_last, s_data};",
+          "after": "{s_last, (s_data | {DATA_WIDTH{1'b0}})};"
+        }
+      ],
+      "failure": {
+        "stage": "validation",
+        "validation": "depth-two-slow-sink",
+        "messageContains": "Word 0 expected last=0 data=000110xz got last=0 data=000110xx",
+        "assertion": {
+          "file": "axis_frame_cdc_scoreboard_tb.sv"
+        }
+      }
+    }
+  ]
+}

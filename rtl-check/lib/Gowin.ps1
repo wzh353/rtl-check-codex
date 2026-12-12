@@ -23,6 +23,15 @@ if {![file isfile $netlist] || [file size $netlist] == 0} {
 '@ -split '\r?\n'
     }
     if ($Project.Synthesis.timing) { $steps.setup += 'set_option -gen_text_timing_rpt 1' }
+    if ($Project.Synthesis['ramBlocks'] -or $Project.Synthesis['dspBlocks']) { $steps.setup += 'set_option -gen_posp 1' }
+    $timing = $Project.Synthesis['timing']
+    if ($Project.Synthesis['netlistSimulation'] -or $Project.Synthesis['dspBlocks'] -or
+        ($timing -and ($timing['ioSlack'] -or $timing['outputBusSkew']))) {
+        $steps.setup += 'set_option -gen_verilog_sim_netlist 1'
+    }
+    if ($Project.Synthesis['netlistSimulation'] -and $Project.Synthesis.netlistSimulation.timingAnnotation -ceq 'sdf') {
+        $steps.setup += 'set_option -gen_sdf 1'
+    }
     if ($Project.Synthesis.implementation) {
         $steps.fit = @'
 run pnr

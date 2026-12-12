@@ -1,0 +1,24 @@
+{
+  "cases": [
+    {
+      "id": "packed-array-mapped-to-lutram",
+      "config": "ram-blocks/pango.json",
+      "mutations": [{
+        "path": "pango_byte_bank.sv",
+        "before": "    reg [7:0] low_bytes [0:255] /* synthesis syn_ramstyle = \"block_ram\" */;\n    reg [7:0] high_bytes [0:255] /* synthesis syn_ramstyle = \"block_ram\" */;\n    reg [7:0] low_read, high_read;\n\n    always @(posedge clk) begin\n        if (wr_mask[0]) low_bytes[wr_addr] <= wr_data[7:0];\n        if (rd_en) low_read <= low_bytes[rd_addr];\n    end\n\n    always @(posedge clk) begin\n        if (wr_mask[1]) high_bytes[wr_addr] <= wr_data[15:8];\n        if (rd_en) high_read <= high_bytes[rd_addr];\n    end\n\n    assign rd_data = {high_read, low_read};",
+        "after": "    reg [1:0][7:0] mem [0:255] /* synthesis syn_ramstyle = \"block_ram\" */;\n    reg [15:0] word_read;\n\n    always @(posedge clk) begin\n        if (wr_mask[0]) mem[wr_addr][0] <= wr_data[7:0];\n        if (wr_mask[1]) mem[wr_addr][1] <= wr_data[15:8];\n        if (rd_en) word_read <= mem[rd_addr];\n    end\n\n    assign rd_data = word_read;"
+      }],
+      "failure": {"stage": "fit", "reason": "ram_block_limit"}
+    },
+    {
+      "id": "byte-lanes-at-separate-sites",
+      "config": "ram-blocks/pango.json",
+      "mutations": [{
+        "path": "pango_byte_bank.sv",
+        "before": "    reg [7:0] low_bytes [0:255] /* synthesis syn_ramstyle = \"block_ram\" */;\n    reg [7:0] high_bytes [0:255] /* synthesis syn_ramstyle = \"block_ram\" */;",
+        "after": "    (* PAP_LOC = \"DRM_178_148\" *) reg [7:0] low_bytes [0:255] /* synthesis syn_ramstyle = \"block_ram\" */;\n    (* PAP_LOC = \"DRM_178_168\" *) reg [7:0] high_bytes [0:255] /* synthesis syn_ramstyle = \"block_ram\" */;"
+      }],
+      "failure": {"stage": "fit", "reason": "ram_site_limit"}
+    }
+  ]
+}

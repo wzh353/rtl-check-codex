@@ -1,0 +1,7 @@
+On each rising edge ddr_tx captures valid, rising_data and falling_data together.
+Two full clock periods later, tx drives the captured rising_data following the
+rising edge, and the matching falling_data following the falling edge. An input
+frame with valid low transmits 00 on both halves. Each lane keeps its bit index.
+Inputs may change between edges. Values in the first two output cycles are unspecified.
+The GW1NR-9C implementation drives the pads with Gowin ODDR primitives. PORTABLE_DDR
+selects a simulation model with the same edge order and capture-to-output latency.

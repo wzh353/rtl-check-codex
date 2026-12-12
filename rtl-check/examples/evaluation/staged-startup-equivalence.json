@@ -1,0 +1,50 @@
+{
+  "cases": [
+    {
+      "id": "same-after-startup",
+      "config": "staged-startup/rtlcheck.json",
+      "mutations": [{"path": "boot_slots.sv", "before": "slot <= data;", "after": "slot <= data ^ 2'b00;"}],
+      "equivalence": {
+        "top": "boot_slots",
+        "bounded": {
+          "clock": "clk", "reset": "por_n", "resetValue": 0, "initialResets": {"init_aux": 1},
+          "startup": [
+            {"push": 0, "data": "10"},
+            {"por_n": 1, "init_aux": 0, "push": 0, "data": "01"},
+            {"por_n": 1, "init_aux": 1, "push": 0, "data": "11"}
+          ],
+          "depth": 8
+        },
+        "induction": {"maxDepth": 4}
+      }
+    },
+    {
+      "id": "first-write-corrupted",
+      "config": "staged-startup/rtlcheck.json",
+      "mutations": [{"path": "boot_slots.sv", "before": "slot <= data;", "after": "slot <= data ^ 2'b01;"}],
+      "equivalence": {
+        "top": "boot_slots",
+        "bounded": {
+          "clock": "clk", "reset": "por_n", "resetValue": 0,
+          "startup": [
+            {"init_aux": 1, "push": 0, "data": "10"},
+            {"por_n": 1, "init_aux": 0, "push": 0, "data": "01"},
+            {"por_n": 1, "init_aux": 1, "push": 0, "data": "11"}
+          ],
+          "depth": 8
+        },
+        "shortestWitness": true,
+        "replay": true
+      }
+    },
+    {
+      "id": "only-first-reset-frame",
+      "config": "staged-startup/rtlcheck.json",
+      "mutations": [{"path": "boot_slots.sv", "before": "slot <= data;", "after": "slot <= data ^ 2'b00;"}],
+      "equivalence": {
+        "top": "boot_slots",
+        "bounded": {"clock": "clk", "reset": "por_n", "resetValue": 0, "initialResets": {"init_aux": 1}, "depth": 8}
+      }
+    }
+  ]
+}

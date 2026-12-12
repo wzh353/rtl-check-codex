@@ -1,0 +1,147 @@
+{
+  "cases": [
+    {
+      "id": "stream-bypass-unconstrained",
+      "config": "input-hold/rtlcheck.json",
+      "mutations": [
+        {
+          "path": "stream_pass.sv",
+          "before": "assign out_data = stalled ? held_data : in_data;",
+          "after": "assign out_data = in_data;"
+        },
+        {
+          "path": "stream_pass.sv",
+          "before": "assign out_last = stalled ? held_last : in_last;",
+          "after": "assign out_last = in_last;"
+        }
+      ],
+      "equivalence": {
+        "top": "stream_pass",
+        "bounded": {
+          "clock": "clk",
+          "reset": "rst_n",
+          "resetValue": 0,
+          "depth": 3
+        },
+        "outputGuards": {
+          "out_data": "out_valid",
+          "out_last": "out_valid"
+        },
+        "replay": true
+      }
+    },
+    {
+      "id": "stream-bypass-with-hold",
+      "config": "input-hold/rtlcheck.json",
+      "mutations": [
+        {
+          "path": "stream_pass.sv",
+          "before": "assign out_data = stalled ? held_data : in_data;",
+          "after": "assign out_data = in_data;"
+        },
+        {
+          "path": "stream_pass.sv",
+          "before": "assign out_last = stalled ? held_last : in_last;",
+          "after": "assign out_last = in_last;"
+        }
+      ],
+      "equivalence": {
+        "top": "stream_pass",
+        "bounded": {
+          "clock": "clk",
+          "reset": "rst_n",
+          "resetValue": 0,
+          "depth": 3
+        },
+        "outputGuards": {
+          "out_data": "out_valid",
+          "out_last": "out_valid"
+        },
+        "replay": true,
+        "inputHolds": [
+          {
+            "valid": "in_valid",
+            "ready": "in_ready",
+            "payload": [
+              "in_data",
+              "in_last"
+            ]
+          }
+        ],
+        "induction": {
+          "maxDepth": 2
+        }
+      }
+    },
+    {
+      "id": "stream-corruption-with-hold",
+      "config": "input-hold/rtlcheck.json",
+      "mutations": [
+        {
+          "path": "stream_pass.sv",
+          "before": "assign out_data = stalled ? held_data : in_data;",
+          "after": "assign out_data = stalled ? (held_data == 4'hd ? 4'hc : held_data) : in_data;"
+        }
+      ],
+      "equivalence": {
+        "top": "stream_pass",
+        "bounded": {
+          "clock": "clk",
+          "reset": "rst_n",
+          "resetValue": 0,
+          "depth": 3
+        },
+        "outputGuards": {
+          "out_data": "out_valid",
+          "out_last": "out_valid"
+        },
+        "replay": true,
+        "inputHolds": [
+          {
+            "valid": "in_valid",
+            "ready": "in_ready",
+            "payload": [
+              "in_data",
+              "in_last"
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "stream-ready-with-hold",
+      "config": "input-hold/rtlcheck.json",
+      "mutations": [
+        {
+          "path": "stream_pass.sv",
+          "before": "assign in_ready = out_ready;",
+          "after": "assign in_ready = out_ready || (rst_n && in_valid && in_data == 4'hd);"
+        }
+      ],
+      "equivalence": {
+        "top": "stream_pass",
+        "bounded": {
+          "clock": "clk",
+          "reset": "rst_n",
+          "resetValue": 0,
+          "depth": 3
+        },
+        "outputGuards": {
+          "out_data": "out_valid",
+          "out_last": "out_valid"
+        },
+        "replay": true,
+        "inputHolds": [
+          {
+            "valid": "in_valid",
+            "ready": "in_ready",
+            "payload": [
+              "in_data",
+              "in_last"
+            ]
+          }
+        ]
+      }
+    }
+  ]
+}

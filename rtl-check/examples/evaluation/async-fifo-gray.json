@@ -1,0 +1,177 @@
+{
+  "testbenchProfiles": [
+    {
+      "id": "stopped-high",
+      "regressions": [
+        "gray-bursts"
+      ],
+      "validation": false
+    },
+    {
+      "id": "stopped-low",
+      "regressions": [
+        "gray-low"
+      ],
+      "validation": false
+    },
+    {
+      "id": "original-independent",
+      "regressions": [],
+      "validation": true
+    }
+  ],
+  "cases": [
+    {
+      "id": "gated-write-reset",
+      "config": "async-fifo-flags/gray.json",
+      "mutations": [
+        {
+          "path": "async_fifo4.sv",
+          "before": "posedge wclk or negedge rst_n",
+          "after": "posedge (wclk & rst_n) or negedge rst_n"
+        }
+      ],
+      "failure": {
+        "stage": "regression",
+        "regression": "gray-bursts",
+        "messageContains": "write fresh write blocked read expected full/bin/gray/rg1/rg2=0/0/000/000/000",
+        "assertion": {
+          "file": "fifo_gray_tb.sv"
+        }
+      }
+    },
+    {
+      "id": "masked-read-reset",
+      "config": "async-fifo-flags/gray.json",
+      "mutations": [
+        {
+          "path": "async_fifo4.sv",
+          "before": "always @(posedge rclk or negedge rst_n) begin\n        if (!rst_n) begin",
+          "after": "wire rrst_n = rst_n | wclk;\n    always @(posedge rclk or negedge rrst_n) begin\n        if (!rrst_n) begin"
+        }
+      ],
+      "failure": {
+        "stage": "regression",
+        "regression": "gray-bursts",
+        "messageContains": "read fresh write blocked read expected empty/bin/gray/wg1/wg2/held=1/0/000/000/000/00",
+        "assertion": {
+          "file": "fifo_gray_tb.sv"
+        }
+      }
+    },
+    {
+      "id": "masked-write-reset",
+      "config": "async-fifo-flags/gray.json",
+      "mutations": [
+        {
+          "path": "async_fifo4.sv",
+          "before": "always @(posedge wclk or negedge rst_n) begin\n        if (!rst_n) begin",
+          "after": "wire wrst_n = rst_n | rclk;\n    always @(posedge wclk or negedge wrst_n) begin\n        if (!wrst_n) begin"
+        }
+      ],
+      "failure": {
+        "stage": "regression",
+        "regression": "gray-bursts",
+        "messageContains": "write fresh write blocked read expected full/bin/gray/rg1/rg2=0/0/000/000/000",
+        "assertion": {
+          "file": "fifo_gray_tb.sv"
+        }
+      }
+    },
+    {
+      "id": "write-drop-skips",
+      "config": "async-fifo-flags/gray.json",
+      "mutations": [
+        {
+          "path": "async_fifo4.sv",
+          "before": "wg1 <= wgray;",
+          "after": "if (((wg1 ^ wgray) & ((wg1 ^ wgray) - 3'd1)) == 0) wg1 <= wgray;"
+        }
+      ],
+      "failure": {
+        "stage": "regression",
+        "regression": "gray-bursts",
+        "messageContains": "read wait for four writes expected empty/bin/gray/wg1/wg2/held=1/0/000/110/000/00",
+        "assertion": {
+          "file": "fifo_gray_tb.sv"
+        }
+      }
+    },
+    {
+      "id": "write-drop-inversion",
+      "config": "async-fifo-flags/gray.json",
+      "mutations": [
+        {
+          "path": "async_fifo4.sv",
+          "before": "wg1 <= wgray;",
+          "after": "if ((wg1 ^ wgray) != 3'b111) wg1 <= wgray;"
+        }
+      ],
+      "failure": {
+        "stage": "regression",
+        "regression": "gray-bursts",
+        "messageContains": "read wait for empty to clear expected empty/bin/gray/wg1/wg2/held=1/5/111/000/111/20",
+        "assertion": {
+          "file": "fifo_gray_tb.sv"
+        }
+      }
+    },
+    {
+      "id": "read-drop-inversion",
+      "config": "async-fifo-flags/gray.json",
+      "mutations": [
+        {
+          "path": "async_fifo4.sv",
+          "before": "rg1 <= rgray;",
+          "after": "if ((rg1 ^ rgray) != 3'b111) rg1 <= rgray;"
+        }
+      ],
+      "failure": {
+        "stage": "regression",
+        "regression": "gray-bursts",
+        "messageContains": "write return read pointer expected full/bin/gray/rg1/rg2=0/0/000/000/111",
+        "assertion": {
+          "file": "fifo_gray_tb.sv"
+        }
+      }
+    },
+    {
+      "id": "freeze-while-full",
+      "config": "async-fifo-flags/gray.json",
+      "mutations": [
+        {
+          "path": "async_fifo4.sv",
+          "before": "rg2 <= rg1;",
+          "after": "if (!wfull) rg2 <= rg1;"
+        }
+      ],
+      "failure": {
+        "stage": "regression",
+        "regression": "gray-bursts",
+        "messageContains": "write wait for full to clear expected full/bin/gray/rg1/rg2=1/4/110/110/110",
+        "assertion": {
+          "file": "fifo_gray_tb.sv"
+        }
+      }
+    },
+    {
+      "id": "remote-reads-before-edge",
+      "config": "async-fifo-flags/gray.json",
+      "mutations": [
+        {
+          "path": "async_fifo4.sv",
+          "before": "rg1 <= rgray;",
+          "after": "rg1 <= rnext;"
+        }
+      ],
+      "failure": {
+        "stage": "regression",
+        "regression": "gray-bursts",
+        "messageContains": "write second simultaneous transfer expected full/bin/gray/rg1/rg2=0/5/111/011/011",
+        "assertion": {
+          "file": "fifo_gray_tb.sv"
+        }
+      }
+    }
+  ]
+}

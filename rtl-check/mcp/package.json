@@ -8,7 +8,8 @@
   },
   "scripts": {
     "start": "node ./server.mjs",
-    "test": "node --test ./test/server.test.mjs"
+    "test": "node --test ./test/server.test.mjs",
+    "test:native": "node ./test/native.mjs"
   },
   "dependencies": {
     "@modelcontextprotocol/sdk": "1.32.2",

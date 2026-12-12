@@ -1,0 +1,45 @@
+{
+  "top": "tick_watchdog_tb",
+  "sources": ["tick_watchdog.sv"],
+  "testbenches": ["tick_watchdog_tb.sv"],
+  "repairFiles": ["tick_watchdog.sv"],
+  "specification": "spec.txt",
+  "regressions": [
+    {
+      "id": "staged-expiry",
+      "top": "tick_watchdog_staged_tb",
+      "testbenches": ["tick_watchdog_staged_tb.sv"],
+      "passMarker": "WATCHDOG_STAGED_PASS"
+    }
+  ],
+  "validation": {
+    "top": "tick_watchdog_validation_tb",
+    "testbenches": ["tick_watchdog_validation_tb.sv"],
+    "passMarker": "WATCHDOG_VALIDATION_PASS"
+  },
+  "waveformAcceptance": {
+    "regression": "staged-expiry",
+    "signals": ["tick_watchdog_staged_tb.clk", "tick_watchdog_staged_tb.rst_n", "tick_watchdog_staged_tb.tick",
+                "tick_watchdog_staged_tb.kick", "tick_watchdog_staged_tb.expired", "tick_watchdog_staged_tb.silence"],
+    "expectedSource": "testbench",
+    "verifyVcd": true,
+    "icarusAssertion": {"randomSeeds": {}},
+    "vcdDriveEvent": {
+      "file": "tick_watchdog_staged_tb.sv",
+      "anchor": "kick = kick_now;",
+      "signals": ["tick_watchdog_staged_tb.rst_n", "tick_watchdog_staged_tb.tick", "tick_watchdog_staged_tb.kick"]
+    },
+    "locations": {
+      "held": {
+        "file": "tick_watchdog_staged_tb.sv",
+        "anchor": "if ({expired, silence} !== expected_before) begin",
+        "vcdSampleEvent": {"signals": ["tick_watchdog_staged_tb.expired", "tick_watchdog_staged_tb.silence"]}
+      },
+      "updated": {
+        "file": "tick_watchdog_staged_tb.sv",
+        "anchor": "if ({expired, silence} !== expected_after)",
+        "vcdSampleEvent": {"signals": ["tick_watchdog_staged_tb.expired", "tick_watchdog_staged_tb.silence"]}
+      }
+    }
+  }
+}

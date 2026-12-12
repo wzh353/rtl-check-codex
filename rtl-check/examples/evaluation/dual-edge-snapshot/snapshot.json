@@ -1,0 +1,25 @@
+{
+  "top": "snapshot_smoke_tb",
+  "sources": ["snapshot.sv"],
+  "testbenches": ["snapshot_smoke_tb.sv"],
+  "passMarker": "SNAPSHOT_SMOKE",
+  "specification": "spec.txt",
+  "repairFiles": ["snapshot.sv"],
+  "validation": {
+    "top": "snapshot_model_tb",
+    "testbenches": ["snapshot_model_tb.sv"],
+    "passMarker": "SNAPSHOT_MODEL CHECKS 512"
+  },
+  "formal": {
+    "top": "snapshot_formal",
+    "sources": ["snapshot_formal.sv"],
+    "clocks": [
+      { "signal": "push_clk", "initialLevel": 0 },
+      { "signal": "pop_clk", "initialLevel": 1 }
+    ],
+    "depth": 6,
+    "requiredCovers": ["shared_edges", "hold_clocks", "falling_sample"],
+    "earliestCovers": ["shared_edges", "hold_clocks", "falling_sample"],
+    "replay": { "dut": "snapshot", "reuseStimuli": true }
+  }
+}

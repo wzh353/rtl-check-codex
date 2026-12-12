@@ -1,0 +1,13 @@
+{
+  "cases": [
+    {"id":"misses-global-parity","config":"hamming84/rtlcheck.json",
+     "mutations":[{"path":"hamming84_rx.sv","before":"corrected <= in_valid && overall_odd;","after":"corrected <= in_valid && overall_odd && syndrome != 0;"}],
+     "failure":{"stage":"formal","reason":"assertion_failed","assertion":{"file":"hamming_formal.sv"}}},
+    {"id":"miscorrects-position","config":"hamming84/rtlcheck.json",
+     "mutations":[{"path":"hamming84_rx.sv","before":"repaired[8-syndrome] = ~codeword[8-syndrome]","after":"repaired[syndrome] = ~codeword[syndrome]"}],
+     "failure":{"stage":"formal","reason":"assertion_failed","assertion":{"file":"hamming_formal.sv"}}},
+    {"id":"leaks-double-error-data","config":"hamming84/rtlcheck.json",
+     "mutations":[{"path":"hamming84_rx.sv","before":"data <= double_error ? 4'h0 : decoded;","after":"data <= decoded;"}],
+     "failure":{"stage":"formal","reason":"assertion_failed","assertion":{"file":"hamming_formal.sv"}}}
+  ]
+}

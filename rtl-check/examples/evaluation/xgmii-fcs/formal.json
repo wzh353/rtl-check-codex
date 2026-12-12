@@ -1,0 +1,46 @@
+{
+  "top": "xgmii_frame_check64",
+  "sources": [
+    "xgmii_frame_check64.sv"
+  ],
+  "specification": "spec.txt",
+  "repairFiles": [
+    "xgmii_frame_check64.sv"
+  ],
+  "parameters": {
+    "MIN_BODY": 2,
+    "MAX_BODY": 2
+  },
+  "formal": {
+    "top": "xgmii_fcs_formal",
+    "sources": [
+      "xgmii_fcs_formal.sv"
+    ],
+    "parameters": {
+      "MIN_BODY": 2,
+      "MAX_BODY": 2
+    },
+    "clock": "clk",
+    "depth": 9,
+    "requiredCovers": [
+      "good_after_bubble",
+      "mismatch_after_bubble"
+    ],
+    "earliestCovers": [
+      "good_after_bubble"
+    ],
+    "replay": {
+      "dut": "xgmii_frame_check64",
+      "outputGuards": {
+        "m_good": "m_valid",
+        "m_terminated": "m_valid",
+        "m_error": "m_valid",
+        "m_start_lane": "m_valid",
+        "m_end_lane": "m_valid",
+        "m_length": "m_valid",
+        "m_seen_fcs": "m_valid",
+        "m_computed_fcs": "m_valid"
+      }
+    }
+  }
+}

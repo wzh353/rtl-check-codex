@@ -1,0 +1,7 @@
+Build a bounded 32-bit AXI4 INCR read response scheduler. The address side accepts ARID, ARADDR, ARSIZE and ARLEN on an AR handshake. Requests are well formed, use ARSIZE from 0 through 2 and remain within a 4 KiB page. DEPTH is the number of address table entries. The R holding register is separate from the table. ARREADY is high when the table has room.
+
+An active-low reset sampled on a rising edge discards the address table and any held R beat. ARREADY and RVALID are low while reset is active. After reset the cyclic ID search starts at ID zero.
+
+On each edge when R is empty or accepted, select a beat from requests already in the address table. Search IDs in ascending cyclic order starting immediately after the ID of the previous offered beat. Within each chosen ID select the oldest accepted address. Advance the cyclic search after each offered beat, including a beat inside an unfinished burst. Leave RVALID low if the table was empty on that edge.
+
+Keep RVALID, RID, RDATA, RRESP and RLAST stable while RREADY is low. Each burst supplies ARLEN+1 accepted beats. The first beat uses ARADDR, then subsequent addresses use its ARSIZE-aligned address plus an integer number of transfers of 2**ARSIZE bytes. RDATA is the bus word aligned down to four bytes XOR 32'hc39e5a17. RRESP is the transfer address bits [5:4]. Continue returning the declared burst length on every response code. Only the final beat of each burst has RLAST high.

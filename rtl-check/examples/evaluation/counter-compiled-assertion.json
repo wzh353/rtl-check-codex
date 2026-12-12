@@ -1,0 +1,20 @@
+{
+  "cases": [
+    {
+      "id": "clips-at-255",
+      "config": "counter/compiled-assertion-waveform.json",
+      "mutations": [
+        {
+          "path": "counter.sv",
+          "before": "count <= count + 8'd1;",
+          "after": "count <= count == 8'hff ? count : count + 8'd1;"
+        }
+      ],
+      "failure": {
+        "stage": "simulate",
+        "messageContains": "expected=0 actual=255",
+        "assertion": { "file": "counter_tb.sv" }
+      }
+    }
+  ]
+}

@@ -1,0 +1,34 @@
+{
+  "top": "baser_block_sync",
+  "sources": [
+    "baser_block_sync.sv"
+  ],
+  "specification": "spec.txt",
+  "repairFiles": [
+    "baser_block_sync.sv"
+  ],
+  "parameters": {
+    "BLOCK_WINDOW": 4,
+    "INVALID_LIMIT": 2,
+    "SLIP_SETTLE": 1
+  },
+  "formal": {
+    "top": "baser_block_lock_formal",
+    "sources": [
+      "baser_block_lock_formal.sv"
+    ],
+    "clock": "clk",
+    "depth": 18,
+    "requiredCovers": [
+      "initial_lock",
+      "boundary_slip",
+      "relock_after_tail"
+    ],
+    "earliestCovers": [
+      "boundary_slip"
+    ],
+    "replay": {
+      "dut": "baser_block_sync"
+    }
+  }
+}

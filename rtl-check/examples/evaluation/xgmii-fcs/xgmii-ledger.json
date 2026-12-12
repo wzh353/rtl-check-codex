@@ -1,0 +1,85 @@
+{
+  "top": "xgmii_ledger_tb",
+  "sources": [
+    "xgmii_frame_check64.sv"
+  ],
+  "testbenches": [
+    "xgmii_ledger_tb.sv"
+  ],
+  "passMarker": "XGMII_LEDGER_PASS edges=27 verdicts=6",
+  "waveformAcceptance": {
+    "observer": "xgmii_ledger_observer.sv",
+    "observerTop": "xgmii_ledger_observer",
+    "expectedSource": "testbench",
+    "verifyVcd": true,
+    "signals": [
+      "xgmii_ledger_tb.clk",
+      "xgmii_ledger_tb.rst_n",
+      "xgmii_ledger_tb.s_valid",
+      "xgmii_ledger_tb.s_ready",
+      "xgmii_ledger_tb.m_valid",
+      "xgmii_ledger_tb.m_ready",
+      "xgmii_ledger_tb.s_rxd",
+      "xgmii_ledger_tb.s_rxc",
+      "xgmii_ledger_tb.m_good",
+      "xgmii_ledger_tb.m_terminated",
+      "xgmii_ledger_tb.m_error",
+      "xgmii_ledger_tb.m_length",
+      "xgmii_ledger_tb.m_start_lane",
+      "xgmii_ledger_tb.m_end_lane",
+      "xgmii_ledger_tb.m_seen_fcs",
+      "xgmii_ledger_tb.m_computed_fcs"
+    ],
+    "locations": {
+      "flow": {
+        "file": "xgmii_ledger_tb.sv",
+        "anchor": "if ({s_ready,m_valid} !== expected_flow)",
+        "vcdSampleEdge": {
+          "signal": "xgmii_ledger_tb.clk",
+          "edge": "posedge"
+        }
+      }
+    },
+    "handshakes": {
+      "domains": {
+        "rx": {
+          "location": "flow",
+          "reset": {
+            "signal": "xgmii_ledger_tb.rst_n",
+            "active": 0
+          },
+          "channels": {
+            "input": {
+              "valid": "xgmii_ledger_tb.s_valid",
+              "ready": "xgmii_ledger_tb.s_ready",
+              "payload": [
+                "xgmii_ledger_tb.s_rxd",
+                "xgmii_ledger_tb.s_rxc"
+              ]
+            },
+            "results": {
+              "valid": "xgmii_ledger_tb.m_valid",
+              "ready": "xgmii_ledger_tb.m_ready",
+              "payload": [
+                "xgmii_ledger_tb.m_good",
+                "xgmii_ledger_tb.m_terminated",
+                "xgmii_ledger_tb.m_error",
+                "xgmii_ledger_tb.m_length",
+                "xgmii_ledger_tb.m_start_lane",
+                "xgmii_ledger_tb.m_end_lane",
+                "xgmii_ledger_tb.m_seen_fcs",
+                "xgmii_ledger_tb.m_computed_fcs"
+              ]
+            }
+          }
+        }
+      }
+    },
+    "xgmii": {
+      "channel": "input",
+      "data": "xgmii_ledger_tb.s_rxd",
+      "control": "xgmii_ledger_tb.s_rxc",
+      "verdictChannel": "results"
+    }
+  }
+}

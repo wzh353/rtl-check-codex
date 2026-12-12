@@ -1,0 +1,167 @@
+{
+  "testbenchProfiles": [
+    {
+      "id": "public",
+      "regressions": [],
+      "validation": false
+    },
+    {
+      "id": "independent",
+      "regressions": [],
+      "validation": [
+        "enabled-burst",
+        "disabled-burst",
+        "reset-midframe"
+      ]
+    }
+  ],
+  "cases": [
+    {
+      "id": "drops-carried-deficit",
+      "config": "xgmii-dic/rtlcheck.json",
+      "mutations": [
+        {
+          "path": "xgmii_dic_source.sv",
+          "before": "gap_budget=5'd12+{3'b0,next_state.deficit};",
+          "after": "gap_budget=5'd12;"
+        }
+      ],
+      "failure": {
+        "stage": "simulate",
+        "messageContains": "Third Start repays one idle slot expected ctrl=1f",
+        "assertion": {
+          "file": "xgmii_dic_tb.sv"
+        }
+      }
+    },
+    {
+      "id": "excludes-terminate-slot",
+      "config": "xgmii-dic/rtlcheck.json",
+      "mutations": [
+        {
+          "path": "xgmii_dic_source.sv",
+          "before": "next_state.wait_slots=gap_budget-{3'b0,alignment}-5'd1;",
+          "after": "next_state.wait_slots=gap_budget-{3'b0,alignment};"
+        }
+      ],
+      "failure": {
+        "stage": "simulate",
+        "messageContains": "Second Start borrows three idle slots expected ctrl=1f",
+        "assertion": {
+          "file": "xgmii_dic_tb.sv"
+        }
+      }
+    },
+    {
+      "id": "forbids-lane-four",
+      "config": "xgmii-dic/rtlcheck.json",
+      "mutations": [
+        {
+          "path": "xgmii_dic_source.sv",
+          "before": "end else if (lane==0 || lane==4) begin",
+          "after": "end else if (lane==0) begin"
+        }
+      ],
+      "failure": {
+        "stage": "simulate",
+        "messageContains": "Second Start borrows three idle slots expected ctrl=1f",
+        "assertion": {
+          "file": "xgmii_dic_tb.sv"
+        }
+      }
+    },
+    {
+      "id": "retains-deficit-after-idle",
+      "config": "xgmii-dic/rtlcheck.json",
+      "mutations": [
+        {
+          "path": "xgmii_dic_source.sv",
+          "before": "next_state.deficit=0;\n                            next_state.planned_deficit=0;",
+          "after": "next_state.deficit=next_state.deficit;\n                            next_state.planned_deficit=next_state.planned_deficit;"
+        }
+      ],
+      "failure": {
+        "stage": "simulate",
+        "messageContains": "An empty descriptor slot clears the deficit expected",
+        "assertion": {
+          "file": "xgmii_dic_tb.sv"
+        }
+      }
+    },
+    {
+      "id": "swaps-fcs-order",
+      "config": "xgmii-dic/rtlcheck.json",
+      "mutations": [
+        {
+          "path": "xgmii_dic_source.sv",
+          "before": "word_data[8*lane+:8]=~next_state.crc[7:0];",
+          "after": "word_data[8*lane+:8]=~next_state.crc[31:24];"
+        }
+      ],
+      "failure": {
+        "stage": "simulate",
+        "messageContains": "Emit the first frame FCS in wire byte order expected",
+        "assertion": {
+          "file": "xgmii_dic_tb.sv"
+        }
+      }
+    },
+    {
+      "id": "ignores-disabled-dic",
+      "config": "xgmii-dic/rtlcheck.json",
+      "mutations": [
+        {
+          "path": "xgmii_dic_source.sv",
+          "before": "if (ENABLE_DIC) begin",
+          "after": "if (1'b1) begin"
+        }
+      ],
+      "failure": {
+        "stage": "validation",
+        "validation": "disabled-burst",
+        "messageContains": "Independent bad gap frame=2",
+        "assertion": {
+          "file": "xgmii_dic_scoreboard_tb.sv"
+        }
+      }
+    },
+    {
+      "id": "truncates-body-length",
+      "config": "xgmii-dic/rtlcheck.json",
+      "mutations": [
+        {
+          "path": "xgmii_dic_source.sv",
+          "before": "pending_length<=s_length;",
+          "after": "pending_length<={1'b0,s_length[9:0]};"
+        }
+      ],
+      "failure": {
+        "stage": "validation",
+        "validation": "enabled-burst",
+        "messageContains": "Independent frame byte mismatch frame=2",
+        "assertion": {
+          "file": "xgmii_dic_scoreboard_tb.sv"
+        }
+      }
+    },
+    {
+      "id": "retains-pending-on-reset",
+      "config": "xgmii-dic/rtlcheck.json",
+      "mutations": [
+        {
+          "path": "xgmii_dic_source.sv",
+          "before": "pending<=0;",
+          "after": "pending<=pending===1'b1;"
+        }
+      ],
+      "failure": {
+        "stage": "validation",
+        "validation": "reset-midframe",
+        "messageContains": "Independent frame byte mismatch frame=1",
+        "assertion": {
+          "file": "xgmii_dic_scoreboard_tb.sv"
+        }
+      }
+    }
+  ]
+}

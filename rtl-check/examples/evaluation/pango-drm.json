@@ -1,0 +1,14 @@
+{
+  "cases": [
+    {
+      "id": "swapped-drm-ownership",
+      "config": "pango-drm-banks/rtlcheck.json",
+      "mutations": [{
+        "path": "drm_pair.v",
+        "before": "    drm_lane #(.HARD(1), .FORWARD(0)) preferred(clk, wr_en, rd_en, wr_addr, rd_addr, left_in, left_out);\n    drm_lane #(.HARD(0), .FORWARD(1)) auxiliary(clk, wr_en, rd_en, wr_addr, rd_addr, right_in, right_out);",
+        "after": "    drm_lane #(.HARD(0), .FORWARD(0)) preferred(clk, wr_en, rd_en, wr_addr, rd_addr, left_in, left_out);\n    drm_lane #(.HARD(1), .FORWARD(1)) auxiliary(clk, wr_en, rd_en, wr_addr, rd_addr, right_in, right_out);"
+      }],
+      "failure": {"stage": "fit", "reason": "ram_entity_limit", "messageContains": "drm_pair/preferred/u_bank"}
+    }
+  ]
+}

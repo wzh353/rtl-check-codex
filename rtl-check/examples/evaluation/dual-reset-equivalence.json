@@ -1,0 +1,34 @@
+{
+  "cases": [
+    {
+      "id": "equivalent-after-both-resets",
+      "config": "dual-reset/rtlcheck.json",
+      "mutations": [{"path": "lanes.sv", "before": "right_pin <= data;", "after": "right_pin <= data & 1'b1;"}],
+      "equivalence": {
+        "top": "lanes",
+        "bounded": {"clock": "clk", "reset": "rst_n", "resetValue": 0, "initialResets": {"aux_reset": 1}, "depth": 6},
+        "induction": {"maxDepth": 4}
+      }
+    },
+    {
+      "id": "missed-aux-clear",
+      "config": "dual-reset/rtlcheck.json",
+      "mutations": [{"path": "lanes.sv", "before": "posedge clk or posedge aux_reset", "after": "posedge clk"}],
+      "equivalence": {
+        "top": "lanes",
+        "bounded": {"clock": "clk", "reset": "rst_n", "resetValue": 0, "initialResets": {"aux_reset": 1}, "depth": 6},
+        "shortestWitness": true,
+        "replay": true
+      }
+    },
+    {
+      "id": "omitted-aux-initialization",
+      "config": "dual-reset/rtlcheck.json",
+      "mutations": [{"path": "lanes.sv", "before": "right_pin <= data;", "after": "right_pin <= data & 1'b1;"}],
+      "equivalence": {
+        "top": "lanes",
+        "bounded": {"clock": "clk", "reset": "rst_n", "resetValue": 0, "depth": 6}
+      }
+    }
+  ]
+}

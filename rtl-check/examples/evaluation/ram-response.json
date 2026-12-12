@@ -1,0 +1,146 @@
+{
+  "testbenchProfiles": [
+    {
+      "id": "public",
+      "regressions": [],
+      "validation": false
+    },
+    {
+      "id": "independent",
+      "regressions": [],
+      "validation": [
+        "all-addresses-and-stalls"
+      ]
+    }
+  ],
+  "cases": [
+    {
+      "id": "uses-live-write-data",
+      "config": "ram-response/rtlcheck.json",
+      "mutations": [
+        {
+          "path": "ram_response.sv",
+          "before": "rsp_data<=pending_collision ? pending_forward : ram_data;",
+          "after": "rsp_data<=pending_collision ? wr_data : ram_data;"
+        }
+      ],
+      "failure": {
+        "stage": "simulate",
+        "messageContains": "Retire the forwarded value captured on its request edge",
+        "assertion": {
+          "file": "ram_response_tb.sv"
+        }
+      }
+    },
+    {
+      "id": "accepts-while-full",
+      "config": "ram-response/rtlcheck.json",
+      "mutations": [
+        {
+          "path": "ram_response.sv",
+          "before": "assign req_ready=rst_n && (!pending_valid || output_can_advance);",
+          "after": "assign req_ready=rst_n;"
+        }
+      ],
+      "failure": {
+        "stage": "simulate",
+        "messageContains": "Stall a third request",
+        "assertion": {
+          "file": "ram_response_tb.sv"
+        }
+      }
+    },
+    {
+      "id": "drops-forwarding-select",
+      "config": "ram-response/rtlcheck.json",
+      "mutations": [
+        {
+          "path": "ram_response.sv",
+          "before": "pending_collision<=same_address;",
+          "after": "pending_collision<=0;"
+        }
+      ],
+      "failure": {
+        "stage": "simulate",
+        "messageContains": "Retire the forwarded value captured on its request edge",
+        "assertion": {
+          "file": "ram_response_tb.sv"
+        }
+      }
+    },
+    {
+      "id": "keeps-pending-after-reset",
+      "config": "ram-response/rtlcheck.json",
+      "mutations": [
+        {
+          "path": "ram_response.sv",
+          "before": "pending_valid<=0;",
+          "after": "pending_valid<=pending_valid===1'b1;"
+        }
+      ],
+      "failure": {
+        "stage": "simulate",
+        "messageContains": "Reread retained high memory after reset",
+        "assertion": {
+          "file": "ram_response_tb.sv"
+        }
+      }
+    },
+    {
+      "id": "uses-live-request-tag",
+      "config": "ram-response/rtlcheck.json",
+      "mutations": [
+        {
+          "path": "ram_response.sv",
+          "before": "rsp_tag<=pending_tag;",
+          "after": "rsp_tag<=req_tag;"
+        }
+      ],
+      "failure": {
+        "stage": "simulate",
+        "messageContains": "Stall a third request",
+        "assertion": {
+          "file": "ram_response_tb.sv"
+        }
+      }
+    },
+    {
+      "id": "aliases-address-high-bit",
+      "config": "ram-response/rtlcheck.json",
+      "mutations": [
+        {
+          "path": "ram_response.sv",
+          "before": "assign same_address=wr_en && (wr_addr==req_addr);",
+          "after": "assign same_address=wr_en && (wr_addr[ADDR_WIDTH-2:0]==req_addr[ADDR_WIDTH-2:0]);"
+        }
+      ],
+      "failure": {
+        "stage": "validation",
+        "validation": "all-addresses-and-stalls",
+        "messageContains": "Independent response mismatch",
+        "assertion": {
+          "file": "ram_response_scoreboard_tb.sv"
+        }
+      }
+    },
+    {
+      "id": "drops-different-address-write",
+      "config": "ram-response/rtlcheck.json",
+      "mutations": [
+        {
+          "path": "ram_response.sv",
+          "before": "if (rst_n && wr_en) mem[wr_addr]<=wr_data;",
+          "after": "if (rst_n && wr_en && (!read_fire || same_address)) mem[wr_addr]<=wr_data;"
+        }
+      ],
+      "failure": {
+        "stage": "validation",
+        "validation": "all-addresses-and-stalls",
+        "messageContains": "Independent response mismatch",
+        "assertion": {
+          "file": "ram_response_scoreboard_tb.sv"
+        }
+      }
+    }
+  ]
+}

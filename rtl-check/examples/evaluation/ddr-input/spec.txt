@@ -1,0 +1,5 @@
+The positive-edge register captures the four pad bits in their original order on each
+rising edge. The negative-edge register does the same on each falling edge. The opposite
+register holds its previous sample. With no reset or power-up value, each register remains
+unknown until its first sampling edge. The four-state simulation also checks preservation
+of individual X and Z bits. This behavioral exercise models the sampling registers only.

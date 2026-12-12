@@ -1,0 +1,51 @@
+{
+  "cases": [
+    {
+      "id": "drops-high-byte-forwarding",
+      "config": "ram/validation-cases.json",
+      "mutations": [
+        { "path": "byte_ram.sv", "before": "if (wr_mask[lane]) rd_data", "after": "if (wr_mask[lane] && lane < 3) rd_data" }
+      ],
+      "failure": {
+        "stage": "validation",
+        "validation": "top-byte-write-first",
+        "assertion": { "file": "byte_ram_high_byte_tb.sv" },
+        "messageContains": "high-byte collision lanes=4 mode=1"
+      }
+    },
+    {
+      "id": "drops-fifth-masked-byte",
+      "config": "ram/validation-cases.json",
+      "mutations": [
+        {
+          "path": "byte_ram.sv",
+          "before": "if (wr_mask[lane]) memory[write_index]",
+          "after": "if (wr_mask[lane] && (lane < 4 || (&wr_mask))) memory[write_index]"
+        }
+      ],
+      "failure": {
+        "stage": "validation",
+        "validation": "top-byte-read-first",
+        "assertion": { "file": "byte_ram_high_byte_tb.sv" },
+        "messageContains": "high-byte readback lanes=5 mode=0"
+      }
+    },
+    {
+      "id": "ignores-write-first-across-suites",
+      "config": "ram/validation-cases.json",
+      "mutations": [
+        {
+          "path": "byte_ram.sv",
+          "before": "WRITE_FIRST != 0 && write_valid && wr_addr == rd_addr",
+          "after": "1'b0 && write_valid && wr_addr == rd_addr"
+        }
+      ],
+      "failure": {
+        "stage": "regression",
+        "regression": "write-first",
+        "assertion": { "file": "byte_ram_tb.sv" },
+        "messageContains": "same-address mode mismatch depth=5 lanes=3 mode=1"
+      }
+    }
+  ]
+}

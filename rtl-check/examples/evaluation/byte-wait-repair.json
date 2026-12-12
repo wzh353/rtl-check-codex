@@ -1,0 +1,50 @@
+{
+  "cases": [
+    {
+      "id": "input-gap",
+      "config": "byte-divrem/wait-repair.json",
+      "mutations": [
+        {
+          "path": "stream_divrem.sv",
+          "before": "    always @(posedge clk) begin",
+          "after": "    reg [7:0] age;\n    wire waiting = state == RX && pos != 0 && !in_valid;\n    always @(posedge clk) age <= rst || !waiting ? 8'd0 : age + 1'b1;\n    always @(posedge clk) begin"
+        },
+        {
+          "path": "stream_divrem.sv",
+          "before": "        end else case (state)",
+          "after": "        end else if (waiting && &age) pos <= 0; else case (state)"
+        }
+      ],
+      "failure": {
+        "stage": "simulate",
+        "messageContains": "WAIT_MISMATCH length=256 index=17 ",
+        "assertion": {
+          "file": "wait_public_tb.sv"
+        }
+      }
+    },
+    {
+      "id": "output-stall",
+      "config": "byte-divrem/wait-repair.json",
+      "mutations": [
+        {
+          "path": "stream_divrem.sv",
+          "before": "    always @(posedge clk) begin",
+          "after": "    reg [7:0] age;\n    wire waiting = state == TX && !out_ready;\n    always @(posedge clk) age <= rst || !waiting ? 8'd0 : age + 1'b1;\n    always @(posedge clk) begin"
+        },
+        {
+          "path": "stream_divrem.sv",
+          "before": "TX: if (out_ready) begin",
+          "after": "TX: if (out_ready || &age) begin"
+        }
+      ],
+      "failure": {
+        "stage": "simulate",
+        "messageContains": "WAIT_MISMATCH length=256 index=2 ",
+        "assertion": {
+          "file": "wait_public_tb.sv"
+        }
+      }
+    }
+  ]
+}

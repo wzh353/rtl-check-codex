@@ -1,0 +1,185 @@
+{
+  "top": "bank_tb",
+  "sources": [
+    "pango_byte_bank.sv"
+  ],
+  "testbenches": [
+    "bank_tb.sv"
+  ],
+  "passMarker": "BANK_PASS",
+  "repairFiles": [
+    "pango_byte_bank.sv"
+  ],
+  "specification": "pango-timing-spec.txt",
+  "regressions": [
+    {
+      "id": "native-netlist",
+      "top": "bank_timing_tb",
+      "testbenches": [
+        "bank_timing_tb.sv"
+      ],
+      "simulator": {
+        "engine": "modelsim"
+      },
+      "passMarker": "BANK_TIMING_PASS samples=5",
+      "waveform": {
+        "maxEvents": 24,
+        "signals": [
+          "bank_timing_tb.clk",
+          "bank_timing_tb.wr_mask",
+          "bank_timing_tb.wr_data",
+          "bank_timing_tb.rd_en",
+          "bank_timing_tb.expected_at_edge",
+          "bank_timing_tb.rd_data"
+        ]
+      }
+    }
+  ],
+  "synthesis": {
+    "engine": "pango",
+    "top": "byte_bank",
+    "family": "Logos",
+    "device": "PGL50H",
+    "speedGrade": "-6",
+    "package": "FBG484",
+    "ramBlocks": {
+      "DRM": {
+        "min": 1,
+        "max": 1,
+        "physicalSites": {
+          "max": 2
+        }
+      }
+    },
+    "netlistSimulation": {
+      "regression": "native-netlist",
+      "instance": "bank_timing_tb.dut",
+      "timingAnnotation": "sdf",
+      "replayOnTimingFailure": true,
+      "sdfCorners": [
+        "fast",
+        "slow"
+      ],
+      "parallelism": 2
+    },
+    "fdc": "pango-bank-timing.fdc",
+    "timing": {
+      "clocks": {
+        "bank_clk": 40
+      },
+      "clockToOutput": [
+        {
+          "clock": "bank_clk",
+          "port": "rd_data[0]",
+          "maxNs": 14.55
+        },
+        {
+          "clock": "bank_clk",
+          "port": "rd_data[1]",
+          "maxNs": 14.55
+        },
+        {
+          "clock": "bank_clk",
+          "port": "rd_data[2]",
+          "maxNs": 14.55
+        },
+        {
+          "clock": "bank_clk",
+          "port": "rd_data[3]",
+          "maxNs": 14.55
+        },
+        {
+          "clock": "bank_clk",
+          "port": "rd_data[4]",
+          "maxNs": 14.55
+        },
+        {
+          "clock": "bank_clk",
+          "port": "rd_data[5]",
+          "maxNs": 14.55
+        },
+        {
+          "clock": "bank_clk",
+          "port": "rd_data[6]",
+          "maxNs": 14.55
+        },
+        {
+          "clock": "bank_clk",
+          "port": "rd_data[7]",
+          "maxNs": 14.55
+        },
+        {
+          "clock": "bank_clk",
+          "port": "rd_data[8]",
+          "maxNs": 14.55
+        },
+        {
+          "clock": "bank_clk",
+          "port": "rd_data[9]",
+          "maxNs": 14.55
+        },
+        {
+          "clock": "bank_clk",
+          "port": "rd_data[10]",
+          "maxNs": 14.55
+        },
+        {
+          "clock": "bank_clk",
+          "port": "rd_data[11]",
+          "maxNs": 14.55
+        },
+        {
+          "clock": "bank_clk",
+          "port": "rd_data[12]",
+          "maxNs": 14.55
+        },
+        {
+          "clock": "bank_clk",
+          "port": "rd_data[13]",
+          "maxNs": 14.55
+        },
+        {
+          "clock": "bank_clk",
+          "port": "rd_data[14]",
+          "maxNs": 14.55
+        },
+        {
+          "clock": "bank_clk",
+          "port": "rd_data[15]",
+          "maxNs": 14.55
+        }
+      ]
+    }
+  },
+  "validation": [
+    {
+      "id": "all-words-and-masks",
+      "top": "bank_matrix_tb",
+      "testbenches": [
+        "bank_matrix_tb.sv"
+      ],
+      "passMarker": "MATRIX_PASS"
+    }
+  ],
+  "waveformAcceptance": {
+    "observer": "bank_observer.sv",
+    "observerTop": "bank_observer",
+    "signals": [
+      "bank_tb.clk",
+      "bank_tb.wr_addr",
+      "bank_tb.wr_mask",
+      "bank_tb.wr_data",
+      "bank_tb.rd_en",
+      "bank_tb.rd_addr",
+      "bank_tb.rd_data"
+    ],
+    "expectedSource": "testbench",
+    "verifyVcd": true,
+    "locations": {
+      "read": {
+        "file": "bank_tb.sv",
+        "anchor": "if ((rd_data & defined_bits) !== (expected & defined_bits))"
+      }
+    }
+  }
+}

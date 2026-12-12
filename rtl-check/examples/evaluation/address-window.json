@@ -1,0 +1,18 @@
+{
+  "cases": [
+    {
+      "id": "wrapped-limit", "config": "address-window/rtlcheck.json",
+      "mutations": [
+        {"path":"address_window.sv","before":"assign hit = addr >= BASE && {1'b0, delta} < WORDS;","after":"wire [AW-1:0] limit = BASE + WORDS;\n    assign hit = addr >= BASE && addr < limit;"}
+      ],
+      "failure":{"stage":"formal","reason":"assertion_failed","assertion":{"file":"window_formal.sv"}}
+    },
+    {
+      "id": "low-address-alias", "config": "address-window/rtlcheck.json",
+      "mutations": [
+        {"path":"address_window.sv","before":"addr >= BASE && {1'b0, delta} < WORDS","after":"{1'b0, delta} < WORDS"}
+      ],
+      "failure":{"stage":"formal","reason":"assertion_failed","assertion":{"file":"window_formal.sv"}}
+    }
+  ]
+}

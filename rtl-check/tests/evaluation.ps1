@@ -29,9 +29,12 @@ $guard = @{
 }
 $configBytes = (Get-FileHash -LiteralPath $config).Hash
 
-function Invoke-EvaluationTest([object[]]$Cases, [string]$Mode, [int]$Exit, [int]$Timeout = 45, [int]$Parallelism = 1) {
+function Invoke-EvaluationTest([object[]]$Cases, [string]$Mode, [int]$Exit, [int]$Timeout = 45, [int]$Parallelism = 1,
+                               [string]$CaseIds, [switch]$ReuseControls, [switch]$Fast) {
     [IO.File]::WriteAllText($manifest, (ConvertTo-Json -InputObject @{ cases = $Cases } -Depth 8))
-    $raw = & ([Environment]::ProcessPath) -NoProfile -File $cli -Manifest $manifest -Mode $Mode -OutDir $outputRoot -TimeoutSeconds $Timeout -Parallelism $Parallelism -Json
+    $selection = if ($PSBoundParameters.ContainsKey('CaseIds')) { '-CaseId', $CaseIds }
+    $reuse = @(if ($ReuseControls) { '-ReuseControls' }; if ($Fast) { '-Fast' })
+    $raw = & ([Environment]::ProcessPath) -NoProfile -File $cli -Manifest $manifest -Mode $Mode -OutDir $outputRoot -TimeoutSeconds $Timeout -Parallelism $Parallelism -Json @selection @reuse
     $code = $LASTEXITCODE
     $r = ($raw -join "`n") | ConvertFrom-Json -AsHashtable
     if ($code -ne $Exit) { throw "Expected exit $Exit, got $code. $($r.error)" }
@@ -42,6 +45,25 @@ function Invoke-EvaluationTest([object[]]$Cases, [string]$Mode, [int]$Exit, [int
 }
 
 try {
+    $excluded = @{ id = 'unavailable-vendor-case'; config = 'not-installed/vendor.json' }
+    $selected = Invoke-EvaluationTest @($arithmetic, $excluded, $guard) 'check' 0 `
+        -CaseIds 'INDEPENDENT-RESET, wrong-step, wrong-step'
+    $calibrationReport = [IO.File]::ReadAllText($selected.calibrationReport) | ConvertFrom-Json -AsHashtable
+    if (($selected.cases.id -join ',') -cne 'wrong-step,independent-reset' -or
+        ($selected.settings.caseIds -join ',') -cne 'wrong-step,independent-reset' -or
+        $selected.metrics.totalCases -ne 2 -or $selected.metrics.controlsPassed -ne 2 -or
+        $selected.metrics.faultsAtExpectedStage -ne 2 -or $calibrationReport.cases.Count -ne 4 -or
+        $selected.metrics.modelCalls -ne 0) {
+        throw 'Selection must preserve manifest order and calibrate only the chosen cases.'
+    }
+    Write-Host 'PASS Calibrates a selected subset without resolving unselected vendor configurations'
+
+    $missing = Invoke-EvaluationTest @($arithmetic, $excluded) 'check' 2 -CaseIds 'wrong-step,unknown-case'
+    if ($missing.runDirectory -or $missing.metrics.modelCalls -or $missing.error -notmatch "Unknown evaluation case id 'unknown-case'") {
+        throw 'An unknown selection must fail before starting any case.'
+    }
+    Write-Host 'PASS Rejects an unknown selected case before creating run artifacts'
+
     $hold = @{ id = 'missed-hold'; config = 'counter/rtlcheck.json'; mutations = @(@{
         path = 'counter.sv'; before = 'else if (en)'; after = "else if (en || count == 8'd127)"
     }) }
@@ -69,6 +91,52 @@ try {
     }
     Write-Host 'PASS Excludes missing test evidence and DUT-originated errors from testbench detections'
 
+    $printedMismatch = @{
+        id = 'printed-mismatch'
+        config = $hold.config
+        mutations = @(@{
+            path = 'counter.sv'; before = 'endmodule'
+            after = 'initial begin #1; $display("expected=1 actual=2"); $finish; end endmodule'
+        })
+        failure = $arithmetic.failure
+    }
+    $falseMatch = Invoke-EvaluationTest @($printedMismatch) 'check' 1
+    $failure = $falseMatch.cases[0].observedFailure
+    if ($falseMatch.metrics.faultsAtExpectedStage -ne 0 -or $failure.message -notmatch '^Simulation ended without the success line:' -or
+        $failure.message -match 'expected=1 actual=2' -or $failure.assertion) {
+        throw 'A printed phrase must remain distinct from the simulation failure diagnostic.'
+    }
+    Write-Host 'PASS Matches simulation expectations against the failure diagnostic without matching ordinary transcript lines'
+
+    $boundStep = $arithmetic.Clone()
+    $boundStep.failure = @{ stage = 'simulate'; messageContains = 'expected=1 actual=2'; assertion = @{ file = 'counter_tb.sv'; line = 23 } }
+    $boundGuard = $guard.Clone()
+    $boundGuard.failure = $guard.failure.Clone()
+    $boundGuard.failure.assertion = @{ file = 'counter_validation_tb.sv' }
+    $bound = Invoke-EvaluationTest @($boundStep, $boundGuard) 'check' 0 -Parallelism 2
+    $first = $bound.cases[0].observedFailure.assertion
+    if ($bound.metrics.faultsAtExpectedStage -ne 2 -or $first.file -cne 'counter_tb.sv' -or $first.line -ne 23 -or
+        $first.simulationTime -ne 36000 -or $bound.cases[1].observedFailure.assertion.file -cne 'counter_validation_tb.sv') {
+        throw 'The declared public and independent assertion locations must match the actual simulation evidence.'
+    }
+    Write-Host 'PASS Binds calibration to the declared testbench assertion and records its source and time'
+
+    $wrongLine = $boundStep.Clone()
+    $wrongLine.id = 'wrong-assertion-line'
+    $wrongLine.failure = $boundStep.failure.Clone()
+    $wrongLine.failure.assertion = @{ file = 'counter_tb.sv'; line = 22 }
+    $rtlFatal.failure = @{ stage = 'simulate'; messageContains = 'DUT error'; assertion = @{ file = 'counter_tb.sv' } }
+    $unbound = Invoke-EvaluationTest @($wrongLine, $rtlFatal) 'repair' 1 -Parallelism 2
+    if ($unbound.metrics.faultsAtExpectedStage -ne 0 -or $unbound.metrics.modelCalls -ne 0 -or $unbound.repairReport -or
+        $unbound.cases[0].observedFailure.assertion.line -ne 23 -or $unbound.cases[1].observedFailure.assertion -or
+        $unbound.cases[1].observedFailure.message -cne 'DUT error') {
+        throw 'An incorrect assertion line or a DUT-originated fatal must fail calibration before repair.'
+    }
+    $wrongLine.failure.assertion.line = 22.5
+    $badAssertion = Invoke-EvaluationTest @($wrongLine) 'check' 2
+    if ($badAssertion.runDirectory -or $badAssertion.error -notmatch 'assertion\.line') { throw 'Expected a configuration error for a fractional line.' }
+    Write-Host 'PASS Rejects incorrect assertion locations and failures from the RTL before spending a model call'
+
     $withRegression = @{
         top = 'counter'; sources = @('counter.sv'); regressions = @(@{
             id = 'exercise'; top = 'counter_tb'; testbenches = @('counter_tb.sv'); defines = @('REGRESSION_ONLY')
@@ -79,12 +147,14 @@ try {
     $lateCompile = @{ id = 'regression-compile'; config = $path; mutations = @(@{
         path = 'counter.sv'; before = 'endmodule'; after = "``ifdef REGRESSION_ONLY`nmissing_cell child();`n``endif`nendmodule"
     }) }
-    $lateFailure = @{ id = 'regression-detected'; config = $path; mutations = $arithmetic.mutations }
+    $lateFailure = @{ id = 'regression-detected'; config = $path; mutations = $arithmetic.mutations
+        failure = @{ stage = 'regression'; regression = 'exercise'; assertion = @{ file = 'counter_tb.sv' } } }
     $latePass = @{ id = 'regression-survived'; config = $path; mutations = $hold.mutations }
     $late = Invoke-EvaluationTest @($lateCompile, $lateFailure, $latePass) 'testbench' 0 -Parallelism 3
     if (($late.cases.detection.outcome -join ',') -cne 'compile_rejected,public_detected,survived' -or
         $late.cases[0].detection.stage -ne 'compile' -or $late.cases[1].detection.stage -ne 'simulate' -or
-        $late.cases[1].detection.regression -ne 'exercise') {
+        $late.cases[1].detection.regression -ne 'exercise' -or $late.metrics.faultsAtExpectedStage -ne 1 -or
+        $late.cases[1].observedFailure.assertion.file -cne 'counter_tb.sv') {
         throw 'A compile-only primary must preserve the actual regression name, nested stage, and simulation evidence.'
     }
     Write-Host 'PASS Attributes nested compile and simulation results to the actual public regression'
@@ -112,6 +182,41 @@ try {
     }
     Write-Host 'PASS Calibrates controls and injected failures in parallel without modifying fixtures'
 
+    $reused = Invoke-EvaluationTest @($arithmetic, $guard) 'check' 0 -ReuseControls -Parallelism 3
+    $reusedBatch = [IO.File]::ReadAllText($reused.calibrationReport) | ConvertFrom-Json -AsHashtable
+    if (-not $reused.settings.reuseControls -or $reused.metrics.controlRuns -ne 1 -or $reused.metrics.controlReuses -ne 1 -or
+        $reused.metrics.controlsPassed -ne 2 -or $reused.metrics.faultsAtExpectedStage -ne 2 -or
+        ($reusedBatch.cases.id -join ',') -cne 'control-0,fault-0,fault-1' -or
+        $reused.cases[1].controlReusedFrom -cne $arithmetic.id -or
+        $reused.cases[0].control.reportPath -cne $reused.cases[1].control.reportPath -or
+        $reused.cases[0].fault.reportPath -ceq $reused.cases[1].fault.reportPath -or
+        $false -in $reused.cases.controlSnapshotMatched -or $false -in $reused.cases.faultSnapshotMatched) {
+        throw 'A shared passing control must retain independent fault runs and per-case snapshot evidence.'
+    }
+    Write-Host 'PASS Reuses one passing control for identical snapshots and keeps fault runs separate'
+
+    Copy-Item -LiteralPath (Join-Path $root 'counter') -Destination (Join-Path $root 'other-counter') -Recurse
+    $otherProject = $arithmetic.Clone()
+    $otherProject.id = 'other-project'
+    $otherProject.config = 'other-counter/rtlcheck.json'
+    $distinct = Invoke-EvaluationTest @($arithmetic, $otherProject) 'check' 0 -ReuseControls -Parallelism 3
+    if ($distinct.cases[0].controlInputSha256 -cne $distinct.cases[1].controlInputSha256 -or
+        $distinct.metrics.controlRuns -ne 2 -or $distinct.metrics.controlReuses -ne 0 -or
+        $distinct.cases[0].control.reportPath -ceq $distinct.cases[1].control.reportPath) {
+        throw 'Byte-identical controls from different configurations need independent runs.'
+    }
+    Write-Host 'PASS Keeps controls separate for distinct original projects with identical bytes'
+
+    $otherBadControl = $brokenControl.Clone()
+    $otherBadControl.id = 'another-bad-control'
+    $failedShared = Invoke-EvaluationTest @($brokenControl, $otherBadControl) 'testbench' 1 -ReuseControls -Parallelism 3
+    if ($failedShared.metrics.controlRuns -ne 1 -or $failedShared.metrics.controlsPassed -ne 0 -or
+        $failedShared.metrics.modelCalls -ne 0 -or $failedShared.detectionCounts.inconclusive -ne 2 -or
+        ($failedShared.cases.detection.reason -join ',') -cne 'control_failed,control_failed') {
+        throw 'A failed shared control must invalidate all its dependent fault measurements.'
+    }
+    Write-Host 'PASS Marks each case inconclusive when its shared control fails'
+
     $staleManifest = Join-Path $root 'stale.json'
     [IO.File]::WriteAllText($staleManifest, (ConvertTo-Json -InputObject @{ cases = @(@{
         id = 'stale-input'
@@ -128,12 +233,15 @@ try {
     }
     Write-Host 'PASS Rejects a changed batch input before launching the repair workflow'
 
-    $guardOnly = Invoke-EvaluationTest @($guard) 'repair' 0 -Parallelism 2
+    $guardOnly = Invoke-EvaluationTest @($excluded, $guard) 'repair' 0 -Parallelism 2 -CaseIds $guard.id -Fast
     $guardCalibration = [IO.File]::ReadAllText($guardOnly.calibrationReport) | ConvertFrom-Json -AsHashtable
     $guardRepair = [IO.File]::ReadAllText($guardOnly.repairReport) | ConvertFrom-Json -AsHashtable
     if ($guardOnly.metrics.guardChecksPassed -ne 1 -or $guardOnly.metrics.modelCalls -ne 0 -or
         $guardOnly.cases[0].repair.status -ne 'failed' -or $guardOnly.cases[0].repair.stopReason -ne 'validation_failed' -or
         $guardCalibration.settings.parallelism -ne 2 -or $guardRepair.settings.parallelism -ne 1 -or
+        $guardOnly.settings.requestedServiceTier -cne 'priority' -or $guardRepair.settings.requestedServiceTier -cne 'priority' -or
+        $guardCalibration.settings.Contains('requestedServiceTier') -or
+        (Get-Content -Raw -LiteralPath $guardOnly.cases[0].repair.reportPath | ConvertFrom-Json).requestedServiceTier -cne 'priority' -or
         -not $guardOnly.cases[0].repairSnapshotMatched) {
         throw 'A holdout-only defect must stay rejected during serial repair after parallel calibration.'
     }
@@ -202,6 +310,37 @@ try {
         throw 'Empty include directories defined only by a suite must survive relocation.'
     }
     Write-Host 'PASS Preserves suite-local include directories in the evaluation replicas'
+
+    $ramCases = Join-Path $toolRoot 'examples/evaluation/ram-validation.json'
+    $raw = & ([Environment]::ProcessPath) -NoProfile -File $cli -Manifest $ramCases -Mode check -OutDir $outputRoot -ReuseControls -Parallelism 2 -Json
+    $exitCode = $LASTEXITCODE
+    $ram = ($raw -join "`n") | ConvertFrom-Json -AsHashtable
+    if ($exitCode -ne 0 -or $ram.metrics.faultsAtExpectedStage -ne 3 -or $ram.metrics.controlRuns -ne 1 -or
+        $ram.metrics.modelCalls -ne 0 -or ($ram.cases[0..1].observedFailure.validation -join ',') -cne 'top-byte-write-first,top-byte-read-first') {
+        throw "Named validation failure calibration failed. Exit $exitCode. $($ram.error)"
+    }
+    $control = Get-Content -LiteralPath $ram.cases[0].control.reportPath -Raw | ConvertFrom-Json -AsHashtable
+    $forward = Get-Content -LiteralPath $ram.cases[0].fault.reportPath -Raw | ConvertFrom-Json -AsHashtable
+    $masked = Get-Content -LiteralPath $ram.cases[1].fault.reportPath -Raw | ConvertFrom-Json -AsHashtable
+    if ($control.validation.status -ne 'passed' -or $control.validation.configuredCount -ne 3 -or
+        $control.validation.passedCount -ne 3 -or ($control.validation.cases.id -join ',') -cne 'address-bounds,top-byte-write-first,top-byte-read-first' -or
+        $forward.initial.regressionsPassed -ne 3 -or $forward.validation.passedCount -ne 1 -or $forward.validation.cases.Count -ne 2 -or
+        $masked.initial.regressionsPassed -ne 3 -or $masked.validation.passedCount -ne 2 -or $masked.validation.cases.Count -ne 3 -or
+        $masked.validation.failedCase -cne 'top-byte-read-first' -or
+        $masked.validation.cases[2].check.firstError.inputFile -cne 'byte_ram_high_byte_tb.sv') {
+        throw 'Named validation must keep ordered case results and stop at the first actual failing test.'
+    }
+    Write-Host 'PASS Calibrates exact named independent RAM failures after successful public regressions'
+
+    $raw = & ([Environment]::ProcessPath) -NoProfile -File $cli -Manifest $ramCases -Mode testbench -CaseId 'drops-fifth-masked-byte' -OutDir $outputRoot -Json
+    $exitCode = $LASTEXITCODE
+    $audit = ($raw -join "`n") | ConvertFrom-Json -AsHashtable
+    $detection = $audit.cases[0].detection
+    if ($exitCode -ne 0 -or $detection.outcome -cne 'validation_only' -or $detection.validation -cne 'top-byte-read-first' -or
+        $detection.file -cne 'byte_ram_high_byte_tb.sv' -or $audit.metrics.modelCalls -ne 0) {
+        throw 'The audit must retain the detecting named holdout and its assertion location.'
+    }
+    Write-Host 'PASS Attributes a testbench-only detection to the actual independent case'
 }
 finally {
     $tempRoot = [IO.Path]::GetFullPath([IO.Path]::GetTempPath()).TrimEnd([IO.Path]::DirectorySeparatorChar)
@@ -210,4 +349,4 @@ finally {
         Remove-Item -LiteralPath $resolved -Recurse -Force
     }
 }
-Write-Host '13 evaluation tests passed.'
+Write-Host '23 evaluation tests passed.'

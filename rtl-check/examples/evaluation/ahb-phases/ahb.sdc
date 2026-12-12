@@ -1,0 +1,5 @@
+create_clock -name ahb_clk -period 20.000 [get_ports {HCLK}]
+set_input_delay -clock [get_clocks {ahb_clk}] -min 1.000 [get_ports {HRESETn HSEL HTRANS[*] HADDR[*] HWRITE HWDATA[*] HREADY}]
+set_input_delay -clock [get_clocks {ahb_clk}] -max 4.000 [get_ports {HRESETn HSEL HTRANS[*] HADDR[*] HWRITE HWDATA[*] HREADY}]
+set_output_delay -clock [get_clocks {ahb_clk}] -min 0.000 [get_ports {HREADYOUT HRDATA[*] HRESP write_commit}]
+set_output_delay -clock [get_clocks {ahb_clk}] -max 7.000 [get_ports {HREADYOUT HRDATA[*] HRESP write_commit}]

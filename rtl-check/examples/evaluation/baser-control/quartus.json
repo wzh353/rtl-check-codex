@@ -1,0 +1,27 @@
+{
+  "top": "baser_control_tb",
+  "sources": [
+    "baser_block_decoder.sv"
+  ],
+  "specification": "spec.txt",
+  "repairFiles": [
+    "baser_block_decoder.sv"
+  ],
+  "testbenches": [
+    "baser_control_tb.sv"
+  ],
+  "passMarker": "BASER_CONTROL_PASS steps=16 inputs=9 outputs=8 words=11",
+  "synthesis": {
+    "engine": "quartus",
+    "top": "baser_block_decoder",
+    "family": "Cyclone IV E",
+    "device": "EP4CE115F29C7",
+    "netlistSimulation": {
+      "instance": "baser_control_tb.dut",
+      "libraries": [
+        "altera_primitives.v",
+        "cycloneive_atoms.v"
+      ]
+    }
+  }
+}

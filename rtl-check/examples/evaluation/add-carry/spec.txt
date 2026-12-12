@@ -1,0 +1,3 @@
+The unsigned WIDTH-bit adder produces the full sum's carry bit. When saturate is
+high and the full sum carries, sum is all ones. Otherwise sum is the low WIDTH
+bits of the full sum. Both outputs are combinational.

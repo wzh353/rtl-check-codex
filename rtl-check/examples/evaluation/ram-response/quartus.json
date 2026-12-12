@@ -1,0 +1,53 @@
+{
+  "top": "ram_response_tb",
+  "sources": [
+    "ram_response.sv"
+  ],
+  "testbenches": [
+    "ram_response_tb.sv"
+  ],
+  "specification": "spec.txt",
+  "repairFiles": [
+    "ram_response.sv"
+  ],
+  "passMarker": "RAM_RESPONSE_PASS steps=19 requests=8 responses=6 flushed=2",
+  "regressions": [
+    {
+      "id": "physical-matrix",
+      "top": "ram_response_scoreboard_tb",
+      "testbenches": [
+        "ram_response_scoreboard_tb.sv"
+      ],
+      "passMarker": "RAM_RESPONSE_MATRIX_PASS"
+    }
+  ],
+  "synthesis": {
+    "engine": "quartus",
+    "top": "ram_response",
+    "family": "Cyclone IV E",
+    "device": "EP4CE22F17C6",
+    "ramBlocks": {
+      "M9K": {
+        "min": 1,
+        "max": 1
+      }
+    },
+    "ramInstances": {
+      "altsyncram:mem_rtl_0": {
+        "mode": "Simple Dual Port",
+        "portADepth": 512,
+        "portAWidth": 16,
+        "portBDepth": 512,
+        "portBWidth": 16
+      }
+    },
+    "netlistSimulation": {
+      "regression": "physical-matrix",
+      "instance": "ram_response_scoreboard_tb.dut",
+      "libraries": [
+        "altera_primitives.v",
+        "cycloneive_atoms.v"
+      ]
+    }
+  }
+}

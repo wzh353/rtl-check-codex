@@ -1,0 +1,33 @@
+{
+  "top": "xgmii_fcs_tb",
+  "sources": [
+    "xgmii_frame_check64.sv"
+  ],
+  "supportFiles": [
+    "xgmii_wire_vectors.svh"
+  ],
+  "includeDirs": [
+    "."
+  ],
+  "specification": "spec.txt",
+  "repairFiles": [
+    "xgmii_frame_check64.sv"
+  ],
+  "testbenches": [
+    "xgmii_fcs_tb.sv"
+  ],
+  "passMarker": "XGMII_FCS_PASS steps=37 inputs=31 outputs=3 observations=5",
+  "synthesis": {
+    "engine": "quartus",
+    "top": "xgmii_frame_check64",
+    "family": "Cyclone IV E",
+    "device": "EP4CE115F29C7",
+    "netlistSimulation": {
+      "instance": "xgmii_fcs_tb.dut",
+      "libraries": [
+        "altera_primitives.v",
+        "cycloneive_atoms.v"
+      ]
+    }
+  }
+}

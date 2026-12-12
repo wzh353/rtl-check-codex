@@ -1,0 +1,50 @@
+{
+  "top": "spi_wire_tb",
+  "sources": ["spi_wire_rx.sv"],
+  "testbenches": ["spi_wire_tb.sv"],
+  "specification": "spec.txt",
+  "repairFiles": ["spi_wire_rx.sv"],
+  "parameters": {"SPI_MODE": 1, "WORD_BITS": 8, "LSB_FIRST": 0},
+  "passMarker": "SPI_WIRE_PASS words=5",
+  "validation": {
+    "top": "spi_wire_matrix_tb",
+    "testbenches": ["spi_wire_matrix_tb.sv"],
+    "parameters": {"SPI_MODE": 1, "WORD_BITS": 8, "LSB_FIRST": 0},
+    "passMarker": "SPI_MATRIX_PASS words=64"
+  },
+  "waveformAcceptance": {
+    "expectedSource": "testbench",
+    "verifyVcd": true,
+    "icarusAssertion": {"randomSeeds": {}},
+    "signals": [
+      "spi_wire_tb.clk", "spi_wire_tb.rst_n", "spi_wire_tb.cs_n", "spi_wire_tb.sclk",
+      "spi_wire_tb.mosi", "spi_wire_tb.miso", "spi_wire_tb.rx_valid", "spi_wire_tb.rx_word"
+    ],
+    "vcdDriveEvent": {
+      "file": "spi_wire_tb.sv",
+      "anchor": "{rst_n,cs_n,sclk,mosi,miso} = {reset_n,select_n,clock_level,data,peer};",
+      "signals": ["spi_wire_tb.rst_n", "spi_wire_tb.cs_n", "spi_wire_tb.sclk", "spi_wire_tb.mosi", "spi_wire_tb.miso"]
+    },
+    "locations": {
+      "receiver": {
+        "file": "spi_wire_tb.sv",
+        "anchor": "if (rx_valid !== expected_valid || rx_word !== expected_word)",
+        "vcdSampleEvent": {"signals": ["spi_wire_tb.rx_valid", "spi_wire_tb.rx_word"]}
+      }
+    },
+    "spi": {
+      "sclk": "spi_wire_tb.sclk",
+      "chipSelect": {"signal": "spi_wire_tb.cs_n", "active": 0},
+      "mosi": "spi_wire_tb.mosi",
+      "miso": "spi_wire_tb.miso",
+      "reset": {"signal": "spi_wire_tb.rst_n", "active": 0},
+      "mode": 1,
+      "wordBits": 8,
+      "bitOrder": "msb_first",
+      "publication": {
+        "location": "receiver", "valid": "spi_wire_tb.rx_valid", "data": "spi_wire_tb.rx_word",
+        "line": "mosi", "requireSameDrive": true
+      }
+    }
+  }
+}

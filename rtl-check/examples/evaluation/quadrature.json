@@ -1,0 +1,5 @@
+{
+  "cases":[{"id":"two-pin-jump-goes-unreported","config":"quadrature/rtlcheck.json",
+    "mutations":[{"path":"quadrature.sv","before":"default: invalid <= (previous ^ current) == 2'b11;","after":"default: invalid <= 1'b0;"}],
+    "failure":{"stage":"simulate","assertion":{"file":"quadrature_tb.sv"},"messageContains":"Two-pin jump"}}]
+}

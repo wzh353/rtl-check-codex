@@ -57,6 +57,14 @@ try {
     }
     Write-Host 'PASS Checks constrained native Gowin timing before independent acceptance'
 
+    $settings.synthesis.timing.clocks.sys_clk = @{ periodNs = 20; minSetupSlackNs = 1 }
+    $unsupported = Invoke-GowinTimingCheck 2
+    if ($unsupported.error -notmatch 'Use a numeric period' -or $unsupported.initial) {
+        throw 'A per-clock margin must not be silently dropped when Gowin has only global path limits.'
+    }
+    $settings.synthesis.timing.clocks.sys_clk = 20
+    Write-Host 'PASS Rejects per-clock margins with the global Gowin timing report'
+
     $textReport = [IO.File]::ReadAllText($timing.reportPath)
     $core = $textReport.IndexOf('Note:Core Timing Report', [StringComparison]::Ordinal)
     $end = $textReport.IndexOf('3.1.2 Hold Paths Table', $core, [StringComparison]::Ordinal)
@@ -122,4 +130,4 @@ finally {
         Remove-Item -LiteralPath $resolved -Recurse -Force
     }
 }
-Write-Host '7 Gowin timing tests passed.'
+Write-Host '8 Gowin timing tests passed.'

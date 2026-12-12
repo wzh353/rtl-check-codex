@@ -1,0 +1,42 @@
+{
+  "top": "mixed_width_ram_tb",
+  "sources": ["mixed_width_ram.sv"],
+  "testbenches": ["mixed_width_ram_tb.sv"],
+  "specification": "spec.txt",
+  "passMarker": "MIXED_WIDTH_PASS samples=10",
+  "repairFiles": ["mixed_width_ram.sv"],
+  "synthesis": {
+    "engine": "quartus",
+    "top": "mixed_width_ram",
+    "family": "Cyclone IV E",
+    "device": "EP4CE22F17C6",
+    "defines": ["QUARTUS_NATIVE_MIXED_WIDTH_RAM"],
+    "ramBlocks": {"M9K": {"min": 1, "max": 1}},
+    "ramInstances": {
+      "altsyncram:storage": {
+        "type": "M9K",
+        "mode": "Simple Dual Port",
+        "clockMode": "Single Clock",
+        "portADepth": 256,
+        "portAWidth": 8,
+        "portBDepth": 64,
+        "portBWidth": 32,
+        "mixedPortReadDuringWrite": "Old data"
+      }
+    },
+    "netlistSimulation": {
+      "regression": "physical-sweep",
+      "instance": "mixed_width_ram_sweep_tb.dut",
+      "libraries": ["altera_primitives.v", "cycloneive_atoms.v"]
+    }
+  },
+  "regressions": [
+    {
+      "id": "physical-sweep",
+      "top": "mixed_width_ram_sweep_tb",
+      "testbenches": ["mixed_width_ram_sweep_tb.sv"],
+      "simulator": {"engine": "modelsim"},
+      "passMarker": "MIXED_WIDTH_SWEEP_PASS comparisons=1088"
+    }
+  ]
+}

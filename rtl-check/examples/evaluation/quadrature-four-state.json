@@ -1,0 +1,12 @@
+{
+  "cases": [{
+    "id":"enumerated-diagonals-lose-unknowns",
+    "config":"quadrature/four-state.json",
+    "mutations":[{
+      "path":"quadrature.sv",
+      "before":"default: invalid <= (previous ^ current) == 2'b11;",
+      "after":"4'b0011, 4'b0110, 4'b1001, 4'b1100: invalid <= 1'b1;\n                default: invalid <= 1'b0;"
+    }],
+    "failure":{"stage":"regression","regression":"four-state-phase-pairs","messageContains":"four-state pair"}
+  }]
+}

@@ -1,0 +1,147 @@
+{
+  "testbenchProfiles": [
+    {
+      "validation": false,
+      "id": "public"
+    },
+    {
+      "validation": [
+        "packets"
+      ],
+      "id": "packets"
+    },
+    {
+      "validation": [
+        "packets",
+        "spot"
+      ],
+      "id": "spot"
+    },
+    {
+      "validation": true,
+      "id": "sweep"
+    }
+  ],
+  "cases": [
+    {
+      "id": "input-gap",
+      "config": "byte-divrem/wait.json",
+      "mutations": [
+        {
+          "path": "stream_divrem.sv",
+          "before": "    always @(posedge clk) begin",
+          "after": "    reg [7:0] age;\n    wire waiting = state == RX && pos != 0 && !in_valid;\n    always @(posedge clk) age <= rst || !waiting ? 8'd0 : age + 1'b1;\n    always @(posedge clk) begin"
+        },
+        {
+          "path": "stream_divrem.sv",
+          "before": "        end else case (state)",
+          "after": "        end else if (waiting && &age) pos <= 0; else case (state)"
+        }
+      ],
+      "failure": {
+        "stage": "validation",
+        "messageContains": "WAIT_MISMATCH length=256 index=17 ",
+        "assertion": {
+          "file": "wait_public_tb.sv"
+        },
+        "validation": "spot"
+      }
+    },
+    {
+      "id": "output-stall",
+      "config": "byte-divrem/wait.json",
+      "mutations": [
+        {
+          "path": "stream_divrem.sv",
+          "before": "    always @(posedge clk) begin",
+          "after": "    reg [7:0] age;\n    wire waiting = state == TX && !out_ready;\n    always @(posedge clk) age <= rst || !waiting ? 8'd0 : age + 1'b1;\n    always @(posedge clk) begin"
+        },
+        {
+          "path": "stream_divrem.sv",
+          "before": "TX: if (out_ready) begin",
+          "after": "TX: if (out_ready || &age) begin"
+        }
+      ],
+      "failure": {
+        "stage": "validation",
+        "messageContains": "WAIT_MISMATCH length=256 index=2 ",
+        "assertion": {
+          "file": "wait_public_tb.sv"
+        },
+        "validation": "spot"
+      }
+    },
+    {
+      "id": "rx-timeout",
+      "config": "byte-divrem/wait.json",
+      "mutations": [
+        {
+          "path": "stream_divrem.sv",
+          "before": "    always @(posedge clk) begin",
+          "after": "    reg [9:0] age;\n    wire waiting = state == RX && pos == 16 && !in_valid;\n    always @(posedge clk) age <= rst || !waiting ? 0 : (&age ? age : age + 1'b1);\n    always @(posedge clk) begin"
+        },
+        {
+          "path": "stream_divrem.sv",
+          "before": "RX: if (in_valid) begin",
+          "after": "RX: if (in_valid || &age) begin"
+        }
+      ],
+      "failure": {
+        "stage": "validation",
+        "validation": "sweep",
+        "assertion": {
+          "file": "wait_tb.sv"
+        },
+        "messageContains": "HOLD_HANDSHAKE length=1024 slot=16"
+      }
+    },
+    {
+      "id": "last-timeout",
+      "config": "byte-divrem/wait.json",
+      "mutations": [
+        {
+          "path": "stream_divrem.sv",
+          "before": "    always @(posedge clk) begin",
+          "after": "    reg [11:0] age;\n    wire waiting = state == TX && pos == 15 && !out_ready;\n    always @(posedge clk) age <= rst || !waiting ? 0 : (&age ? age : age + 1'b1);\n    always @(posedge clk) begin"
+        },
+        {
+          "path": "stream_divrem.sv",
+          "before": "TX: if (out_ready) begin",
+          "after": "TX: if (out_ready || &age) begin"
+        }
+      ],
+      "failure": {
+        "stage": "validation",
+        "validation": "sweep",
+        "assertion": {
+          "file": "wait_tb.sv"
+        },
+        "messageContains": "HOLD_HANDSHAKE length=4096 slot=15"
+      }
+    },
+    {
+      "id": "reset-priority",
+      "config": "byte-divrem/wait.json",
+      "mutations": [
+        {
+          "path": "stream_divrem.sv",
+          "before": "    always @(posedge clk) begin",
+          "after": "    reg [9:0] age;\n    wire waiting = state == TX && !out_ready;\n    always @(posedge clk) age <= rst || !waiting ? 0 : (&age ? age : age + 1'b1);\n    always @(posedge clk) begin"
+        },
+        {
+          "path": "stream_divrem.sv",
+          "before": "        if (rst) begin",
+          "after": "        if (rst && &age) state <= TX; else if (rst) begin"
+        }
+      ],
+      "failure": {
+        "stage": "validation",
+        "validation": "sweep",
+        "assertion": {
+          "file": "wait_tb.sv"
+        },
+        "messageContains": "HOLD_HANDSHAKE length=1024 slot=0"
+      }
+    }
+  ]
+}

@@ -1,0 +1,40 @@
+{
+  "cases": [
+    {
+      "id": "skips-setup-phase",
+      "config": "apb/rtlcheck.json",
+      "mutations": [{ "path": "request_to_apb.sv", "before": "assign penable = state == ACCESS;", "after": "assign penable = psel;" }],
+      "failure": { "stage": "simulate", "messageContains": "phase mismatch in setup", "assertion": { "file": "apb_adapter_tb.sv" } }
+    },
+    {
+      "id": "completes-before-pready",
+      "config": "apb/rtlcheck.json",
+      "mutations": [{ "path": "request_to_apb.sv", "before": "ACCESS: if (pready) begin", "after": "ACCESS: begin" }],
+      "failure": { "stage": "regression", "regression": "wait-states", "messageContains": "phase mismatch while waiting for PREADY", "assertion": { "file": "apb_adapter_tb.sv", "line": 21 } }
+    },
+    {
+      "id": "uses-live-address-during-wait",
+      "config": "apb/rtlcheck.json",
+      "mutations": [{ "path": "request_to_apb.sv", "before": "assign paddr = addr_q;", "after": "assign paddr = penable && !pready ? req_addr : addr_q;" }],
+      "failure": { "stage": "regression", "regression": "wait-states", "messageContains": "request changed at access entry", "assertion": { "file": "apb_adapter_tb.sv" } }
+    },
+    {
+      "id": "drops-peripheral-error",
+      "config": "apb/rtlcheck.json",
+      "mutations": [{ "path": "request_to_apb.sv", "before": "resp_error <= pslverr;", "after": "resp_error <= 1'b0;" }],
+      "failure": { "stage": "regression", "regression": "held-response", "messageContains": "response mismatch at completion expected_error=1 actual_error=0", "assertion": { "file": "apb_adapter_tb.sv" } }
+    },
+    {
+      "id": "held-response-follows-slave",
+      "config": "apb/rtlcheck.json",
+      "mutations": [{ "path": "request_to_apb.sv", "before": "assign resp_data = data_q;", "after": "assign resp_data = resp_ready ? data_q : prdata;" }],
+      "failure": { "stage": "regression", "regression": "held-response", "messageContains": "response mismatch while upstream stalls", "assertion": { "file": "apb_adapter_tb.sv" } }
+    },
+    {
+      "id": "reset-stalls-with-apb",
+      "config": "apb/rtlcheck.json",
+      "mutations": [{ "path": "request_to_apb.sv", "before": "if (!rst_n) begin", "after": "if (!rst_n && pready) begin" }],
+      "failure": { "stage": "validation", "messageContains": "reset failed to discard a waiting access", "assertion": { "file": "apb_reset_tb.sv" } }
+    }
+  ]
+}

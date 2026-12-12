@@ -1,0 +1,44 @@
+{
+  "testbenchProfiles": [
+    { "id": "public", "regressions": [], "validation": false },
+    { "id": "independent", "regressions": [], "validation": ["all-phases"] }
+  ],
+  "cases": [
+    {
+      "id": "misses-complementary-comma",
+      "config": "comma-align/rtlcheck.json",
+      "mutations": [{ "path": "comma_align.sv", "before": "window[offset +: 10] == COMMA_A || window[offset +: 10] == COMMA_B", "after": "window[offset +: 10] == COMMA_A" }],
+      "failure": { "stage": "simulate", "messageContains": "Confirm with complementary comma expected lock=1 phase=3 valid=1 word=283 actual lock=0", "assertion": { "file": "comma_align_tb.sv" } }
+    },
+    {
+      "id": "locks-on-one-comma",
+      "config": "comma-align/rtlcheck.json",
+      "mutations": [{ "path": "comma_align.sv", "before": "if (pending && phase == candidate) begin", "after": "if (1'b1) begin" }],
+      "failure": { "stage": "simulate", "messageContains": "First cross-boundary comma expected lock=0 phase=0 valid=0 word=000 actual lock=1", "assertion": { "file": "comma_align_tb.sv" } }
+    },
+    {
+      "id": "moves-history-on-idle",
+      "config": "comma-align/rtlcheck.json",
+      "mutations": [{ "path": "comma_align.sv", "before": "if (rx_valid) begin", "after": "if (1'b1) begin" }],
+      "failure": { "stage": "simulate", "messageContains": "Confirm with complementary comma expected lock=1 phase=3 valid=1 word=283 actual lock=0", "assertion": { "file": "comma_align_tb.sv" } }
+    },
+    {
+      "id": "omits-phase-nine",
+      "config": "comma-align/rtlcheck.json",
+      "mutations": [{ "path": "comma_align.sv", "before": "offset < 10; offset++", "after": "offset < 9; offset++" }],
+      "failure": { "stage": "validation", "validation": "all-phases", "messageContains": "Confirm offset 9 polarity 0 expected lock=1 valid=1 offset=9 word=283 actual lock=0", "assertion": { "file": "comma_matrix_tb.sv" } }
+    },
+    {
+      "id": "counts-ambiguous-window",
+      "config": "comma-align/rtlcheck.json",
+      "mutations": [{ "path": "comma_align.sv", "before": "found_comma && !multiple_commas", "after": "found_comma" }],
+      "failure": { "stage": "validation", "validation": "all-phases", "messageContains": "Ambiguous window must not supply first confirmation expected lock=0 valid=0 offset=0 word=000 actual lock=1", "assertion": { "file": "comma_matrix_tb.sv" } }
+    },
+    {
+      "id": "retains-confirmation-across-noncomma",
+      "config": "comma-align/rtlcheck.json",
+      "mutations": [{ "path": "comma_align.sv", "before": "end else begin\n                        pending <= 1'b0;", "after": "end else begin\n                        pending <= pending;" }],
+      "failure": { "stage": "validation", "validation": "all-phases", "messageContains": "Separated commas must not lock expected lock=0 valid=0 offset=0 word=000 actual lock=1", "assertion": { "file": "comma_matrix_tb.sv" } }
+    }
+  ]
+}

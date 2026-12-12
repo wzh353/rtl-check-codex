@@ -1,0 +1,28 @@
+{
+  "top": "blink_timing_tb",
+  "sources": ["mes50hp_blink.v"],
+  "testbenches": ["blink_timing_tb.sv"],
+  "repairFiles": ["mes50hp_blink.v"],
+  "specification": "spec.txt",
+  "simulator": {"engine": "modelsim"},
+  "parameters": {"SAMPLE_NS": 15},
+  "waveform": {"signals": ["blink_timing_tb.clk", "blink_timing_tb.rst_n", "blink_timing_tb.expected_led", "blink_timing_tb.led"]},
+  "validation": {
+    "top": "blink_holdout",
+    "testbenches": ["blink_holdout.sv"],
+    "passMarker": "PANGO_BLINK_HOLDOUT_PASS"
+  },
+  "synthesis": {
+    "engine": "pango",
+    "top": "mes50hp_blink",
+    "family": "Logos",
+    "device": "PGL50H",
+    "speedGrade": "-6",
+    "package": "FBG484",
+    "parameters": {"COUNTER_BITS": 3},
+    "fdc": "mes50hp.fdc",
+    "board": {"requireAllPins": true},
+    "timing": {"clocks": {"board_clk": 20}},
+    "netlistSimulation": {"instance": "blink_timing_tb.dut", "timingAnnotation": "sdf"}
+  }
+}

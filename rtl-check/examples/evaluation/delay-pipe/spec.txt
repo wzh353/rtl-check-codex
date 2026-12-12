@@ -1,0 +1,5 @@
+The two registers carry the valid bit and four data bits together. At each
+rising edge after reset the first stage captures the input and the second
+stage captures the previous first stage. The second stage drives the output.
+Data propagates even when valid is low. Active-low synchronous reset clears
+the decoded contents of both stages and the decoded power-up value is zero.

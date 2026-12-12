@@ -1,0 +1,20 @@
+{
+  "cases": [
+    {
+      "id": "encoded-parallel-led-skew",
+      "config": "pango-led-bus/rtlcheck.json",
+      "mutations": [
+        {
+          "path": "output_counter.v",
+          "before": "    assign led = count;",
+          "after": "    reg encoded_high;\n    always @(posedge clk) begin\n        if (!reset_sync[1]) encoded_high <= 1'b0;\n        else                encoded_high <= next_count[2] ^ next_count[0];\n    end\n\n    assign led = {encoded_high ^ count[0], count[1:0]};"
+        }
+      ],
+      "failure": {
+        "stage": "timing",
+        "reason": "output_bus_skew_violation",
+        "messageContains": "PDS output bus 'led' at the slow corner"
+      }
+    }
+  ]
+}

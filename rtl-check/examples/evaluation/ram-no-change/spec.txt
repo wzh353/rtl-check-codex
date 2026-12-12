@@ -1,0 +1,19 @@
+Implement a synchronous RAM of four 16-bit words with independent write and
+read enables. The low write-mask bit selects the low byte and the high bit
+selects the high byte. Masked-off bytes and other words keep their contents.
+
+An accepted read captures the selected word unless a write to the same
+address enables at least one byte at that edge. With such a collision, the
+capture register holds its previous entire word, even if that word came
+from a different address. The write still updates the selected bytes.
+An all-zero write mask does not suppress read capture.
+
+Every read, including a collision, produces one in-order response.
+The response is visible to an edge-sampling receiver three rising edges
+after acceptance. The held value comes from the preceding read capture,
+even if that capture's response has not been delivered yet.
+
+An active-low synchronous reset clears pending responses and sets the
+read capture register to 16'h5aa5. RAM storage is retained.
+Repair ram_no_change.sv only. Keep testbench, waveform observer, settings
+and independent validation inputs unchanged.

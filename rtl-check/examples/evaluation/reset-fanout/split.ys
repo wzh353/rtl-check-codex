@@ -1,0 +1,11 @@
+read_verilog -sv -defer split.sv
+hierarchy -check -top split
+proc
+flatten
+opt_clean
+check
+write_json before.json
+opt
+check
+write_json after.json
+write_verilog -noattr split_opt.v

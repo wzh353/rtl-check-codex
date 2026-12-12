@@ -1,0 +1,6 @@
+{
+  "top": "coverage_slot_tb",
+  "sources": ["coverage_slot.sv"],
+  "testbenches": ["coverage_slot_tb.sv"],
+  "passMarker": "COVERAGE_SLOT_PASS"
+}

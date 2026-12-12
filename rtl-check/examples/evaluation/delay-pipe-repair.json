@@ -1,0 +1,15 @@
+{
+  "cases": [
+    {
+      "id": "reachable-pipeline-valid",
+      "config": "delay-pipe/with-replay.json",
+      "mutations": [{ "path": "delay_pipe.sv", "before": "first <= {in_valid, in_data}", "after": "first <= {in_valid && in_data != 4'hd, in_data}" }],
+      "failure": {
+        "stage": "regression",
+        "regression": "reachable-valid",
+        "assertion": { "file": "delay_pipe_replay_tb.sv" },
+        "messageContains": "pipeline step 4"
+      }
+    }
+  ]
+}

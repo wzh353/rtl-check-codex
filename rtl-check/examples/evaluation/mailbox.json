@@ -1,0 +1,22 @@
+{
+  "cases": [
+    {
+      "id": "acknowledges-before-consumption",
+      "config": "mailbox/rtlcheck.json",
+      "mutations": [{ "path": "cdc_mailbox.sv", "before": "dst_data  <= held_data;", "after": "dst_data  <= held_data;\n                acknowledge_toggle <= request_seen;" }],
+      "failure": { "stage": "simulate", "messageContains": "source accepted while an earlier word was pending" }
+    },
+    {
+      "id": "acknowledges-only-high-phase",
+      "config": "mailbox/rtlcheck.json",
+      "mutations": [{ "path": "cdc_mailbox.sv", "before": "acknowledge_toggle <= request_seen;", "after": "acknowledge_toggle <= 1'b1;" }],
+      "failure": { "stage": "simulate", "messageContains": "destination transfer mismatch" }
+    },
+    {
+      "id": "bypasses-second-request-sample",
+      "config": "mailbox/rtlcheck.json",
+      "mutations": [{ "path": "cdc_mailbox.sv", "before": "!dst_valid && request_seen != acknowledge_toggle", "after": "!dst_valid && request_meta != acknowledge_toggle" }],
+      "failure": { "stage": "validation", "messageContains": "destination exposed data before two request samples completed" }
+    }
+  ]
+}

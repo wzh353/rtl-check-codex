@@ -1,0 +1,42 @@
+{
+  "top": "comma_align_tb",
+  "sources": ["comma_align.sv"],
+  "testbenches": ["comma_align_tb.sv"],
+  "specification": "spec.txt",
+  "passMarker": "COMMA_PUBLIC_PASS checks=11",
+  "repairFiles": ["comma_align.sv"],
+  "validation": [
+    {
+      "id": "all-phases",
+      "top": "comma_matrix_tb",
+      "testbenches": ["comma_matrix_tb.sv"],
+      "passMarker": "COMMA_MATRIX_PASS phases=20 checks=182"
+    }
+  ],
+  "waveformAcceptance": {
+    "observer": "comma_observer.sv",
+    "observerTop": "comma_observer",
+    "expectedSource": "testbench",
+    "verifyVcd": true,
+    "signals": ["comma_align_tb.clk", "comma_align_tb.rst_n", "comma_align_tb.rx_valid", "comma_align_tb.rx_raw",
+      "comma_align_tb.locked", "comma_align_tb.align_phase", "comma_align_tb.aligned_valid", "comma_align_tb.aligned_word"],
+    "vcdDriveEvent": {
+      "file": "comma_align_tb.sv",
+      "anchor": "rx_raw = raw;",
+      "trigger": "comma_align_tb.drove",
+      "signals": ["comma_align_tb.rst_n", "comma_align_tb.rx_valid", "comma_align_tb.rx_raw"],
+      "slots": 1
+    },
+    "locations": {
+      "boundary": {
+        "file": "comma_align_tb.sv",
+        "anchor": "if ({locked, align_phase, aligned_valid, aligned_word} !== expected)",
+        "vcdSampleEvent": {
+          "trigger": "comma_align_tb.checked",
+          "signals": ["comma_align_tb.locked", "comma_align_tb.align_phase", "comma_align_tb.aligned_valid", "comma_align_tb.aligned_word"],
+          "slots": 1
+        }
+      }
+    }
+  }
+}

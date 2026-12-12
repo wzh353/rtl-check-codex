@@ -1,0 +1,40 @@
+{
+  "top": "baser_payload_loop",
+  "sources": [
+    "baser_payload_codec.sv",
+    "baser_payload_loop.sv"
+  ],
+  "specification": "spec.txt",
+  "repairFiles": [
+    "baser_payload_codec.sv"
+  ],
+  "parameters": {
+    "DATA_WIDTH": 16
+  },
+  "formal": {
+    "top": "baser_scrambler_formal",
+    "sources": [
+      "baser_scrambler_formal.sv"
+    ],
+    "clock": "clk",
+    "depth": 9,
+    "requiredCovers": [
+      "both_stalled",
+      "replace_both",
+      "delayed_error"
+    ],
+    "earliestCovers": [
+      "delayed_error"
+    ],
+    "replay": {
+      "dut": "baser_payload_loop",
+      "outputGuards": {
+        "link_header": "link_valid",
+        "link_payload": "link_valid",
+        "wire_payload": "link_valid",
+        "m_header": "m_valid",
+        "m_payload": "m_valid"
+      }
+    }
+  }
+}

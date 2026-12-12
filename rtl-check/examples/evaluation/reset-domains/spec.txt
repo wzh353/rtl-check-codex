@@ -1,0 +1,8 @@
+Two rising-edge domains share the asynchronous active-low arst_n pin.
+Assert both local resets and clear both Q outputs asynchronously, even when clocks are stopped.
+After release, shift in a constant one on every local rising edge. A needs two stages and B needs three.
+A fresh assertion clears every stage, including partially released chains.
+Each intermediate stage feeds only the next stage. Drive a_ok directly from a_reset_n.
+Use a_reset_n and b_reset_n directly as active-low asynchronous reset pins on a_q and b_q respectively.
+Each Q captures its own data on rising edges starting one local edge after release. Hold between edges.
+Keep the original module, ports, clock edges and local reset names.

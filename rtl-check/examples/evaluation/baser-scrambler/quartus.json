@@ -1,0 +1,28 @@
+{
+  "top": "baser_scrambler_tb",
+  "sources": [
+    "baser_payload_codec.sv",
+    "baser_payload_loop.sv"
+  ],
+  "specification": "spec.txt",
+  "repairFiles": [
+    "baser_payload_codec.sv"
+  ],
+  "testbenches": [
+    "baser_scrambler_tb.sv"
+  ],
+  "passMarker": "BASER_SCRAMBLER_PASS checks=17 inputs=7 links=6 outputs=5 link_checks=9 output_checks=8",
+  "synthesis": {
+    "engine": "quartus",
+    "top": "baser_payload_loop",
+    "family": "Cyclone IV E",
+    "device": "EP4CE115F29C7",
+    "netlistSimulation": {
+      "instance": "baser_scrambler_tb.dut",
+      "libraries": [
+        "altera_primitives.v",
+        "cycloneive_atoms.v"
+      ]
+    }
+  }
+}

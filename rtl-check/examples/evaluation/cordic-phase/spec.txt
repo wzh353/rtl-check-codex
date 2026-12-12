@@ -1,0 +1,61 @@
+Signed vector phase
+
+Implement phase_vector for integer WIDTH from 4 through 12, default 8.
+The inputs x_in and y_in are signed WIDTH-bit two's-complement integers.
+A transaction returns the signed 12-bit phase and one defined_out bit.
+
+Clock and handshakes
+
+All transfers occur on rising edges of clk. Synchronous active-high rst
+has priority over every transfer. While rst is high, in_ready must be low.
+A reset edge cancels any computation or pending result and clears out_valid.
+Deasserting rst leaves the unit ready for a new vector.
+
+The unit holds one transaction. Assert in_ready whenever idle and out of
+reset. Sample both inputs on an edge with in_valid and in_ready high.
+Call this edge 0. Input changes after acceptance must have no effect.
+Keep in_ready low until the result is consumed or cancelled.
+
+Keep out_valid low after edges 0 through 15. After edge 16, out_valid must
+be high with the complete result, including for zero and axis vectors.
+A testbench may sample one simulation tick after each edge. An asserted
+out_ready during computation cannot discard a newly produced result.
+The earliest output transfer is edge 17. Hold out_valid, phase and
+defined_out stable until an edge with both out_valid and out_ready high,
+unless reset intervenes. The transfer clears out_valid. Do not accept a
+new vector on that same edge. The next rising edge may accept one.
+Output data is unconstrained while out_valid is low.
+
+Phase encoding
+
+For nonzero vectors set defined_out to 1. The ideal code is atan2(y,x)
+in radians multiplied by 4096 / (2*pi), rounded to the nearest integer
+and wrapped modulo 4096 into the signed range -2048 through 2047.
+Positive angles turn counterclockwise from positive x.
+For general vectors the smaller of abs(actual - ideal) and
+4096 - abs(actual - ideal) must be at most one code.
+
+Axes and diagonals must be exact. For every representable a > 0,
+the following examples specify the corresponding directions.
+
+    vector       phase
+    ( a, 0)          0
+    ( a, a)        512
+    ( 0, a)       1024
+    (-a, a)       1536
+    (-a, 0)      -2048
+    (-a,-a)      -1536
+    ( 0,-a)      -1024
+    ( a,-a)       -512
+
+These rules include the most negative representable input on either
+axis or both. The zero vector returns defined_out = 0 and phase = 0.
+
+Implementation
+
+Use synthesizable signed fixed-point arithmetic and 16 vectoring CORDIC
+iterations. Pre-rotate negative x into the right half-plane after widening
+both inputs. Retain guard bits, use arithmetic shifts and a high precision
+table of the 16 elementary angles, then round the final accumulated angle
+once. A zero residual may hold the vector for the remaining iterations.
+Real-valued math and lookup tables of vector results are prohibited.

@@ -1,0 +1,20 @@
+{
+  "top": "coeff_rom_tb",
+  "sources": ["coeff_rom.sv"],
+  "testbenches": ["coeff_rom_tb.sv"],
+  "specification": "spec.txt",
+  "repairFiles": ["coeff_rom.sv"],
+  "supportFiles": ["tables/cal_nominal.hex"],
+  "waveform": { "signals": ["coeff_rom_tb.clk", "coeff_rom_tb.request", "coeff_rom_tb.address", "coeff_rom_tb.valid", "coeff_rom_tb.bad_address", "coeff_rom_tb.coefficient"] },
+  "regressions": [
+    {
+      "id": "alternate-bank", "top": "coeff_rom_tb", "testbenches": ["coeff_rom_tb.sv"],
+      "parameters": { "BANK": 1 }, "supportFiles": ["tables/cal alt.hex"],
+      "waveform": { "signals": ["coeff_rom_tb.clk", "coeff_rom_tb.request", "coeff_rom_tb.address", "coeff_rom_tb.valid", "coeff_rom_tb.coefficient"] }
+    }
+  ],
+  "validation": {
+    "top": "coeff_guard_tb", "testbenches": ["coeff_guard_tb.sv"],
+    "supportFiles": ["tables/cal alt.hex"], "passMarker": "VALIDATION_PASS"
+  }
+}

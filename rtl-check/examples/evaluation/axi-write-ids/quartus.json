@@ -1,0 +1,27 @@
+{
+  "top": "axi_write_ids_tb",
+  "sources": [
+    "axi_write_id_scheduler.sv"
+  ],
+  "testbenches": [
+    "axi_write_ids_tb.sv"
+  ],
+  "specification": "spec.txt",
+  "repairFiles": [
+    "axi_write_id_scheduler.sv"
+  ],
+  "passMarker": "AXI_WRITE_IDS_PASS controls=23 addresses=8 beats=8 b_checks=10 responses=5",
+  "synthesis": {
+    "engine": "quartus",
+    "top": "axi_write_id_scheduler",
+    "family": "Cyclone IV E",
+    "device": "EP4CE115F29C7",
+    "netlistSimulation": {
+      "instance": "axi_write_ids_tb.dut",
+      "libraries": [
+        "altera_primitives.v",
+        "cycloneive_atoms.v"
+      ]
+    }
+  }
+}

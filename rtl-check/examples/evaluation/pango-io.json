@@ -1,0 +1,20 @@
+{
+  "cases": [
+    {
+      "id": "encoded-led-output-delay",
+      "config": "mes50hp/pango-io.json",
+      "mutations": [
+        {
+          "path": "mes50hp_blink.v",
+          "before": "    assign led = ticks[COUNTER_BITS-1];",
+          "after": "    // Store the LED phase encoded with the parity of the lower counter bits.\n    wire [COUNTER_BITS-1:0] upcoming_ticks = ticks + 1'b1;\n    reg encoded_led;\n    always @(posedge clk) begin\n        if (!reset_sync[1]) encoded_led <= 1'b0;\n        else                encoded_led <= ^upcoming_ticks;\n    end\n\n    assign led = encoded_led ^ (^(ticks & ({COUNTER_BITS{1'b1}} >> 1)));"
+        }
+      ],
+      "failure": {
+        "stage": "timing",
+        "reason": "clock_to_output_violation",
+        "messageContains": "'board_clk' to 'led' at the slow corner"
+      }
+    }
+  ]
+}

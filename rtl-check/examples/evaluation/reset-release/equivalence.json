@@ -1,0 +1,7 @@
+{
+  "top": "reset_smoke_tb",
+  "sources": ["reset_release.sv"],
+  "testbenches": ["reset_smoke_tb.sv"],
+  "repairFiles": ["reset_release.sv"],
+  "passMarker": "RESET_SMOKE_PASS"
+}

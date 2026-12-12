@@ -1,0 +1,21 @@
+{
+  "cases": [
+    {
+      "id": "rearm-while-low",
+      "config": "uart/frame-acceptance.json",
+      "mutations": [
+        {
+          "path": "uart_rx.sv",
+          "before": "                    state <= WAIT_IDLE;",
+          "after": "                    state <= IDLE;"
+        }
+      ],
+      "failure": {
+        "stage": "regression",
+        "regression": "frames",
+        "messageContains": "unexpected UART event: valid=0 frame_error=1",
+        "assertion": {"file": "uart_frame_tb.sv"}
+      }
+    }
+  ]
+}

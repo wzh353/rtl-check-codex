@@ -1,0 +1,21 @@
+{
+  "cases": [
+    {
+      "id": "requester-zero-bypasses-locked-grant",
+      "config": "arbiter/icarus-literal-waveform.json",
+      "mutations": [
+        {
+          "path": "round_robin.sv",
+          "before": "if (locked) begin",
+          "after": "if (locked && !request[0]) begin"
+        }
+      ],
+      "failure": {
+        "stage": "regression",
+        "regression": "literal-grant",
+        "messageContains": "Blocked requester 4 lost its grant before the accepting edge: expected=10000 actual=00001",
+        "assertion": {"file": "round_robin_literal_tb.sv"}
+      }
+    }
+  ]
+}

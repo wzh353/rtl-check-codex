@@ -1,0 +1,39 @@
+{
+  "top": "i2c_bit_tb",
+  "sources": ["i2c_bit.sv"],
+  "testbenches": ["i2c_bit_tb.sv"],
+  "specification": "spec.txt",
+  "repairFiles": ["i2c_bit.sv"],
+  "regressions": [
+    {
+      "id": "clock-stretch",
+      "top": "i2c_bit_tb",
+      "testbenches": ["i2c_bit_tb.sv"],
+      "parameters": { "SCENARIO": 1 },
+      "waveform": { "signals": ["i2c_bit_tb.clk", "i2c_bit_tb.scl", "i2c_bit_tb.stretch_on", "i2c_bit_tb.sda", "i2c_bit_tb.bit_valid", "i2c_bit_tb.arbitration_lost"] }
+    },
+    {
+      "id": "four-state-lines",
+      "top": "i2c_bit_tb",
+      "testbenches": ["i2c_bit_tb.sv"],
+      "parameters": { "SCENARIO": 2 },
+      "waveform": { "signals": ["i2c_bit_tb.clk", "i2c_bit_tb.scl", "i2c_bit_tb.sda", "i2c_bit_tb.dut.sda_driver", "i2c_bit_tb.sampled_sda"] }
+    }
+  ],
+  "validation": {
+    "top": "i2c_bit_reset_tb",
+    "testbenches": ["i2c_bit_reset_tb.sv"],
+    "passMarker": "VALIDATION_PASS"
+  },
+  "waveformAcceptance": {
+    "regression": "four-state-lines",
+    "observer": "i2c_bit_observer.sv",
+    "observerTop": "i2c_bit_observer",
+    "signals": ["i2c_bit_tb.clk", "i2c_bit_tb.req_valid", "i2c_bit_tb.tx_bit", "i2c_bit_tb.scl", "i2c_bit_tb.sda", "i2c_bit_tb.dut.sda_driver", "i2c_bit_tb.sampled_sda", "i2c_bit_tb.arbitration_lost"],
+    "expectedSource": "testbench",
+    "verifyVcd": true,
+    "locations": {
+      "sample": { "file": "i2c_bit_tb.sv", "anchor": "if ({sampled_sda, dut.sda_driver, arbitration_lost} !== {expected_bit, expected_driver, expected_lost})" }
+    }
+  }
+}

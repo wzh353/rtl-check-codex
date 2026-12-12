@@ -1,0 +1,19 @@
+{
+  "top": "cdc_mailbox_tb",
+  "sources": ["cdc_mailbox.sv"],
+  "testbenches": ["cdc_mailbox_tb.sv"],
+  "specification": "spec.txt",
+  "repairFiles": ["cdc_mailbox.sv"],
+  "waveform": {
+    "signals": ["cdc_mailbox_tb.src_clk", "cdc_mailbox_tb.dst_clk", "cdc_mailbox_tb.src_ready", "cdc_mailbox_tb.dst_valid", "cdc_mailbox_tb.dst_ready", "cdc_mailbox_tb.dut.request_toggle", "cdc_mailbox_tb.dut.acknowledge_toggle", "cdc_mailbox_tb.dst_data"],
+    "maxEvents": 10
+  },
+  "regressions": [
+    { "id": "faster-destination", "top": "cdc_mailbox_tb", "testbenches": ["cdc_mailbox_tb.sv"], "plusArgs": ["+SLOW_SOURCE"] }
+  ],
+  "validation": {
+    "top": "cdc_mailbox_hold_tb",
+    "testbenches": ["cdc_mailbox_hold_tb.sv"],
+    "passMarker": "VALIDATION_PASS"
+  }
+}

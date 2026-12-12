@@ -1,0 +1,26 @@
+Implement a single-clock, two-stage ready/valid signed five-tap FIR.
+The signed input and output have WIDTH bits, 4 through 12 inclusive.
+Index time by accepted samples. With zeros for the four samples preceding
+the first input after reset, the exact numerator for sample n is
+
+  -x[n] + 4*x[n-1] + 10*x[n-2] + 4*x[n-3] - x[n-4].
+
+Use the two symmetric pairs in the first stage. Preserve all sign and carry
+bits. Divide the full numerator by 16 once, round to nearest integer with
+exact ties going to the even integer, then clamp to the signed WIDTH-bit
+range. In particular -0.5 rounds to 0, -1.5 to -2 and +2.5 to +2.
+
+Each rising edge with rst=0 and in_valid && in_ready accepts one sample.
+History advances only on acceptance. A gap skips time without inserting a
+zero. The first stage holds the pair sums and center sample. The second
+holds the rounded result. They each hold one token. With no stalls the
+output for input accepted at edge n is first sampled valid on edge n+2.
+Present each result as soon as its output slot is available. Preserve it
+during stalls, including the edge where out_ready returns. Allow retiring
+and replacing it together. Advertise input space unless both slots are
+full and the output is stalled. While rst=1, in_ready must be low and
+neither interface transfers. A rising edge with rst=1 drops both pending
+tokens and clears all history. Payload when out_valid=0 is unspecified.
+
+Only symmetric_fir.sv is editable. Keep all tests, constraints and observers
+read-only.

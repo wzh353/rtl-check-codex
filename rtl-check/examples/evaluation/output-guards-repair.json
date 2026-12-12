@@ -1,0 +1,38 @@
+{
+  "cases": [
+    {
+      "id": "stall-payload-corruption",
+      "config": "elastic/with-guard-replay.json",
+      "mutations": [
+        {
+          "path": "elastic_stage.sv",
+          "before": "output logic [7:0] out_data,",
+          "after": "output wire  [7:0] out_data,"
+        },
+        {
+          "path": "elastic_stage.sv",
+          "before": "assign in_ready = !out_valid || out_ready;",
+          "after": "logic [7:0] held_data;\n    assign in_ready = !out_valid || out_ready;\n    assign out_data = !out_valid ? 8'bxxxxxxxx :\n                      (!out_ready && held_data == 8'hff) ? 8'hfe : held_data;"
+        },
+        {
+          "path": "elastic_stage.sv",
+          "before": "out_data  <= '0;",
+          "after": "held_data <= '0;"
+        },
+        {
+          "path": "elastic_stage.sv",
+          "before": "out_data <= in_data;",
+          "after": "held_data <= in_data;"
+        }
+      ],
+      "failure": {
+        "stage": "regression",
+        "regression": "stalled-word",
+        "assertion": {
+          "file": "elastic_guard_replay_tb.sv"
+        },
+        "messageContains": "guarded step 3 payload"
+      }
+    }
+  ]
+}

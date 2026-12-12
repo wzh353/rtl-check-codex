@@ -1,0 +1,29 @@
+{
+  "top": "ram_response",
+  "sources": [
+    "ram_response.sv"
+  ],
+  "specification": "spec.txt",
+  "repairFiles": [
+    "ram_response.sv"
+  ],
+  "formal": {
+    "top": "ram_response_formal",
+    "sources": [
+      "ram_response_formal.sv"
+    ],
+    "clock": "clk",
+    "depth": 9,
+    "requiredCovers": [
+      "fills_under_stall",
+      "replaces_full",
+      "forwarded_while_stalled"
+    ],
+    "earliestCovers": [
+      "forwarded_while_stalled"
+    ],
+    "replay": {
+      "dut": "ram_response"
+    }
+  }
+}

@@ -1,0 +1,19 @@
+{
+  "top": "offset_tb",
+  "sources": ["pango_offset.sv"],
+  "testbenches": ["offset_tb.sv"],
+  "repairFiles": ["pango_offset.sv"],
+  "simulator": {"engine": "modelsim"},
+  "parameters": {"TEST_WIDTH": 5, "TEST_BIAS": -3},
+  "plusArgs": ["+CHECK_OFFSET"],
+  "synthesis": {
+    "engine": "pango",
+    "top": "pango_offset",
+    "family": "Logos",
+    "device": "PGL50H",
+    "speedGrade": "-6",
+    "package": "FBG484",
+    "parameters": {"WIDTH": 5, "BIAS": -3},
+    "netlistSimulation": {"instance": "offset_tb.dut"}
+  }
+}

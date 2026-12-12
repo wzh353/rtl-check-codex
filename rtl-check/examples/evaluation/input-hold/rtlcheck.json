@@ -1,0 +1,8 @@
+{
+  "top": "stream_pass_tb",
+  "sources": ["stream_pass.sv"],
+  "testbenches": ["stream_pass_tb.sv"],
+  "specification": "spec.txt",
+  "repairFiles": ["stream_pass.sv"]
+}
+

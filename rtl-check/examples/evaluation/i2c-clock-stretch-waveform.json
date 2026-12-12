@@ -1,0 +1,17 @@
+{
+  "cases": [
+    {
+      "id": "publishes-before-resolved-scl-high",
+      "config": "i2c-bit/clock-stretch-waveform.json",
+      "mutations": [
+        {"path": "i2c_bit.sv", "before": "WAIT_HIGH: if (scl) begin", "after": "WAIT_HIGH: begin"}
+      ],
+      "failure": {
+        "stage": "regression",
+        "regression": "clock-stretch",
+        "assertion": {"file": "i2c_bit_tb.sv"},
+        "messageContains": "sampled while the peer still held SCL low"
+      }
+    }
+  ]
+}

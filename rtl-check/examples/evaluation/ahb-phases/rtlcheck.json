@@ -1,0 +1,32 @@
+{
+  "top":"ahb_phases_tb", "sources":["ahb_lite_bank.sv"], "testbenches":["ahb_phases_tb.sv"],
+  "specification":"spec.txt", "repairFiles":["ahb_lite_bank.sv"], "passMarker":"AHB_PHASES_PASS",
+  "regressions":[
+    {"id":"overlapped-addresses","top":"ahb_phases_tb","testbenches":["ahb_phases_tb.sv"],"plusArgs":["+OVERLAP"],"passMarker":"AHB_PHASES_PASS"},
+    {"id":"write-data-phase","top":"ahb_phases_tb","testbenches":["ahb_phases_tb.sv"],"plusArgs":["+DATA_PHASE"],"passMarker":"AHB_PHASES_PASS"},
+    {"id":"wait-and-turnover","top":"ahb_phases_tb","testbenches":["ahb_phases_tb.sv"],"plusArgs":["+WAIT_TRANSFERS"],"passMarker":"AHB_PHASES_PASS"}
+  ],
+  "validation":[{"id":"bus-history","top":"ahb_history_tb","testbenches":["ahb_history_tb.sv"],"passMarker":"AHB_HISTORY_PASS"}],
+  "waveformAcceptance":{
+    "regression":"wait-and-turnover", "observer":"ahb_phases_observer.sv", "observerTop":"ahb_phases_observer",
+    "expectedSource":"testbench", "verifyVcd":true,
+    "signals":["ahb_phases_tb.HCLK","ahb_phases_tb.HRESETn","ahb_phases_tb.HSEL","ahb_phases_tb.HTRANS",
+               "ahb_phases_tb.HADDR","ahb_phases_tb.HWRITE","ahb_phases_tb.HWDATA","ahb_phases_tb.HRDATA",
+               "ahb_phases_tb.bus_ready","ahb_phases_tb.HREADY","ahb_phases_tb.HREADYOUT","ahb_phases_tb.HRESP",
+               "ahb_phases_tb.write_commit","ahb_phases_tb.address_offer"],
+    "locations":{
+      "control":{"file":"ahb_phases_tb.sv","anchor":"if ({HREADYOUT, write_commit, HRESP} !== {exp_readyout, exp_commit, 1'b0})",
+                 "vcdSampleEdge":{"signal":"ahb_phases_tb.HCLK","edge":"posedge"}},
+      "read":{"file":"ahb_phases_tb.sv","anchor":"if (exp_data !== 32'hxxxxxxxx && HRDATA !== exp_data)",
+              "vcdSampleEdge":{"signal":"ahb_phases_tb.HCLK","edge":"posedge"}}
+    },
+    "handshakes":{
+      "location":"control", "reset":{"signal":"ahb_phases_tb.HRESETn","active":0},
+      "channels":{
+        "address":{"valid":"ahb_phases_tb.address_offer","ready":"ahb_phases_tb.HREADY",
+                   "payload":["ahb_phases_tb.HADDR","ahb_phases_tb.HWRITE","ahb_phases_tb.HTRANS"],"holdWhileStalled":true},
+        "write":{"valid":"ahb_phases_tb.write_commit","ready":"ahb_phases_tb.HREADY","payload":["ahb_phases_tb.HWDATA"]}
+      }
+    }
+  }
+}

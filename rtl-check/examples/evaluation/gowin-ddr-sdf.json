@@ -1,0 +1,30 @@
+{
+  "cases": [
+    {
+      "id": "ungated-rising-pad-with-sdf",
+      "config": "gowin-ddr/sdf.json",
+      "mutations": [
+        {"path": "ddr_tx.sv", "before": ".D0(pair[lane])", "after": ".D0(rising_data[lane])"}
+      ],
+      "failure": {
+        "stage": "netlist",
+        "reason": "netlist_simulation_failed",
+        "assertion": {"file": "edges_timed_tb.sv"},
+        "messageContains": "Rising half frame=4 expected=00 actual=10"
+      }
+    },
+    {
+      "id": "ungated-falling-pad-with-sdf",
+      "config": "gowin-ddr/sdf.json",
+      "mutations": [
+        {"path": "ddr_tx.sv", "before": ".D1(pair[lane+2])", "after": ".D1(falling_data[lane])"}
+      ],
+      "failure": {
+        "stage": "netlist",
+        "reason": "netlist_simulation_failed",
+        "assertion": {"file": "edges_timed_tb.sv"},
+        "messageContains": "Falling half frame=4 expected=00 actual=11"
+      }
+    }
+  ]
+}

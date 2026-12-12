@@ -1,0 +1,41 @@
+{
+  "top": "mask_smoke_tb",
+  "sources": [
+    "mask_count.sv"
+  ],
+  "testbenches": [
+    "mask_smoke_tb.sv"
+  ],
+  "passMarker": "SMOKE_PASS",
+  "specification": "spec.txt",
+  "repairFiles": [
+    "mask_count.sv"
+  ],
+  "regressions": [
+    {
+      "id": "uvm-scoreboard",
+      "simulator": {
+        "engine": "modelsim",
+        "libraries": [
+          "mtiUvm"
+        ]
+      },
+      "top": "mask_score_tb",
+      "testbenches": [
+        "mask_score_tb.sv"
+      ],
+      "requireUvmSummary": true,
+      "passMarker": "SCOREBOARD_DONE"
+    }
+  ],
+  "validation": [
+    {
+      "id": "all-16-bit-masks",
+      "top": "mask_exhaustive_tb",
+      "testbenches": [
+        "mask_exhaustive_tb.sv"
+      ],
+      "passMarker": "EXHAUSTIVE_PASS"
+    }
+  ]
+}

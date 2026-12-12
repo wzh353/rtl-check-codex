@@ -1,0 +1,129 @@
+{
+  "top": "uart_rx_tb",
+  "sources": [
+    "uart_rx.sv"
+  ],
+  "testbenches": [
+    "uart_rx_tb.sv"
+  ],
+  "specification": "spec.txt",
+  "repairFiles": [
+    "uart_rx.sv"
+  ],
+  "regressions": [
+    {
+      "id": "frames",
+      "top": "uart_frame_tb",
+      "testbenches": [
+        "uart_frame_tb.sv"
+      ],
+      "passMarker": "UART_FRAME_PASS events=4",
+      "waveform": {
+        "signals": [
+          "uart_frame_tb.clk",
+          "uart_frame_tb.rst_n",
+          "uart_frame_tb.serial_rx",
+          "uart_frame_tb.out_valid",
+          "uart_frame_tb.frame_error",
+          "uart_frame_tb.out_data"
+        ]
+      }
+    },
+    {
+      "id": "start-confirmation",
+      "top": "uart_start_tb",
+      "testbenches": [
+        "uart_start_tb.sv"
+      ],
+      "passMarker": "UART_START_PASS events=1",
+      "waveform": {
+        "signals": [
+          "uart_start_tb.clk",
+          "uart_start_tb.serial_rx",
+          "uart_start_tb.out_valid",
+          "uart_start_tb.out_data"
+        ]
+      }
+    }
+  ],
+  "validation": [
+    {
+      "id": "adjacent-bytes",
+      "top": "uart_rx_validation_tb",
+      "testbenches": [
+        "uart_rx_validation_tb.sv"
+      ],
+      "passMarker": "VALIDATION_PASS"
+    },
+    {
+      "id": "all-bytes",
+      "top": "uart_exhaustive_tb",
+      "testbenches": [
+        "uart_exhaustive_tb.sv"
+      ],
+      "passMarker": "UART_VALIDATED frames=768 phases=3"
+    },
+    {
+      "id": "receiver-timing",
+      "top": "uart_timing_tb",
+      "testbenches": [
+        "uart_timing_tb.sv"
+      ],
+      "passMarker": "UART_TIMING_PASS frames=4 phases=3"
+    }
+  ],
+  "waveformAcceptance": {
+    "regression": "frames",
+    "observer": "uart_frame_observer.sv",
+    "observerTop": "uart_frame_observer",
+    "expectedSource": "testbench",
+    "verifyVcd": true,
+    "signals": [
+      "uart_frame_tb.clk",
+      "uart_frame_tb.rst_n",
+      "uart_frame_tb.serial_rx",
+      "uart_frame_tb.out_valid",
+      "uart_frame_tb.frame_error",
+      "uart_frame_tb.out_data",
+      "uart_frame_tb.dut.state",
+      "uart_frame_tb.dut.cycles_left"
+    ],
+    "locations": {
+      "receiver": {
+        "file": "uart_frame_tb.sv",
+        "anchor": "if ({out_valid, frame_error, out_data} !== {expected_valid, expected_error, expected_data})"
+      }
+    },
+    "uart": {
+      "rx": "uart_frame_tb.serial_rx",
+      "bitPeriodNs": 80,
+      "reset": {
+        "signal": "uart_frame_tb.rst_n",
+        "active": 0
+      },
+      "receiverSampling": {
+        "clock": "uart_frame_tb.clk",
+        "state": {
+          "signal": "uart_frame_tb.dut.state",
+          "idle": "000",
+          "start": "001",
+          "data": "010",
+          "stop": "011"
+        },
+        "enable": {
+          "signal": "uart_frame_tb.dut.cycles_left",
+          "value": "000"
+        },
+        "startCycles": 4,
+        "bitCycles": 8
+      },
+      "publication": {
+        "location": "receiver",
+        "valid": "uart_frame_tb.out_valid",
+        "error": "uart_frame_tb.frame_error",
+        "data": "uart_frame_tb.out_data",
+        "maxDelayNs": 20
+      }
+    }
+  }
+}

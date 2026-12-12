@@ -1,0 +1,37 @@
+{
+  "top": "elastic_stage_tb",
+  "sources": ["elastic_stage.sv"],
+  "testbenches": ["elastic_stage_tb.sv"],
+  "specification": "spec.txt",
+  "repairFiles": ["elastic_stage.sv"],
+  "plusArgs": ["+SEED=11", "+ALWAYS_READY"],
+  "regressions": [
+    { "id": "stall-29", "top": "elastic_stage_tb", "testbenches": ["elastic_stage_tb.sv"], "plusArgs": ["+SEED=29"] },
+    { "id": "stall-73", "top": "elastic_stage_tb", "testbenches": ["elastic_stage_tb.sv"], "plusArgs": ["+SEED=73"] },
+    {
+      "id": "stalled-word",
+      "top": "elastic_guard_replay_tb",
+      "testbenches": ["elastic_guard_replay_tb.sv"],
+      "plusArgs": [],
+      "waveform": {
+        "signals": [
+          "elastic_guard_replay_tb.rst_n", "elastic_guard_replay_tb.clk",
+          "elastic_guard_replay_tb.in_valid", "elastic_guard_replay_tb.in_ready",
+          "elastic_guard_replay_tb.out_valid", "elastic_guard_replay_tb.out_ready",
+          "elastic_guard_replay_tb.out_data", "elastic_guard_replay_tb.out_last"
+        ],
+        "maxEvents": 10
+      }
+    }
+  ],
+  "validation": [
+    { "id": "reset", "top": "elastic_reset_tb", "testbenches": ["elastic_reset_tb.sv"], "passMarker": "VALIDATION_PASS", "plusArgs": [] },
+    {
+      "id": "all-stalled-payloads",
+      "top": "elastic_guard_validation_tb",
+      "testbenches": ["elastic_guard_validation_tb.sv"],
+      "passMarker": "GUARD_VALIDATION_PASS",
+      "plusArgs": []
+    }
+  ]
+}

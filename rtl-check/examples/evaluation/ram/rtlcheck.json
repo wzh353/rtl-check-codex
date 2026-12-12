@@ -1,0 +1,41 @@
+{
+  "top": "byte_ram_tb",
+  "sources": ["byte_ram.sv"],
+  "testbenches": ["byte_ram_tb.sv"],
+  "specification": "spec.txt",
+  "repairFiles": ["byte_ram.sv"],
+  "parameters": { "DEPTH": 4, "BYTE_LANES": 1, "WRITE_FIRST": 0 },
+  "plusArgs": ["+EXPECT_DEPTH=4", "+EXPECT_LANES=1", "+EXPECT_MODE=0"],
+  "regressions": [
+    {
+      "id": "odd-depth-masked",
+      "top": "byte_ram_tb",
+      "testbenches": ["byte_ram_tb.sv"],
+      "parameters": { "DEPTH": 5, "BYTE_LANES": 3, "WRITE_FIRST": 0 },
+      "plusArgs": ["+EXPECT_DEPTH=5", "+EXPECT_LANES=3", "+EXPECT_MODE=0"],
+      "waveform": { "signals": ["byte_ram_tb.clk", "byte_ram_tb.wr_addr", "byte_ram_tb.wr_mask", "byte_ram_tb.rd_addr", "byte_ram_tb.rd_valid", "byte_ram_tb.rd_data"] }
+    },
+    {
+      "id": "write-first",
+      "top": "byte_ram_tb",
+      "testbenches": ["byte_ram_tb.sv"],
+      "parameters": { "DEPTH": 5, "BYTE_LANES": 3, "WRITE_FIRST": 1 },
+      "plusArgs": ["+EXPECT_DEPTH=5", "+EXPECT_LANES=3", "+EXPECT_MODE=1"],
+      "waveform": { "signals": ["byte_ram_tb.clk", "byte_ram_tb.wr_addr", "byte_ram_tb.wr_mask", "byte_ram_tb.rd_addr", "byte_ram_tb.rd_valid", "byte_ram_tb.rd_data"] }
+    },
+    {
+      "id": "one-word",
+      "top": "byte_ram_tb",
+      "testbenches": ["byte_ram_tb.sv"],
+      "parameters": { "DEPTH": 1, "BYTE_LANES": 2, "WRITE_FIRST": 1 },
+      "plusArgs": ["+EXPECT_DEPTH=1", "+EXPECT_LANES=2", "+EXPECT_MODE=1"]
+    }
+  ],
+  "validation": {
+    "top": "byte_ram_bounds_tb",
+    "testbenches": ["byte_ram_bounds_tb.sv"],
+    "parameters": { "DEPTH": 5 },
+    "plusArgs": [],
+    "passMarker": "VALIDATION_PASS"
+  }
+}

@@ -118,6 +118,128 @@ try {
             throw 'Expected the public cases and holdout to run after a compile-only design entry.'
         }
     } -Mode repair
+
+    [IO.File]::WriteAllText((Join-Path $fixture 'seed_tb.sv'), @'
+module seed_tb;
+    integer seed;
+    string label;
+    initial begin
+        if (!$value$plusargs("SEED=%d", seed) || !$value$plusargs("LABEL=%s", label))
+            $fatal(1, "runtime inputs missing");
+        $display("GOT %0d %s", seed, label);
+        $display("RTL_CHECK_PASS");
+        $finish;
+    end
+endmodule
+'@)
+    [IO.File]::WriteAllText($validation, @'
+module counter_validation_tb;
+    initial begin
+        if ($test$plusargs("SEED") || $test$plusargs("LABEL")) $fatal(1, "inherited arguments must be cleared");
+        $display("VALIDATION_PASS");
+        $finish;
+    end
+endmodule
+'@)
+    $config.top = 'seed_tb'
+    $config.testbenches = @('seed_tb.sv')
+    $config.plusArgs = @('+SEED=11', '+LABEL=normal input')
+    $config.regressions = @(
+        @{ id = 'inherit'; top = 'seed_tb'; testbenches = @('seed_tb.sv') },
+        @{ id = 'replace'; top = 'seed_tb'; testbenches = @('seed_tb.sv'); plusArgs = @('+SEED=29', '+LABEL=regression input') }
+    )
+    $config.validation.plusArgs = @()
+    $null = Invoke-RegressionTest 'Inherits, replaces and clears runtime arguments by suite' 0 {
+        param($result)
+        $primary = $result.initial.simulate
+        $inherited = $result.initial.regressions[0].check.simulate
+        $replaced = $result.initial.regressions[1].check.simulate
+        if ([IO.File]::ReadAllText($primary.stdout) -notmatch 'GOT 11 normal input' -or
+            [IO.File]::ReadAllText($inherited.stdout) -notmatch 'GOT 11 normal input' -or
+            [IO.File]::ReadAllText($replaced.stdout) -notmatch 'GOT 29 regression input' -or
+            $result.validation.status -ne 'passed' -or $result.validation.simulate.arguments.Count -ne 2) {
+            throw 'Simulator processes did not observe their effective runtime arguments.'
+        }
+    }
+
+    $config.regressions[1].plusArgs = @('-N')
+    $null = Invoke-RegressionTest 'Rejects simulator switches in runtime plusargs before testing' 2 {
+        param($result)
+        if ($result.initial -or $result.error -notmatch 'regressions\.replace\.plusArgs') {
+            throw 'Expected a configuration error naming the bad value in its suite.'
+        }
+    }
+
+    [IO.File]::WriteAllText((Join-Path $fixture 'params_tb.sv'), @'
+module params_leaf #(parameter integer DEPTH = 4) ();
+endmodule
+module params_tb #(parameter integer DEPTH = 4, OFFSET = 2) ();
+    localparam integer CONSTANT_DEPTH = 4;
+    params_leaf leaf();
+    initial begin
+        $display("PARAMS depth=%0d offset=%0d child=%0d", DEPTH, OFFSET, leaf.DEPTH);
+        $display("RTL_CHECK_PASS");
+        $finish;
+    end
+endmodule
+'@)
+    $config.top = 'params_tb'
+    $config.testbenches = @('params_tb.sv')
+    $config.parameters = @{ DEPTH = 5; OFFSET = -3 }
+    $config.regressions = @(
+        @{id='inherited-parameters'; top='params_tb'; testbenches=@('params_tb.sv')},
+        @{id='replacement-parameters'; top='params_tb'; testbenches=@('params_tb.sv'); parameters=@{DEPTH=9}},
+        @{id='cleared-parameters'; top='params_tb'; testbenches=@('params_tb.sv'); parameters=@{}}
+    )
+    $null = Invoke-RegressionTest 'Applies integer parameters to the effective top and preserves nested defaults' 0 {
+        param($result)
+        $logs = @($result.initial.simulate.stdout) + @($result.initial.regressions.check.simulate.stdout)
+        $observed = @(foreach ($log in $logs) { Select-String -LiteralPath $log -Pattern '^PARAMS ' | ForEach-Object Line })
+        if (($observed -join ',') -cne 'PARAMS depth=5 offset=-3 child=4,PARAMS depth=5 offset=-3 child=4,PARAMS depth=9 offset=2 child=4,PARAMS depth=4 offset=2 child=4' -or
+            '-Pparams_tb.OFFSET=-3' -cnotin $result.initial.compile.arguments -or
+            ($result.validation.compile.arguments | Where-Object { $_ -like '-P*' }) -or $result.validation.status -ne 'passed' -or
+            $result.initial.simulate.arguments -contains '-Pparams_tb.DEPTH=5') {
+            throw 'Only the selected top and configured suites should observe parameter overrides.'
+        }
+    }
+
+    $config.regressions = @()
+    foreach ($parameterName in @('UNKNOWN_DEPTH', 'CONSTANT_DEPTH')) {
+        $config.parameters = @{ $parameterName = 7 }
+        $null = Invoke-RegressionTest "Reports rejected Icarus override $parameterName as a setup error" 2 {
+            param($result)
+            if ($result.initial.status -ne 'error' -or $result.initial.simulate -or $result.error -notmatch $parameterName) {
+                throw 'A rejected parameter must be visible before simulation.'
+            }
+        }
+    }
+    $config.parameters = @{ DEPTH = '7' }
+    $null = Invoke-RegressionTest 'Rejects a non-integer JSON parameter value before compiling' 2 {
+        param($result)
+        if ($result.initial -or $result.error -notmatch 'parameters.*integer') { throw 'Expected a parameter shape error.' }
+    }
+
+    $config.parameters = @{ DEPTH = 5 }
+    $legacyValidation = $config.validation
+    $config.validation = @()
+    $null = Invoke-RegressionTest 'Rejects an empty independent suite list' 2 {
+        param($result)
+        if ($result.initial -or $result.error -notmatch 'validation.*nonempty') { throw 'An empty validation array must be diagnosed.' }
+    }
+    $first = @{ id = 'independent-reset'; top = $legacyValidation.top; testbenches = $legacyValidation.testbenches }
+    $duplicate = @{ id = 'INDEPENDENT-RESET'; top = $legacyValidation.top; testbenches = $legacyValidation.testbenches }
+    $config.validation = @($first, $duplicate)
+    $null = Invoke-RegressionTest 'Rejects duplicate named independent cases' 2 {
+        param($result)
+        if ($result.initial -or $result.error -notmatch 'Duplicate validation id') { throw 'Independent case IDs must be distinct.' }
+    }
+    $config.validation[1] = @{ id = 'overlap'; top = 'params_tb'; testbenches = @('params_tb.sv') }
+    $null = Invoke-RegressionTest 'Rejects a public testbench listed in any independent case' 2 {
+        param($result)
+        if ($result.initial -or $result.error -notmatch 'validation.*overlap.*testbenches') {
+            throw 'Every named validation testbench must be disjoint from the public input set.'
+        }
+    }
 }
 finally {
     $tempRoot = [IO.Path]::GetFullPath([IO.Path]::GetTempPath()).TrimEnd([IO.Path]::DirectorySeparatorChar)
@@ -126,4 +248,4 @@ finally {
         Remove-Item -LiteralPath $resolved -Recurse -Force
     }
 }
-Write-Host '6 regression suite tests passed.'
+Write-Host '15 regression suite tests passed.'

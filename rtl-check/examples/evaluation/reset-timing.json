@@ -1,0 +1,14 @@
+{
+  "cases": [
+    {
+      "id": "capture-raw-reset-data-mask",
+      "config": "reset-timing/rtlcheck.json",
+      "mutations": [
+        {"path":"local_release.sv","before":"negedge release_n","after":"negedge arst_n"},
+        {"path":"local_release.sv","before":"if (!release_n) capture","after":"if (!arst_n) capture"},
+        {"path":"local_release.sv","before":"capture <= data;","after":"capture <= release_n ? data : 2'b00;"}
+      ],
+      "failure": {"stage":"timing","reason":"reset_path_untimed","messageContains":"Timed 0 of 12 checks"}
+    }
+  ]
+}

@@ -1,0 +1,5 @@
+axis_narrow is a 16-bit to 8-bit AXI-Stream width converter with one input word of storage. The signals omit the AXI T prefix. A rising edge transfers an input or output only when its valid and ready are both high. Synchronous active-low reset discards the pending word and its end marker.
+
+Accept an input when the converter is empty. Offer its kept bytes in low-lane to high-lane order. s_keep[0] qualifies s_data[7:0] and s_keep[1] qualifies s_data[15:8]. For each kept byte set m_keep. Assert m_last on the final emitted byte of an input marked s_last. If both input lanes are empty and s_last is set, emit one transfer with m_keep=0 and m_last=1 to close the packet. An empty input with s_last=0 produces no output.
+
+On an edge with valid held high and ready low, hold valid, keep, last and any kept data through the next accepting edge. m_data is unspecified on a transfer with m_keep=0 and when m_valid=0. Accept the next input after the current word and its packet end have been consumed.

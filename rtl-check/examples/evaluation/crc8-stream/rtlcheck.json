@@ -1,0 +1,8 @@
+{
+  "top":"crc_smoke_tb", "sources":["crc8_stream.sv"], "testbenches":["crc_smoke_tb.sv"],
+  "specification":"spec.txt", "repairFiles":["crc8_stream.sv"],
+  "formal":{"top":"crc_formal","sources":["crc_formal.sv"],"clock":"clk","depth":5,
+            "requiredCovers":["seeded_restart","resumed_stream"],"replay":{"dut":"crc8_stream"}},
+  "validation":[{"id":"byte-pairs","top":"crc_matrix_tb","testbenches":["crc_matrix_tb.sv"],
+                 "passMarker":"MATRIX_PASS","plusArgs":["+CRC_SEED=37"]}]
+}

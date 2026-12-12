@@ -23,6 +23,7 @@ param (
     [ValidateRange(1, 3600)][int]$TimeoutSeconds = 15,
     [ValidateRange(1, 3600)][int]$CodexTimeoutSeconds = 240,
     [string]$Model,
+    [switch]$Fast,
     [string]$OutDir,
     [ValidatePattern('\A[0-9A-Fa-f]{64}\z')][string]$ExpectedInputSha256,
     [switch]$Json
@@ -61,6 +62,10 @@ $summary = [ordered]@{
 }
 $exitCode = 2
 try {
+    if ($Fast) {
+        if ($Mode -ne 'repair') { throw '-Fast is an option for repair mode.' }
+        $summary.requestedServiceTier = 'priority'
+    }
     $summary.configPath = $ExecutionContext.SessionState.Path.GetUnresolvedProviderPathFromPSPath($Config)
     if ([IO.File]::Exists($summary.configPath)) {
         $outputRoot = if ($OutDir) {
@@ -126,19 +131,25 @@ try {
     }
     if ($project.Synthesis -and $project.Synthesis.engine -eq 'quartus') {
         $project.Synthesis.executable = Find-RtlQuartusMap $project.Synthesis.executable
-        if ($project.Synthesis.timing -or $project.Synthesis.board) {
+        if ($project.Synthesis.timing -or $project.Synthesis.board -or $project.Synthesis['ramBlocks'] -or
+            $project.Synthesis['ramInstances'] -or $project.Synthesis['dspBlocks']) {
             $project.Synthesis.fitter = Find-RtlQuartusStage $project.Synthesis.executable 'quartus_fit'
         }
         if ($project.Synthesis.timing) {
             $project.Synthesis.timing.analyzer = Find-RtlQuartusStage $project.Synthesis.executable 'quartus_sta'
         }
+        if ($project.Synthesis['netlistSimulation']) { Initialize-RtlQuartusNetlistSimulation $project.Synthesis }
     }
     elseif ($project.Synthesis -and $project.Synthesis.engine -eq 'pango') {
         $project.Synthesis.executable = Find-RtlPangoShell $project.Synthesis.executable
+        if ($project.Synthesis['netlistSimulation']) { Initialize-RtlPangoNetlistSimulation $project.Synthesis }
     }
     elseif ($project.Synthesis) {
         $project.Synthesis.executable = Find-RtlVendorExecutable $project.Synthesis
+        if ($project.Synthesis['netlistSimulation']) { Initialize-RtlGowinNetlistSimulation $project.Synthesis }
     }
+    if ($project['Formal']) { $project.Formal.executable = Find-RtlYosys $project.Formal.executable }
+    if ($project['Cdc']) { $project.Cdc.executable = Find-RtlYosys $project.Cdc.executable 'cdc.executable' }
 
     if ($previewFiles) { Write-RtlProgress 'Rechecking the saved RTL preview...' 'replay' }
     else { Write-RtlProgress 'Running baseline RTL check...' 'baseline' }
@@ -177,7 +188,7 @@ try {
         if ($Mode -eq 'repair') {
             $schema = Join-Path $PSScriptRoot 'repair-response.schema.json'
             Invoke-RtlRepair $project $summary $baseline $summary.repairFiles $compiler $simulator $schema `
-                $TimeoutSeconds $CodexTimeoutSeconds $MaxAttempts $Model -Apply:$Apply
+                $TimeoutSeconds $CodexTimeoutSeconds $MaxAttempts $Model -Apply:$Apply -Fast:$Fast
             if ($summary.status -eq 'repaired') { $exitCode = 0 }
         }
     }
@@ -216,13 +227,68 @@ if ($Json) {
     finally { [Console]::OutputEncoding = $previousEncoding }
 } else {
     Write-Host "Result: $($summary.status)"
+    $checked = if ($summary.status -eq 'repaired' -and $summary.attempts.Count) { $summary.attempts[-1]['check'] } else { $summary.initial }
+    if ($checked -and $checked['cdc']) {
+        Write-Host "CDC $($checked.cdc.status) for $($checked.cdc.top). Evidence $($checked.cdc.evidencePath)"
+    }
+    if ($checked -and $checked['fit'] -and $checked.fit['ioPlacement']) {
+        $placement=$checked.fit.ioPlacement
+        if ($placement.status -ne 'unavailable') {
+            Write-Host "Quartus I/O $($placement.status) on $($placement.device), $($placement.totalPins)/$($placement.packagePins) pins. Report $($placement.reportPath)"
+            if ($placement.noExactLocation) {Write-Host "No exact location specified for $($placement.noExactLocation.count) pins."}
+            foreach ($limit in $placement.limits) {
+                if ($limit.kind -eq 'unplaced') {
+                    Write-Host "Unplaced pins $($limit.shortfall), bank trials $($placement.bankTrials.Count). Fitter line $($limit.reportLine)"
+                } else {
+                    Write-Host "Limit $($limit.kind) $($limit.standard) requires $($limit.requested), available $($limit.available), shortfall $($limit.shortfall). Fitter line $($limit.reportLine)"
+                }
+            }
+        }
+    }
+    if ($checked -and $checked['timing'] -and $checked.timing['clockToOutput']) {
+        $io = $checked.timing.clockToOutput
+        Write-Host "PDS clock-to-output $($io.status). Report $($checked.timing.reportPath)"
+        if ($io.diagnostic) { Write-Host $io.diagnostic }
+    }
+    if ($checked -and $checked['netlist'] -and $checked.netlist['diagnosticOnly']) {
+        $diagnosis = $checked.netlist
+        $runs = if ($diagnosis['cornerRuns']) { $diagnosis.cornerRuns }
+            elseif ($diagnosis['selectionRuns']) { $diagnosis.selectionRuns }
+            else { @($diagnosis) }
+        foreach ($run in $runs) {
+            $mode = if ($run['requestedCorner']) { " ($($run.requestedCorner))" }
+                elseif ($run['requestedSelection']) { " ($($run.requestedSelection))" }
+            Write-Host "Diagnostic SDF replay$mode $($run.status)."
+            if ($run['waveform'] -and $run.waveform['openCommand']) { Write-Host $run.waveform.openCommand }
+        }
+    }
     foreach ($candidate in $summary.candidateFiles) {
         Write-Host "Verified candidate: $($candidate.candidatePath)"
         if ($summary.applied) { Write-Host "Applied to: $(Join-Path $project.Root $candidate.path)" }
     }
     if ($summary.waveformAcceptance) {
-        Write-Host "Waveform acceptance: $($summary.waveformAcceptance.status)"
-        if ($summary.waveformAcceptance.openCommand) { Write-Host $summary.waveformAcceptance.openCommand }
+        $wave = $summary.waveformAcceptance
+        Write-Host "Waveform acceptance: $($wave.status)"
+        if ($wave.status -ceq 'ready') {
+            if ($wave['vcdSampleEdges']) { Write-Host "Verified $($wave.vcdEdgeChecks) sampled clock edges and $($wave.vcdValueChecks) VCD values." }
+            if ($wave['eventSamplesPath']) {
+                Write-Host "Verified $($wave.vcdEventChecks) assertion event samples. Records: $($wave.eventSamplesPath)"
+            }
+            if ($wave['driveEventsPath']) {
+                Write-Host "Verified $($wave.vcdDriveChecks) input drives. Records: $($wave.driveEventsPath)"
+            }
+            if ($wave['captureEventsPath']) {
+                Write-Host "Verified $($wave.vcdCaptureChecks) RTL process activations. Records: $($wave.captureEventsPath)"
+                if ($wave.Contains('vcdCaptureCauseChecks')) {
+                    Write-Host "$($wave.vcdCaptureCauseCandidates) eligible transitions in the original waits, $($wave.vcdAmbiguousCaptures) activations with multiple candidates."
+                }
+            }
+            Write-Host "Stimulus table: $($wave.stimulusPath)"
+            Write-Host $wave.openCommand
+        } elseif ($wave.status -cin @('invalid_evidence','probe_unavailable')) {
+            Write-Host $wave.diagnostic
+            if ($wave['diagnosticVcdPath']) { Write-Host "Diagnostic VCD: $($wave.diagnosticVcdPath)" }
+        }
     }
     if ($summary.error) { [Console]::Error.WriteLine($summary.error) }
     if ($summary.runDirectory) { Write-Host "Logs: $($summary.runDirectory)" }

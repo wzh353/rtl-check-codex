@@ -14,9 +14,10 @@ $broken = [IO.File]::ReadAllText($source)
 $bench = [IO.File]::ReadAllText($testbench)
 $settings = Get-Content -LiteralPath $config -Raw | ConvertFrom-Json -AsHashtable
 
-function Invoke-WaveCheck([int]$ExpectedExit) {
+function Invoke-WaveCheck([int]$ExpectedExit, [string]$OutputDirectory) {
     [IO.File]::WriteAllText($config, (ConvertTo-Json -InputObject $settings -Depth 6))
-    $output = & ([Environment]::ProcessPath) -NoProfile -File $tool check -Config $config -Json
+    $options = if ($OutputDirectory) { '-OutDir', $OutputDirectory }
+    $output = & ([Environment]::ProcessPath) -NoProfile -File $tool check -Config $config -Json @options
     if ($LASTEXITCODE -ne $ExpectedExit) { throw "Unexpected check exit $LASTEXITCODE. $output" }
     return ($output -join "`n" | ConvertFrom-Json -AsHashtable)
 }
@@ -34,6 +35,40 @@ try {
         throw 'Expected the reproduced failing counter and its last four signal changes.'
     }
     Write-Host 'PASS Captures a bounded Icarus waveform and its assertion time'
+
+    $seededBench = $bench.Replace('    initial begin', @'
+    integer seed;
+    string label;
+    initial begin
+        if (!$value$plusargs("SEED=%d", seed) || seed != 29 ||
+            !$value$plusargs("LABEL=%s", label) || label != "stalled input")
+            #1 $fatal(1, "runtime parameters absent or changed");
+'@)
+    [IO.File]::WriteAllText($testbench, $seededBench)
+    $settings.plusArgs = @('+SEED=29', '+LABEL=stalled input')
+    $seeded = Invoke-WaveCheck 1
+    if ($seeded.initial.firstError.message -notmatch 'expected=1 actual=2' -or
+        $seeded.initial.waveform.status -ne 'captured' -or
+        ($seeded.initial.simulate.arguments[2..3] -join ',') -cne '+SEED=29,+LABEL=stalled input' -or
+        ($seeded.initial.waveform.simulate.arguments[2..3] -join ',') -cne '+SEED=29,+LABEL=stalled input') {
+        throw 'The original and failing replay must both see the same runtime arguments.'
+    }
+    $null = $settings.Remove('plusArgs')
+    [IO.File]::WriteAllText($testbench, $bench)
+    Write-Host 'PASS Replays the same Icarus failure with its exact runtime arguments'
+
+    if ($IsWindows) {
+        $deep = Join-Path $root ('reports-' + ('x' * 145))
+        $nested = Invoke-WaveCheck 1 $deep
+        $wave = $nested.initial.waveform
+        if ($nested.initial.firstError.message -notmatch 'expected=1 actual=2' -or $wave.status -ne 'captured' -or
+            $nested.initial.firstError.simulationTimescale -cne '1ps' -or $wave.replayError.simulationTimescale -cne '1ps' -or
+            $wave.simulate.workingDirectory.Length -le 260 -or -not [IO.File]::Exists($wave.path) -or
+            (Test-Path -LiteralPath $wave.simulate.executionDirectory)) {
+            throw 'Nested Icarus runs must retain the actual failure and a durable VCD after the temporary execution path is removed.'
+        }
+        Write-Host 'PASS Keeps Icarus diagnosis and replay usable in deep Windows report directories'
+    }
 
     $settings.waveform.signals = @('counter_tb.dut.nonexistent')
     $failed = Invoke-WaveCheck 1
@@ -109,6 +144,59 @@ endmodule
         throw 'A matching message and tick from another module instance are a different failure.'
     }
     Write-Host 'PASS Distinguishes identical failures from different instances'
+
+    $settings.waveform.signals = @('counter_tb.clk', 'counter_tb.count')
+    [IO.File]::WriteAllText($testbench, @'
+`timescale 1ns/1ps
+module counter_tb;
+    logic clk = 0;
+    logic [7:0] count = 2;
+    always #5 clk = ~clk;
+    always @(posedge clk) count <= 3;
+    initial begin
+        @(posedge clk);
+        if (count !== 8'd1) $error("edge expected=1 actual=%0d", count);
+        #1 $display("RTL_CHECK_PASS");
+        $finish;
+    end
+endmodule
+'@)
+    $edge = (Invoke-WaveCheck 1).initial
+    $trace = $edge.waveform.trace
+    $context = Get-RtlWaveformContext $edge.waveform
+    $signal = 'counter_tb.count'
+    if ($edge.firstError.message -cne 'edge expected=1 actual=2' -or $edge.waveform.status -ne 'captured' -or
+        $trace.failureTick -ne 5000 -or $trace.values[$signal] -cne '00000011' -or
+        -not $trace['valuesBeforeFailure'] -or $trace.valuesBeforeFailure[$signal] -cne '00000010' -or
+        -not $context['valuesBeforeFailure'] -or $context.valuesBeforeFailure[$signal] -cne '00000010' -or
+        $context.values[$signal] -cne '00000011') {
+        throw 'Expected separate values before and after the same failure tick in the report and repair context.'
+    }
+    if ($seeded.initial.waveform.trace.valuesBeforeFailure['counter_tb.dut.count'] -cne '00000010') {
+        throw 'A failure between VCD changes must retain the last observed value.'
+    }
+    Write-Host 'PASS Retains the value before a failing clock edge alongside the same-tick NBA value'
+
+    $uart = Join-Path $root 'uart'
+    Copy-Item -LiteralPath (Join-Path $toolRoot 'examples/evaluation/uart') -Destination $uart -Recurse
+    $uartSource = Join-Path $uart 'uart_rx.sv'
+    $originalUart = [IO.File]::ReadAllText($uartSource)
+    [IO.File]::WriteAllText($uartSource, $originalUart.Replace('START: if (!serial_rx)', "START: if (1'b1)"))
+    $output = & ([Environment]::ProcessPath) -NoProfile -File $tool check -Config (Join-Path $uart 'rtlcheck.json') -Json
+    if ($LASTEXITCODE -ne 1) { throw 'Expected the deliberate UART start fault.' }
+    $uartCheck = ($output -join "`n" | ConvertFrom-Json -AsHashtable).initial
+    $trace = $uartCheck.waveform.trace
+    $serial = 'uart_rx_tb.serial_rx'
+    $history = $trace.signalTransitions[$serial]
+    $context = Get-RtlWaveformContext $uartCheck.waveform
+    if ($uartCheck.failedRegression -ne 'noisy-line' -or $uartCheck.waveform.status -ne 'captured' -or
+        $trace.failureTick -ne 830000 -or $trace.events[0].tick -le 30000 -or
+        ($history.tick -join ',') -ne '20000,30000' -or ($history.value -join ',') -ne '0,1' -or
+        ($context.signalTransitions[$serial].tick -join ',') -ne '20000,30000' -or
+        $context.signalTransitions.Contains('uart_rx_tb.clk')) {
+        throw 'The UART pulse must remain in the report and repair context even when recent clock edges fill the global event window.'
+    }
+    Write-Host 'PASS Retains the causal UART input transitions outside the global waveform event window'
 }
 finally {
     $tempRoot = [IO.Path]::GetFullPath([IO.Path]::GetTempPath()).TrimEnd([IO.Path]::DirectorySeparatorChar)
@@ -117,4 +205,5 @@ finally {
         Remove-Item -LiteralPath $resolved -Recurse -Force
     }
 }
-Write-Host '6 waveform tests passed.'
+if ($IsWindows) { Write-Host '10 waveform tests passed.' }
+else { Write-Host '9 waveform tests passed.' }

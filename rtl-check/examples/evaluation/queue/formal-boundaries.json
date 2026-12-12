@@ -1,0 +1,9 @@
+{
+  "runner": "tests/queue-boundary-formal.ps1",
+  "width": 8,
+  "cases": [
+    { "depth": 1, "steps": 6 },
+    { "depth": 5, "steps": 13 }
+  ],
+  "covers": ["empty_offer", "full_turnover", "reset_recovery"]
+}

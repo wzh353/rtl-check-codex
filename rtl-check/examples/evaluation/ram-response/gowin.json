@@ -1,0 +1,40 @@
+{
+  "top": "ram_response_tb",
+  "sources": [
+    "ram_response.sv"
+  ],
+  "testbenches": [
+    "ram_response_tb.sv"
+  ],
+  "specification": "spec.txt",
+  "repairFiles": [
+    "ram_response.sv"
+  ],
+  "passMarker": "RAM_RESPONSE_PASS steps=19 requests=8 responses=6 flushed=2",
+  "regressions": [
+    {
+      "id": "physical-matrix",
+      "top": "ram_response_scoreboard_tb",
+      "testbenches": [
+        "ram_response_scoreboard_tb.sv"
+      ],
+      "passMarker": "RAM_RESPONSE_MATRIX_PASS"
+    }
+  ],
+  "synthesis": {
+    "engine": "gowin",
+    "top": "ram_response",
+    "device": "GW1N-LV9LQ144C6/I5",
+    "deviceVariant": "GW1N-9C",
+    "ramBlocks": {
+      "BSRAM": {
+        "min": 1,
+        "max": 1
+      }
+    },
+    "netlistSimulation": {
+      "regression": "physical-matrix",
+      "instance": "ram_response_scoreboard_tb.dut"
+    }
+  }
+}

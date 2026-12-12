@@ -1,0 +1,2 @@
+A four-request combinational encoder reports valid whenever any input bit is asserted.
+The output index selects the lowest numbered asserted bit, or zero when all bits are zero.

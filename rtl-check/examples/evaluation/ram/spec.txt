@@ -1,0 +1,5 @@
+Implement a synchronous simple dual-port RAM for DEPTH words of BYTE_LANES bytes. DEPTH is positive and need not be a power of two. At a rising clock edge with rst_n high, an enabled write in range updates only the bytes selected by wr_mask. An enabled read in range updates rd_data and raises rd_valid after that edge. A read and a write can occur on the same edge and can use distinct addresses.
+
+If the read and a valid write address the same word, WRITE_FIRST=0 returns the stored word from before the edge. WRITE_FIRST=1 returns the new value for enabled bytes and the stored value for disabled bytes. Distinct-address transfers preserve the normal read value. An invalid write has no effect. An idle or out-of-range read deasserts rd_valid and leaves rd_data unchanged.
+
+Reset is active-low and synchronous. A reset edge clears rd_valid and rd_data and inhibits accesses. The stored memory array is not initialized by reset. Tests should read known values only after writing the corresponding words.

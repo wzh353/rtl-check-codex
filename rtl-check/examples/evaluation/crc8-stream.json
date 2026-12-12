@@ -1,0 +1,13 @@
+{
+  "cases":[
+    {"id":"drops-restart-byte","config":"crc8-stream/rtlcheck.json",
+     "mutations":[{"path":"crc8_stream.sv","before":"else if (enable)","after":"else if (enable && !start)"}],
+     "failure":{"stage":"formal","reason":"assertion_failed","assertion":{"file":"crc_formal.sv"}}},
+    {"id":"consumes-idle-data","config":"crc8-stream/rtlcheck.json",
+     "mutations":[{"path":"crc8_stream.sv","before":"else if (enable)","after":"else if (enable || !start)"}],
+     "failure":{"stage":"formal","reason":"assertion_failed","assertion":{"file":"crc_formal.sv"}}},
+    {"id":"keeps-old-remainder","config":"crc8-stream/rtlcheck.json",
+     "mutations":[{"path":"crc8_stream.sv","before":"update_byte(start ? 8'h00 : crc, data)","after":"update_byte(crc, data)"}],
+     "failure":{"stage":"formal","reason":"assertion_failed","assertion":{"file":"crc_formal.sv"}}}
+  ]
+}

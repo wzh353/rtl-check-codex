@@ -1,0 +1,26 @@
+{
+  "testbenchProfiles":[
+    {"id":"always-ready","regressions":[],"validation":false},
+    {"id":"scheduled","regressions":["scheduled-ready"],"validation":false},
+    {"id":"reactive","regressions":["reactive-ready"],"validation":false},
+    {"id":"closed","regressions":["held-closed"],"validation":false},
+    {"id":"independent","regressions":[],"validation":["independent-stream","reset-while-stalled"]}
+  ],
+  "cases":[
+    {
+      "id":"waits-for-ready","config":"elastic/initiative.json",
+      "mutations":[
+        {"path":"elastic_stage.sv","before":"output logic       out_valid,","after":"output wire        out_valid,"},
+        {"path":"elastic_stage.sv","before":"assign in_ready = !out_valid || out_ready;","after":"logic pending;\n    assign out_valid = pending && out_ready;\n    assign in_ready = !pending || out_ready;"},
+        {"path":"elastic_stage.sv","before":"out_valid <= 1'b0;","after":"pending <= 1'b0;"},
+        {"path":"elastic_stage.sv","before":"out_valid <= in_valid;","after":"pending <= in_valid;"}
+      ],
+      "failure":{"stage":"regression","regression":"reactive-ready","messageContains":"accepted input lacks next-cycle offer cycle=1 ready=0 valid=0","assertion":{"file":"initiative_tb.sv"}}
+    },
+    {
+      "id":"withdraws-blocked-offer","config":"elastic/initiative.json",
+      "mutations":[{"path":"elastic_stage.sv","before":"end else if (in_ready) begin","after":"end else if (out_valid && !out_ready) begin\n            out_valid <= 1'b0;\n        end else if (in_ready) begin"}],
+      "failure":{"stage":"regression","regression":"scheduled-ready","messageContains":"receiver check sent=1 received=0 first_valid=1 first_ready=4","assertion":{"file":"initiative_tb.sv"}}
+    }
+  ]
+}

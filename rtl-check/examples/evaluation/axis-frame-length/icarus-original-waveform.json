@@ -1,0 +1,53 @@
+{
+  "top": "axis_frame_length_tb",
+  "sources": ["axis_frame_length.sv"],
+  "specification": "spec.txt",
+  "repairFiles": ["axis_frame_length.sv"],
+  "testbenches": ["axis_frame_length_tb.sv"],
+  "passMarker": "FRAME_LENGTH_PASS cycles=17 results=8",
+  "validation": [
+    {
+      "id": "wide-four-lane",
+      "top": "axis_frame_length_scoreboard_tb",
+      "testbenches": ["axis_frame_length_scoreboard_tb.sv"],
+      "parameters": {"LANES": 4, "COUNT_BITS": 4},
+      "passMarker": "FRAME_LENGTH_SCOREBOARD_PASS lanes=4 count_bits=4 beats=134 results=42 bytes=265 empty=3 exact=3 overflow=3 blocked=51 replaced=18 resets=2"
+    },
+    {
+      "id": "two-bit-saturation",
+      "top": "axis_frame_length_scoreboard_tb",
+      "testbenches": ["axis_frame_length_scoreboard_tb.sv"],
+      "parameters": {"LANES": 4, "COUNT_BITS": 2},
+      "passMarker": "FRAME_LENGTH_SCOREBOARD_PASS lanes=4 count_bits=2 beats=131 results=42 bytes=253 empty=3 exact=6 overflow=21 blocked=51 replaced=18 resets=2"
+    },
+    {
+      "id": "seven-lane-strobes",
+      "top": "axis_frame_length_scoreboard_tb",
+      "testbenches": ["axis_frame_length_scoreboard_tb.sv"],
+      "parameters": {"LANES": 7, "COUNT_BITS": 3},
+      "passMarker": "FRAME_LENGTH_SCOREBOARD_PASS lanes=7 count_bits=3 beats=243 results=154 bytes=840 empty=3 exact=3 overflow=17 blocked=163 replaced=130 resets=2"
+    }
+  ],
+  "waveformAcceptance": {
+    "signals": ["axis_frame_length_tb.clk", "axis_frame_length_tb.rst_n", "axis_frame_length_tb.s_valid",
+                "axis_frame_length_tb.s_keep", "axis_frame_length_tb.s_last", "axis_frame_length_tb.m_ready",
+                "axis_frame_length_tb.s_ready", "axis_frame_length_tb.m_valid",
+                "axis_frame_length_tb.m_length", "axis_frame_length_tb.m_overflow"],
+    "expectedSource": "testbench",
+    "verifyVcd": true,
+    "icarusAssertion": {"randomSeeds": {}},
+    "vcdDriveEvent": {
+      "file": "axis_frame_length_tb.sv",
+      "anchor": "{rst_n,s_valid,s_last,m_ready,s_keep}={reset_n,valid,last,take,keep};",
+      "signals": ["axis_frame_length_tb.rst_n", "axis_frame_length_tb.s_valid", "axis_frame_length_tb.s_keep",
+                  "axis_frame_length_tb.s_last", "axis_frame_length_tb.m_ready"]
+    },
+    "locations": {
+      "control": {
+        "file": "axis_frame_length_tb.sv",
+        "anchor": "if ({s_ready,m_valid} !== {expect_ready,expect_valid})",
+        "vcdSampleEvent": {"signals": ["axis_frame_length_tb.s_ready", "axis_frame_length_tb.m_valid"]}
+      }
+    }
+  }
+}

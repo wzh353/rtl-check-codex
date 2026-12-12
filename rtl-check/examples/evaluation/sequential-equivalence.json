@@ -1,0 +1,22 @@
+{
+  "cases": [
+    {
+      "id": "threshold-before-reachable",
+      "config": "watchdog/rtlcheck.json",
+      "mutations": [{ "path": "tick_watchdog.sv", "before": "assign expired = silence == LIMIT;", "after": "assign expired = silence > LIMIT;" }],
+      "equivalence": { "top": "tick_watchdog", "parameters": { "LIMIT": 3 }, "bounded": { "clock": "clk", "reset": "rst_n", "resetValue": 0, "depth": 4 } }
+    },
+    {
+      "id": "missed-watchdog-expiry",
+      "config": "watchdog/rtlcheck.json",
+      "mutations": [{ "path": "tick_watchdog.sv", "before": "assign expired = silence == LIMIT;", "after": "assign expired = silence > LIMIT;" }],
+      "equivalence": { "top": "tick_watchdog", "parameters": { "LIMIT": 3 }, "bounded": { "clock": "clk", "reset": "rst_n", "resetValue": 0, "depth": 5 } }
+    },
+    {
+      "id": "saturating-guard-rewrite",
+      "config": "watchdog/rtlcheck.json",
+      "mutations": [{ "path": "tick_watchdog.sv", "before": "tick && silence != LIMIT", "after": "tick && silence < LIMIT" }],
+      "equivalence": { "top": "tick_watchdog", "parameters": { "LIMIT": 3 }, "bounded": { "clock": "clk", "reset": "rst_n", "resetValue": 0, "depth": 8 } }
+    }
+  ]
+}

@@ -1,0 +1,28 @@
+{
+  "top": "xgmii_dic_source",
+  "sources": [
+    "xgmii_dic_source.sv"
+  ],
+  "specification": "spec.txt",
+  "repairFiles": [
+    "xgmii_dic_source.sv"
+  ],
+  "formal": {
+    "top": "xgmii_dic_formal",
+    "sources": [
+      "xgmii_dic_formal.sv"
+    ],
+    "clock": "clk",
+    "depth": 11,
+    "requiredCovers": [
+      "short_gap",
+      "repayment"
+    ],
+    "earliestCovers": [
+      "repayment"
+    ],
+    "replay": {
+      "dut": "xgmii_dic_source"
+    }
+  }
+}

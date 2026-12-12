@@ -1,0 +1,46 @@
+Iterative signed and unsigned division
+
+Implement divrem with integer parameter WIDTH from 2 through 64, default 8.
+All four data ports carry unsigned WIDTH-bit patterns. Capture signed_mode,
+dividend and divisor together on an input transfer. When signed_mode is 1,
+interpret both operands and both results as two's-complement numbers.
+When signed_mode is 0, interpret all four as unsigned integers.
+
+For nonzero divisors, truncate the mathematical quotient toward zero.
+For every representable result the full-precision identity is
+
+    dividend = quotient * divisor + remainder
+
+A nonzero remainder has the dividend's sign and strictly smaller magnitude
+than the divisor. Do not use a WIDTH-bit product to verify this identity.
+Two exceptional cases follow RISC-V DIV, DIVU, REM and REMU conventions.
+
+    divisor = 0, either mode     quotient = all ones, remainder = dividend
+    signed minimum / -1          quotient = signed minimum, remainder = 0
+
+For example, 8-bit 0xf9 divided by 0x03 yields quotient 0xfe and remainder
+0xff in signed mode (-7 / 3 gives -2 and -1). In unsigned mode the same
+bit patterns give quotient 0x53 and remainder 0x00 (249 / 3 gives 83 and 0).
+
+One transaction at a time
+
+Transfers occur only on rising edges of clk with valid and ready both high.
+Synchronous active-high rst overrides all transfers. While rst is high,
+in_ready must be low. A reset edge cancels any unfinished computation or
+pending output and clears out_valid. Deassertion permits a new request.
+
+Assert in_ready whenever idle and out of reset. Call the input transfer
+edge 0. Later changes on the input pins cannot affect the result. Keep
+in_ready low until the result is consumed or reset cancels it.
+
+After edges 0 through WIDTH-1, out_valid must be low. After edge WIDTH,
+assert out_valid with both result words. All cases have identical latency,
+including the two exceptions. The first rising edge that can transfer
+the result is WIDTH+1. Hold both data words and out_valid stable while
+stalled. A transfer clears out_valid and no new input can transfer at
+that same edge. The next rising edge may accept a new request.
+Output data is unspecified while out_valid is low.
+
+Use a synthesizable iterative radix-2 datapath, processing one dividend
+bit per cycle. Do not use division or remainder operators in the DUT.
+Use unsigned magnitudes for the arithmetic, then restore result signs.

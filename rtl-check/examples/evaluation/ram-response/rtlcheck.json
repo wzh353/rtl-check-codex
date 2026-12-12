@@ -1,0 +1,107 @@
+{
+  "top": "ram_response_tb",
+  "sources": [
+    "ram_response.sv"
+  ],
+  "testbenches": [
+    "ram_response_tb.sv"
+  ],
+  "repairFiles": [
+    "ram_response.sv"
+  ],
+  "specification": "spec.txt",
+  "passMarker": "RAM_RESPONSE_PASS steps=19 requests=8 responses=6 flushed=2",
+  "validation": [
+    {
+      "id": "all-addresses-and-stalls",
+      "top": "ram_response_scoreboard_tb",
+      "testbenches": ["ram_response_scoreboard_tb.sv"],
+      "passMarker": "RAM_RESPONSE_MATRIX_PASS"
+    }
+  ],
+  "waveformAcceptance": {
+    "observer": "ram_response_observer.sv",
+    "observerTop": "ram_response_observer",
+    "expectedSource": "testbench",
+    "verifyVcd": true,
+    "signals": [
+      "ram_response_tb.clk",
+      "ram_response_tb.rst_n",
+      "ram_response_tb.wr_en",
+      "ram_response_tb.wr_addr",
+      "ram_response_tb.wr_data",
+      "ram_response_tb.req_valid",
+      "ram_response_tb.req_addr",
+      "ram_response_tb.req_tag",
+      "ram_response_tb.req_ready",
+      "ram_response_tb.rsp_valid",
+      "ram_response_tb.rsp_ready",
+      "ram_response_tb.rsp_data",
+      "ram_response_tb.rsp_tag"
+    ],
+    "locations": {
+      "response": {
+        "file": "ram_response_tb.sv",
+        "anchor": "if ({req_ready,rsp_valid} !== expected_flow || (expected_flow[0] && {rsp_tag,rsp_data} !== {expected_tag,expected_data}))",
+        "vcdSampleEdge": {
+          "signal": "ram_response_tb.clk",
+          "edge": "posedge"
+        }
+      }
+    },
+    "ramTransactions": {
+      "write": {
+        "channel": "writes",
+        "address": "ram_response_tb.wr_addr",
+        "data": "ram_response_tb.wr_data"
+      },
+      "request": {
+        "channel": "requests",
+        "address": "ram_response_tb.req_addr",
+        "tag": "ram_response_tb.req_tag"
+      },
+      "response": {
+        "channel": "responses",
+        "data": "ram_response_tb.rsp_data",
+        "tag": "ram_response_tb.rsp_tag"
+      },
+      "readDuringWrite": "write_first",
+      "retainMemoryOnReset": true
+    },
+    "handshakes": {
+      "location": "response",
+      "reset": {
+        "signal": "ram_response_tb.rst_n",
+        "active": 0
+      },
+      "channels": {
+        "writes": {
+          "valid": "ram_response_tb.wr_en",
+          "ready": "ram_response_tb.rst_n",
+          "payload": [
+            "ram_response_tb.wr_addr",
+            "ram_response_tb.wr_data"
+          ]
+        },
+        "requests": {
+          "valid": "ram_response_tb.req_valid",
+          "ready": "ram_response_tb.req_ready",
+          "payload": [
+            "ram_response_tb.req_addr",
+            "ram_response_tb.req_tag"
+          ],
+          "holdWhileStalled": true
+        },
+        "responses": {
+          "valid": "ram_response_tb.rsp_valid",
+          "ready": "ram_response_tb.rsp_ready",
+          "payload": [
+            "ram_response_tb.rsp_data",
+            "ram_response_tb.rsp_tag"
+          ],
+          "holdWhileStalled": true
+        }
+      }
+    }
+  }
+}

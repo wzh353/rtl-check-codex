@@ -1,0 +1,8 @@
+Implement debounce3 for a one-bit input sample already synchronous to clk.
+On each rising edge with active-low synchronous reset asserted, clear the
+filtered level and any partially accumulated change. Otherwise accept a new
+filtered value on the third consecutive sample opposite to the stored value.
+A return to the stored value cancels the pending change. Track both rising and
+falling changes on every active edge, including while enable is low. When
+enable is high, level reflects the stored value. When enable is low, level
+immediately follows sample. Changing enable alone never clears stored history.

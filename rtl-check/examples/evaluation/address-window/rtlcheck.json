@@ -1,0 +1,17 @@
+{
+  "top": "window_tb",
+  "sources": ["address_window.sv"],
+  "testbenches": ["window_tb.sv"],
+  "passMarker": "WINDOW_PASS",
+  "repairFiles": ["address_window.sv"],
+  "specification": "spec.txt",
+  "formal": {
+    "top": "window_formal", "sources": ["window_formal.sv"], "depth": 1,
+    "parameters": {"AW": 6, "BASE": 61, "WORDS": 5},
+    "requiredCovers": ["inside_window", "outside_window"],
+    "replay": {"dut": "address_window"}
+  },
+  "validation": {
+    "top": "window_history_tb", "testbenches": ["window_history_tb.sv"], "passMarker": "WINDOW_HISTORY_PASS"
+  }
+}

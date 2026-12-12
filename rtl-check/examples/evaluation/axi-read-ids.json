@@ -1,0 +1,166 @@
+{
+  "testbenchProfiles": [
+    {
+      "id": "public",
+      "regressions": [],
+      "validation": false
+    },
+    {
+      "id": "independent",
+      "regressions": [],
+      "validation": [
+        "depth2-two-ids",
+        "depth5-eight-ids"
+      ]
+    }
+  ],
+  "cases": [
+    {
+      "id": "global-read-fifo",
+      "config": "axi-read-ids/rtlcheck.json",
+      "mutations": [
+        {
+          "path": "axi_read_id_scheduler.sv",
+          "before": "ID_WIDTH'(ids[slot]-next_id) < ID_WIDTH'(ids[choice]-next_id)",
+          "after": "1'b0"
+        }
+      ],
+      "failure": {
+        "stage": "simulate",
+        "messageContains": "Switch from ID 2 to ID 3 before ID 2 is complete expected RID=3",
+        "assertion": {
+          "file": "axi_read_ids_tb.sv"
+        }
+      }
+    },
+    {
+      "id": "newest-read-with-same-id",
+      "config": "axi-read-ids/rtlcheck.json",
+      "mutations": [
+        {
+          "path": "axi_read_id_scheduler.sv",
+          "before": "ID_WIDTH'(ids[slot]-next_id) < ID_WIDTH'(ids[choice]-next_id)",
+          "after": "ID_WIDTH'(ids[slot]-next_id) <= ID_WIDTH'(ids[choice]-next_id)"
+        }
+      ],
+      "failure": {
+        "stage": "simulate",
+        "messageContains": "Stall the second ID 2 beat expected RID=2",
+        "assertion": {
+          "file": "axi_read_ids_tb.sv"
+        }
+      }
+    },
+    {
+      "id": "advance-stalled-read",
+      "config": "axi-read-ids/rtlcheck.json",
+      "mutations": [
+        {
+          "path": "axi_read_id_scheduler.sv",
+          "before": "advance_r = !valid_q || rready;",
+          "after": "advance_r = 1'b1;"
+        }
+      ],
+      "failure": {
+        "stage": "simulate",
+        "messageContains": "First ID 2 beat stays held while ID 3 is accepted expected RID=2",
+        "assertion": {
+          "file": "axi_read_ids_tb.sv"
+        }
+      }
+    },
+    {
+      "id": "global-read-last",
+      "config": "axi-read-ids/rtlcheck.json",
+      "mutations": [
+        {
+          "path": "axi_read_id_scheduler.sv",
+          "before": "rlast <= retire;",
+          "after": "rlast <= count == 1 && retire;"
+        }
+      ],
+      "failure": {
+        "stage": "simulate",
+        "messageContains": "Switch from ID 2 to ID 3 before ID 2 is complete expected RID=3",
+        "assertion": {
+          "file": "axi_read_ids_tb.sv"
+        }
+      }
+    },
+    {
+      "id": "drops-rresp",
+      "config": "axi-read-ids/rtlcheck.json",
+      "mutations": [
+        {
+          "path": "axi_read_id_scheduler.sv",
+          "before": "rresp <= addresses[selected][5:4];",
+          "after": "rresp <= 2'b00;"
+        }
+      ],
+      "failure": {
+        "stage": "simulate",
+        "messageContains": "Switch from ID 2 to ID 3 before ID 2 is complete expected RID=3",
+        "assertion": {
+          "file": "axi_read_ids_tb.sv"
+        }
+      }
+    },
+    {
+      "id": "word-stride-for-narrow",
+      "config": "axi-read-ids/rtlcheck.json",
+      "mutations": [
+        {
+          "path": "axi_read_id_scheduler.sv",
+          "before": "next_address = (address & ~(step-1)) + step;",
+          "after": "next_address = (address & ~(step-1)) + 32'd4;"
+        }
+      ],
+      "failure": {
+        "stage": "validation",
+        "validation": "depth2-two-ids",
+        "messageContains": "Scoreboard request=",
+        "assertion": {
+          "file": "axi_read_ids_scoreboard_tb.sv"
+        }
+      }
+    },
+    {
+      "id": "shortens-256-read",
+      "config": "axi-read-ids/rtlcheck.json",
+      "mutations": [
+        {
+          "path": "axi_read_id_scheduler.sv",
+          "before": "{1'b0,arlen} + 9'd1",
+          "after": "(arlen == 8'hff) ? 9'd255 : {1'b0,arlen} + 9'd1"
+        }
+      ],
+      "failure": {
+        "stage": "validation",
+        "validation": "depth2-two-ids",
+        "messageContains": "Scoreboard AR capacity depth=2 addresses=6 retired=4",
+        "assertion": {
+          "file": "axi_read_ids_scoreboard_tb.sv"
+        }
+      }
+    },
+    {
+      "id": "hard-coded-ar-depth",
+      "config": "axi-read-ids/rtlcheck.json",
+      "mutations": [
+        {
+          "path": "axi_read_id_scheduler.sv",
+          "before": "count < DEPTH",
+          "after": "count < 4"
+        }
+      ],
+      "failure": {
+        "stage": "validation",
+        "validation": "depth2-two-ids",
+        "messageContains": "Scoreboard AR capacity depth=2",
+        "assertion": {
+          "file": "axi_read_ids_scoreboard_tb.sv"
+        }
+      }
+    }
+  ]
+}

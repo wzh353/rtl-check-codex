@@ -1,0 +1,24 @@
+{
+  "top": "pin_tb",
+  "sources": [
+    "pin_test.sv"
+  ],
+  "testbenches": [
+    "pin_tb.sv"
+  ],
+  "passMarker": "PIN_TEST_PASS",
+  "synthesis": {
+    "top": "pin_test",
+    "family": "Cyclone IV E",
+    "device": "EP4CE6E22C8",
+    "timing": {
+      "sdcFiles": [
+        "pin.sdc"
+      ],
+      "clocks": {
+        "core": 20
+      },
+      "requireFullyConstrained": true
+    }
+  }
+}

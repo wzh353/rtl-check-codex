@@ -1,0 +1,28 @@
+{
+  "top":"ahb_switch_tb", "sources":["ahb_lite_switch.sv"], "testbenches":["ahb_switch_tb.sv"],
+  "specification":"spec.txt", "passMarker":"AHB_SWITCH_PASS", "repairFiles":["ahb_lite_switch.sv"],
+  "regressions":[
+    {"id":"turnover", "top":"ahb_switch_tb", "testbenches":["ahb_switch_tb.sv"], "plusArgs":["+TURNOVER"], "passMarker":"AHB_SWITCH_PASS"},
+    {"id":"cancel-after-error", "top":"ahb_switch_tb", "testbenches":["ahb_switch_tb.sv"], "plusArgs":["+CANCEL_ERROR"], "passMarker":"AHB_SWITCH_PASS"}
+  ],
+  "validation":[
+    {"id":"target-history", "top":"ahb_switch_history_tb", "testbenches":["ahb_switch_history_tb.sv"], "passMarker":"AHB_SWITCH_HISTORY_PASS"}
+  ],
+  "waveformAcceptance":{
+    "regression":"cancel-after-error", "observer":"ahb_switch_observer.sv", "observerTop":"ahb_switch_observer", "expectedSource":"testbench", "verifyVcd":true,
+    "signals":["ahb_switch_tb.HCLK", "ahb_switch_tb.HRESETn", "ahb_switch_tb.HADDR", "ahb_switch_tb.HTRANS", "ahb_switch_tb.HWRITE",
+      "ahb_switch_tb.HSEL", "ahb_switch_tb.S_HREADYOUT", "ahb_switch_tb.S_HRESP", "ahb_switch_tb.S0_HRDATA", "ahb_switch_tb.S1_HRDATA",
+      "ahb_switch_tb.HREADY", "ahb_switch_tb.HRESP", "ahb_switch_tb.HRDATA", "ahb_switch_tb.address_offer", "ahb_switch_tb.address_idle", "ahb_switch_tb.write_commit"],
+    "locations":{
+      "control":{"file":"ahb_switch_tb.sv", "anchor":"if ({HSEL,HREADY,HRESP,write_commit} !== {exp_sel,exp_response,exp_commit})", "vcdSampleEdge":{"signal":"ahb_switch_tb.HCLK", "edge":"posedge"}},
+      "read":{"file":"ahb_switch_tb.sv", "anchor":"if (exp_data !== 32'hxxxxxxxx && HRDATA !== exp_data)", "vcdSampleEdge":{"signal":"ahb_switch_tb.HCLK", "edge":"posedge"}}
+    },
+    "handshakes":{
+      "location":"control", "reset":{"signal":"ahb_switch_tb.HRESETn", "active":0},
+      "channels":{"address":{"valid":"ahb_switch_tb.address_offer", "ready":"ahb_switch_tb.HREADY",
+        "payload":["ahb_switch_tb.HADDR", "ahb_switch_tb.HTRANS", "ahb_switch_tb.HWRITE"], "holdWhileStalled":true,
+        "holdCancellation":{"stalled":{"signal":"ahb_switch_tb.HRESP", "active":1},
+          "withdrawal":{"signal":"ahb_switch_tb.address_idle", "active":1}}}}
+    }
+  }
+}

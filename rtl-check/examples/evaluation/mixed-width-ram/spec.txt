@@ -1,0 +1,18 @@
+Implement mixed_width_ram with one clock, an 8-bit write port addressed by a byte
+index (0 through 255), and a 32-bit synchronous read port addressed by a word
+index (0 through 63). Byte 4*w+n occupies rd_data[8*n +: 8] of word w.
+
+The rising edge accepts an enabled write and updates only its addressed byte.
+An enabled read returns its word after the same rising edge. When both ports
+are enabled and refer to the same word, the returned word includes the new
+value of that one byte and retains the other three bytes. When read enable is
+low, the prior output is held even if the write updates a byte in that word.
+Storage and output have no initialization guarantee before being written or read.
+
+The portable RTL and optional Cyclone IV E physical memory implementation must
+meet the same contract. The public testbench specifies sampled expectations.
+The independent byte-array scoreboard sweeps the full address space, including
+simultaneous accesses to words with equal low five address bits.
+
+Repair only mixed_width_ram.sv. The testbenches, reference model, settings and
+waveform observer are read-only inputs.

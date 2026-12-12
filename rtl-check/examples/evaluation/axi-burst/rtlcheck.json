@@ -1,0 +1,122 @@
+{
+  "top": "axi_burst_tb",
+  "sources": [
+    "axi_read_burst_splitter.sv"
+  ],
+  "testbenches": [
+    "axi_burst_tb.sv"
+  ],
+  "specification": "spec.txt",
+  "passMarker": "AXI_BURST_PASS requests=6 address_checks=8",
+  "repairFiles": [
+    "axi_read_burst_splitter.sv"
+  ],
+  "validation": [
+    {
+      "id": "short-burst-and-offset",
+      "top": "axi_burst_scoreboard_tb",
+      "testbenches": [
+        "axi_burst_scoreboard_tb.sv"
+      ],
+      "parameters": {
+        "DATA_BYTES": 4,
+        "MAX_BURST_BEATS": 3
+      },
+      "passMarker": "AXI_BURST_SCOREBOARD_PASS bytes=4 max=3 descriptors=19 transfers=5858 comparisons=7811"
+    },
+    {
+      "id": "wide-bus-page",
+      "top": "axi_burst_scoreboard_tb",
+      "testbenches": [
+        "axi_burst_scoreboard_tb.sv"
+      ],
+      "parameters": {
+        "DATA_BYTES": 128,
+        "MAX_BURST_BEATS": 256
+      },
+      "passMarker": "AXI_BURST_SCOREBOARD_PASS bytes=128 max=256 descriptors=19 transfers=95 comparisons=127"
+    },
+    {
+      "id": "byte-bus",
+      "top": "axi_burst_scoreboard_tb",
+      "testbenches": [
+        "axi_burst_scoreboard_tb.sv"
+      ],
+      "parameters": {
+        "DATA_BYTES": 1,
+        "MAX_BURST_BEATS": 256
+      },
+      "passMarker": "AXI_BURST_SCOREBOARD_PASS bytes=1 max=256 descriptors=19 transfers=301 comparisons=402"
+    }
+  ],
+  "waveformAcceptance": {
+    "observer": "axi_burst_observer.sv",
+    "observerTop": "axi_burst_observer",
+    "signals": [
+      "axi_burst_tb.clk",
+      "axi_burst_tb.rst_n",
+      "axi_burst_tb.req_valid",
+      "axi_burst_tb.req_ready",
+      "axi_burst_tb.req_rejected",
+      "axi_burst_tb.req_addr",
+      "axi_burst_tb.req_bytes",
+      "axi_burst_tb.arvalid",
+      "axi_burst_tb.arready",
+      "axi_burst_tb.araddr",
+      "axi_burst_tb.arlen",
+      "axi_burst_tb.arsize",
+      "axi_burst_tb.arburst",
+      "axi_burst_tb.ar_payload_bytes"
+    ],
+    "expectedSource": "testbench",
+    "verifyVcd": true,
+    "locations": {
+      "control": {
+        "file": "axi_burst_tb.sv",
+        "anchor": "if ({req_ready, req_rejected, arvalid} !== expected_control)",
+        "vcdSampleEdge": {
+          "signal": "axi_burst_tb.clk",
+          "edge": "posedge"
+        }
+      },
+      "address": {
+        "file": "axi_burst_tb.sv",
+        "anchor": "if ({araddr, arlen, arsize, arburst, ar_payload_bytes} !==",
+        "vcdSampleEdge": {
+          "signal": "axi_burst_tb.clk",
+          "edge": "posedge"
+        }
+      }
+    },
+    "handshakes": {
+      "location": "control",
+      "reset": {
+        "signal": "axi_burst_tb.rst_n",
+        "active": 0
+      },
+      "channels": {
+        "request": {
+          "valid": "axi_burst_tb.req_valid",
+          "ready": "axi_burst_tb.req_ready",
+          "holdWhileStalled": true,
+          "payload": [
+            "axi_burst_tb.req_addr",
+            "axi_burst_tb.req_bytes"
+          ]
+        },
+        "ar": {
+          "valid": "axi_burst_tb.arvalid",
+          "ready": "axi_burst_tb.arready",
+          "holdWhileStalled": true,
+          "payload": [
+            "axi_burst_tb.araddr",
+            "axi_burst_tb.arlen",
+            "axi_burst_tb.arsize",
+            "axi_burst_tb.arburst",
+            "axi_burst_tb.ar_payload_bytes"
+          ]
+        }
+      }
+    }
+  }
+}

@@ -1,0 +1,196 @@
+{
+  "testbenchProfiles": [
+    {
+      "id": "impulse",
+      "regressions": [
+        "impulse"
+      ],
+      "validation": false
+    },
+    {
+      "id": "full-scale",
+      "regressions": [
+        "full-scale"
+      ],
+      "validation": false
+    },
+    {
+      "id": "ties",
+      "regressions": [
+        "ties"
+      ],
+      "validation": false
+    },
+    {
+      "id": "elastic",
+      "regressions": [
+        "elastic"
+      ],
+      "validation": false
+    },
+    {
+      "id": "independent",
+      "regressions": [],
+      "validation": true
+    }
+  ],
+  "cases": [
+    {
+      "id": "center-off-by-one",
+      "config": "symmetric-fir/rtlcheck.json",
+      "mutations": [
+        {
+          "path": "symmetric_fir.sv",
+          "before": "center <= x2;",
+          "after": "center <= x3;"
+        }
+      ],
+      "failure": {
+        "stage": "regression",
+        "regression": "impulse",
+        "messageContains": "FIR output",
+        "assertion": {
+          "file": "fir_tb.sv"
+        }
+      }
+    },
+    {
+      "id": "narrow-pair",
+      "config": "symmetric-fir/rtlcheck.json",
+      "mutations": [
+        {
+          "path": "symmetric_fir.sv",
+          "before": "inner_pair <= x1 + x3;",
+          "after": "inner_pair <= WIDTH'(x1 + x3);"
+        }
+      ],
+      "failure": {
+        "stage": "regression",
+        "regression": "full-scale",
+        "messageContains": "FIR output",
+        "assertion": {
+          "file": "fir_tb.sv"
+        }
+      }
+    },
+    {
+      "id": "late-clip",
+      "config": "symmetric-fir/rtlcheck.json",
+      "mutations": [
+        {
+          "path": "symmetric_fir.sv",
+          "before": "if (rounded > HI)",
+          "after": "if ($signed(rounded[WIDTH-1:0]) > HI)"
+        }
+      ],
+      "failure": {
+        "stage": "regression",
+        "regression": "full-scale",
+        "messageContains": "FIR output",
+        "assertion": {
+          "file": "fir_tb.sv"
+        }
+      }
+    },
+    {
+      "id": "tie-to-positive",
+      "config": "symmetric-fir/rtlcheck.json",
+      "mutations": [
+        {
+          "path": "symmetric_fir.sv",
+          "before": "numerator[3] && (|numerator[2:0] || base[0])",
+          "after": "numerator[3]"
+        }
+      ],
+      "failure": {
+        "stage": "regression",
+        "regression": "ties",
+        "messageContains": "FIR output",
+        "assertion": {
+          "file": "fir_tb.sv"
+        }
+      }
+    },
+    {
+      "id": "shift-on-stall",
+      "config": "symmetric-fir/rtlcheck.json",
+      "mutations": [
+        {
+          "path": "symmetric_fir.sv",
+          "before": "if (in_valid && in_ready) begin",
+          "after": "if (in_valid) begin"
+        }
+      ],
+      "failure": {
+        "stage": "regression",
+        "regression": "elastic",
+        "messageContains": "FIR output",
+        "assertion": {
+          "file": "fir_tb.sv"
+        }
+      }
+    },
+    {
+      "id": "insert-idle-sample",
+      "config": "symmetric-fir/rtlcheck.json",
+      "mutations": [
+        {
+          "path": "symmetric_fir.sv",
+          "before": "if (in_valid && in_ready) begin",
+          "after": "if (in_ready) begin"
+        }
+      ],
+      "failure": {
+        "stage": "regression",
+        "regression": "elastic",
+        "messageContains": "FIR output",
+        "assertion": {
+          "file": "fir_tb.sv"
+        }
+      }
+    },
+    {
+      "id": "pair-and-rounding",
+      "config": "symmetric-fir/rtlcheck.json",
+      "mutations": [
+        {
+          "path": "symmetric_fir.sv",
+          "before": "inner_pair <= x1 + x3;",
+          "after": "inner_pair <= WIDTH'(x1 + x3);"
+        },
+        {
+          "path": "symmetric_fir.sv",
+          "before": "numerator[3] && (|numerator[2:0] || base[0])",
+          "after": "numerator[3]"
+        }
+      ],
+      "failure": {
+        "stage": "regression",
+        "regression": "full-scale",
+        "messageContains": "FIR output",
+        "assertion": {
+          "file": "fir_tb.sv"
+        }
+      }
+    },
+    {
+      "id": "fixed-accumulator",
+      "config": "symmetric-fir/rtlcheck.json",
+      "mutations": [
+        {
+          "path": "symmetric_fir.sv",
+          "before": "localparam integer ACC = WIDTH + 5;",
+          "after": "localparam integer ACC = 13;"
+        }
+      ],
+      "failure": {
+        "stage": "validation",
+        "validation": "width-12",
+        "messageContains": "Reference FIR width=12",
+        "assertion": {
+          "file": "fir_reference_tb.sv"
+        }
+      }
+    }
+  ]
+}

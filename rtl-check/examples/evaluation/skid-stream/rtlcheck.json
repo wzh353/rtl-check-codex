@@ -1,0 +1,22 @@
+{
+  "top":"stream_tb", "sources":["skid_stage.sv"], "testbenches":["stream_tb.sv"],
+  "specification":"spec.txt", "repairFiles":["skid_stage.sv"],
+  "regressions":[
+    {"id":"transfers","top":"stream_tb","testbenches":["stream_tb.sv"],"plusArgs":["+PRESSURE"]},
+    {"id":"valid-cycles","top":"stream_tb","testbenches":["stream_tb.sv"],"plusArgs":["+PRESSURE","+MONITOR_STALLS"]}
+  ],
+  "validation":[{"id":"queue-histories","top":"stream_queue_tb","testbenches":["stream_queue_tb.sv"],"passMarker":"QUEUE_VALIDATED"}],
+  "waveformAcceptance":{
+    "regression":"valid-cycles","observer":"stream_observer.sv","observerTop":"stream_observer","expectedSource":"testbench","verifyVcd":true,
+    "signals":["stream_tb.clk","stream_tb.rst_n","stream_tb.in_valid","stream_tb.in_ready","stream_tb.in_data","stream_tb.in_last",
+               "stream_tb.out_valid","stream_tb.out_ready","stream_tb.out_data","stream_tb.out_last"],
+    "vcdDriveEvent":{
+      "file":"stream_tb.sv","anchor":"{in_valid, in_last, in_data, out_ready} = {offer, word, ready};","trigger":"stream_tb.drove",
+      "signals":["stream_tb.rst_n","stream_tb.in_valid","stream_tb.in_data","stream_tb.in_last","stream_tb.out_ready"]
+    },
+    "locations":{
+      "head":{"file":"stream_tb.sv","anchor":"if ({out_last, out_data} !== expected)",
+              "vcdSampleEvent":{"trigger":"stream_tb.checked","signals":["stream_tb.out_data","stream_tb.out_last"]}}
+    }
+  }
+}

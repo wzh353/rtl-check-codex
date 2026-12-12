@@ -1,0 +1,16 @@
+{
+  "cases": [
+    {
+      "id": "ddr-input-delay-disabled",
+      "config": "pango-ddr-capture/rtlcheck.json",
+      "mutations": [
+        { "path": "ddr_capture.v", "before": ".DELAY_STEP(7'd8)", "after": ".DELAY_STEP(7'd0)" }
+      ],
+      "failure": {
+        "stage": "timing",
+        "reason": "input_setup_hold_violation",
+        "messageContains": "PDS hold requirement for 'data_in' relative to 'board_clk' at the slow corner"
+      }
+    }
+  ]
+}

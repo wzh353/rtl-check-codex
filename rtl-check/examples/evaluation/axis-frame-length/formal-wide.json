@@ -1,0 +1,38 @@
+{
+  "top": "axis_frame_length",
+  "sources": [
+    "axis_frame_length.sv"
+  ],
+  "specification": "spec.txt",
+  "repairFiles": [
+    "axis_frame_length.sv"
+  ],
+  "parameters": {
+    "LANES": 4,
+    "COUNT_BITS": 4
+  },
+  "formal": {
+    "top": "axis_frame_length_formal",
+    "clock": "clk",
+    "depth": 7,
+    "sources": [
+      "axis_frame_length_formal.sv"
+    ],
+    "parameters": {
+      "LANES": 4,
+      "COUNT_BITS": 4
+    },
+    "requiredCovers": [
+      "exact_limit",
+      "saturated",
+      "stalled_result",
+      "replace_with_empty"
+    ],
+    "earliestCovers": [
+      "exact_limit"
+    ],
+    "replay": {
+      "dut": "axis_frame_length"
+    }
+  }
+}

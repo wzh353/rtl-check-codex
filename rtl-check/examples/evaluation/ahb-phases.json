@@ -1,0 +1,35 @@
+{
+  "testbenchProfiles":[
+    {"id":"standalone","regressions":[],"validation":false},
+    {"id":"overlap","regressions":["overlapped-addresses"],"validation":false},
+    {"id":"data-phase","regressions":["write-data-phase"],"validation":false},
+    {"id":"wait-states","regressions":["wait-and-turnover"],"validation":false},
+    {"id":"independent","regressions":[],"validation":["bus-history"]}
+  ],
+  "cases":[
+    {
+      "id":"stores-at-next-address", "config":"ahb-phases/rtlcheck.json",
+      "mutations":[{"path":"ahb_lite_bank.sv","before":"if (write_commit) bank[data_index] <= HWDATA;","after":"if (write_commit) bank[HADDR[3:2]] <= HWDATA;"}],
+      "failure":{"stage":"regression","regression":"overlapped-addresses","messageContains":"complete overlapped A read expected read=1203a803 actual=00000000","assertion":{"file":"ahb_phases_tb.sv","line":43}}
+    },
+    {
+      "id":"samples-address-phase-data", "config":"ahb-phases/rtlcheck.json",
+      "mutations":[
+        {"path":"ahb_lite_bank.sv","before":"reg data_write;","after":"reg data_write;\n    reg [31:0] address_phase_word;"},
+        {"path":"ahb_lite_bank.sv","before":"data_write <= HWRITE;","after":"data_write <= HWRITE;\n                    address_phase_word <= HWDATA;"},
+        {"path":"ahb_lite_bank.sv","before":"if (write_commit) bank[data_index] <= HWDATA;","after":"if (write_commit) bank[data_index] <= address_phase_word;"}
+      ],
+      "failure":{"stage":"regression","regression":"write-data-phase","messageContains":"complete standalone read expected read=1203a803 actual=deadc0de","assertion":{"file":"ahb_phases_tb.sv","line":43}}
+    },
+    {
+      "id":"commits-during-wait", "config":"ahb-phases/rtlcheck.json",
+      "mutations":[{"path":"ahb_lite_bank.sv","before":"assign write_commit = HRESETn && active && data_write && HREADY;","after":"assign write_commit = HRESETn && active && data_write;"}],
+      "failure":{"stage":"regression","regression":"wait-and-turnover","messageContains":"wait for slow write 1 expected ready=0 commit=0 actual ready=0 commit=1 resp=0","assertion":{"file":"ahb_phases_tb.sv","line":40}}
+    },
+    {
+      "id":"takes-address-with-global-wait", "config":"ahb-phases/rtlcheck.json",
+      "mutations":[{"path":"ahb_lite_bank.sv","before":"if (HREADY) begin","after":"if (HREADYOUT) begin"}],
+      "failure":{"stage":"validation","validation":"bus-history","messageContains":"unaccepted address took effect expected idle ready=1 actual ready=0 global=0","assertion":{"file":"ahb_history_tb.sv","line":62}}
+    }
+  ]
+}

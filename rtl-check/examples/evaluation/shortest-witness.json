@@ -1,0 +1,62 @@
+{
+  "cases": [
+    {
+      "id": "paused-1011",
+      "config": "serial-match/rtlcheck.json",
+      "mutations": [
+        {
+          "path": "serial_match.sv",
+          "before": "assign matched = rst_n && filled",
+          "after": "assign matched = rst_n && sample_en && filled"
+        }
+      ],
+      "equivalence": {
+        "top": "serial_match",
+        "bounded": {
+          "clock": "clk",
+          "reset": "rst_n",
+          "resetValue": 0,
+          "depth": 16
+        },
+        "shortestWitness": true,
+        "replay": true
+      }
+    },
+    {
+      "id": "earliest-stalled-word",
+      "config": "input-hold/rtlcheck.json",
+      "mutations": [
+        {
+          "path": "stream_pass.sv",
+          "before": "assign out_data = stalled ? held_data : in_data;",
+          "after": "assign out_data = stalled ? (held_data == 4'hd ? 4'hc : held_data) : in_data;"
+        }
+      ],
+      "equivalence": {
+        "top": "stream_pass",
+        "bounded": {
+          "clock": "clk",
+          "reset": "rst_n",
+          "resetValue": 0,
+          "depth": 12
+        },
+        "outputGuards": {
+          "out_data": "out_valid",
+          "out_last": "out_valid"
+        },
+        "inputHolds": [
+          {
+            "valid": "in_valid",
+            "ready": "in_ready",
+            "payload": [
+              "in_data",
+              "in_last"
+            ]
+          }
+        ],
+        "shortestWitness": true,
+        "replay": true
+      }
+    }
+  ]
+}

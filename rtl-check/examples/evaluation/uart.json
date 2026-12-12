@@ -1,0 +1,22 @@
+{
+  "cases": [
+    {
+      "id": "short-pulse-treated-as-start",
+      "config": "uart/rtlcheck.json",
+      "mutations": [{ "path": "uart_rx.sv", "before": "START: if (!serial_rx) begin", "after": "START: if (1'b1) begin" }],
+      "failure": { "stage": "regression", "regression": "noisy-line", "messageContains": "short start pulse expected 0 bytes and 0 errors" }
+    },
+    {
+      "id": "low-stop-accepted",
+      "config": "uart/rtlcheck.json",
+      "mutations": [{ "path": "uart_rx.sv", "before": "STOP: if (serial_rx) begin", "after": "STOP: if (1'b1) begin" }],
+      "failure": { "stage": "regression", "regression": "noisy-line", "messageContains": "bad stop expected 0 bytes and 1 error" }
+    },
+    {
+      "id": "wrong-bit-order",
+      "config": "uart/rtlcheck.json",
+      "mutations": [{ "path": "uart_rx.sv", "before": "shift[bit_index] <= serial_rx;", "after": "shift[7-bit_index] <= serial_rx;" }],
+      "failure": { "stage": "simulate", "messageContains": "byte mismatch expected=96 actual=69" }
+    }
+  ]
+}

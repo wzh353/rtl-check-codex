@@ -1,0 +1,18 @@
+{
+  "top": "rounding_tb",
+  "sources": ["rounding_stage.sv"],
+  "testbenches": ["rounding_tb.sv"],
+  "repairFiles": ["rounding_stage.sv"],
+  "specification": "spec.txt",
+  "waveform": {
+    "signals": ["rounding_tb.clk", "rounding_tb.in_valid", "rounding_tb.in_ready", "rounding_tb.in_data", "rounding_tb.out_valid", "rounding_tb.out_ready", "rounding_tb.out_data"],
+    "maxEvents": 8
+  },
+  "regressions": [
+    { "id": "integer-saturation", "top": "rounding_tb", "testbenches": ["rounding_tb.sv"],
+      "parameters": { "INPUT_WIDTH": 8, "OUTPUT_WIDTH": 4, "SHIFT": 0 } },
+    { "id": "narrow-shift", "top": "rounding_tb", "testbenches": ["rounding_tb.sv"],
+      "parameters": { "INPUT_WIDTH": 7, "OUTPUT_WIDTH": 5, "SHIFT": 1 } }
+  ],
+  "validation": { "top": "rounding_reset_tb", "testbenches": ["rounding_reset_tb.sv"], "passMarker": "VALIDATION_PASS" }
+}

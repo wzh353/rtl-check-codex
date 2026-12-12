@@ -1,0 +1,27 @@
+{
+  "testbenchProfiles":[
+    {"id":"zeros","regressions":[],"validation":false},
+    {"id":"impulse","regressions":["impulse"],"validation":false},
+    {"id":"signed","regressions":["bipolar"],"validation":false},
+    {"id":"gaps","regressions":["paced"],"validation":false},
+    {"id":"holds","regressions":["held-word"],"validation":false},
+    {"id":"history","regressions":[],"validation":["delay-history"]}
+  ],
+  "cases":[
+    {"id":"previous-integral","config":"cic-decimator/rtlcheck.json",
+     "mutations":[{"path":"cic_stream.sv","before":"assign difference[0] = integrated[STAGES];","after":"assign difference[0] = integrators[STAGES-1];"}],
+     "failure":{"stage":"regression","regression":"impulse","assertion":{"file":"audio_tb.sv"},"messageContains":"CIC sample"}},
+    {"id":"zero-extends-signed","config":"cic-decimator/rtlcheck.json",
+     "mutations":[{"path":"cic_stream.sv","before":"assign integrated[0] = $signed(in_sample);","after":"assign integrated[0] = $unsigned(in_sample);"}],
+     "failure":{"stage":"regression","regression":"bipolar","assertion":{"file":"audio_tb.sv"},"messageContains":"CIC sample"}},
+    {"id":"advances-on-idle","config":"cic-decimator/rtlcheck.json",
+     "mutations":[{"path":"cic_stream.sv","before":"if (in_valid && in_ready) begin","after":"if (in_ready) begin"}],
+     "failure":{"stage":"regression","regression":"paced","assertion":{"file":"audio_tb.sv"},"messageContains":"CIC control"}},
+    {"id":"changes-stalled-word","config":"cic-decimator/rtlcheck.json",
+     "mutations":[{"path":"cic_stream.sv","before":"assign out_sample = stored_sample;","after":"assign out_sample = out_ready ? stored_sample : ~stored_sample;"}],
+     "failure":{"stage":"regression","regression":"held-word","assertion":{"file":"audio_tb.sv"},"messageContains":"ready=0"}},
+    {"id":"short-comb-history","config":"cic-decimator/rtlcheck.json",
+     "mutations":[{"path":"cic_stream.sv","before":"difference[g]-comb_history[g][DELAY-1]","after":"difference[g]-comb_history[g][0]"}],
+     "failure":{"stage":"validation","validation":"delay-history","assertion":{"file":"history_tb.sv"},"messageContains":"History FIR"}}
+  ]
+}

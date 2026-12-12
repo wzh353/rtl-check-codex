@@ -1,0 +1,24 @@
+{
+  "top": "uart_rx_tb",
+  "sources": ["uart_rx.sv"],
+  "testbenches": ["uart_rx_tb.sv"],
+  "specification": "spec.txt",
+  "repairFiles": ["uart_rx.sv"],
+  "regressions": [
+    {
+      "id": "noisy-line",
+      "top": "uart_rx_tb",
+      "testbenches": ["uart_rx_tb.sv"],
+      "plusArgs": ["+NOISY_LINE"],
+      "waveform": {
+        "signals": ["uart_rx_tb.clk", "uart_rx_tb.serial_rx", "uart_rx_tb.out_valid", "uart_rx_tb.frame_error", "uart_rx_tb.out_data"],
+        "maxEvents": 8
+      }
+    }
+  ],
+  "validation": {
+    "top": "uart_rx_validation_tb",
+    "testbenches": ["uart_rx_validation_tb.sv"],
+    "passMarker": "VALIDATION_PASS"
+  }
+}

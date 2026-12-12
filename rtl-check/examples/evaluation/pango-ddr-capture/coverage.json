@@ -1,0 +1,41 @@
+{
+  "top": "ddr_input_tb",
+  "sources": ["ddr_capture.v"],
+  "testbenches": ["ddr_input_tb.sv"],
+  "specification": "spec.txt",
+  "repairFiles": ["ddr_capture.v"],
+  "simulator": {"engine": "modelsim"},
+  "passMarker": "PANGO_IDDR_PAIRS 6",
+  "defines": ["PORTABLE_DDR"],
+  "waveform": {"signals": ["ddr_input_tb.clk", "ddr_input_tb.rst_n", "ddr_input_tb.data_in", "ddr_input_tb.captured", "ddr_input_tb.expected"]},
+  "validation": {
+    "top": "ddr_input_holdout",
+    "testbenches": ["ddr_input_holdout.sv"],
+    "passMarker": "PANGO_IDDR_HOLDOUT_PASS"
+  },
+  "synthesis": {
+    "engine": "pango",
+    "top": "ddr_capture",
+    "family": "Logos",
+    "device": "PGL50H",
+    "speedGrade": "-6",
+    "package": "FBG484",
+    "fdc": "ddr_capture.fdc",
+    "board": {"requireAllPins": true},
+    "timing": {
+      "clocks": {"board_clk": 20},
+      "inputSetupHold": [{"clock": "board_clk", "port": "data_in", "maxSetupNs": -1.25, "maxHoldNs": 3.94}]
+    },
+    "netlistSimulation": {
+      "instance": "ddr_input_tb.dut",
+      "timingAnnotation": "sdf",
+      "sdfCorners": ["slow", "fast"],
+      "sdfCoverage": {
+        "requiredSetupHold": [
+          {"cellType": "V_ISERDES", "data": "posedge DI", "clock": "posedge RCLK"},
+          {"cellType": "V_ISERDES", "data": "negedge DI", "clock": "negedge RCLK"}
+        ]
+      }
+    }
+  }
+}

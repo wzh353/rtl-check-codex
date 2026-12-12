@@ -1,0 +1,28 @@
+{
+  "top":"div_tb","sources":["divrem.sv"],"testbenches":["div_tb.sv"],"passMarker":"DIV_PASS",
+  "specification":"spec.txt","repairFiles":["divrem.sv"],
+  "regressions":[
+    {"id":"wide32","top":"div_tb","testbenches":["div_tb.sv"],"passMarker":"DIV_PASS","parameters":{"WIDTH":32}}
+  ],
+  "validation":[
+    {"id":"sweep4","top":"div_oracle_tb","testbenches":["div_oracle_tb.sv"],"parameters":{"WIDTH":4},"passMarker":"DIV_ORACLE_PASS width=4 vectors=512"},
+    {"id":"sweep8","top":"div_oracle_tb","testbenches":["div_oracle_tb.sv"],"parameters":{"WIDTH":8},"passMarker":"DIV_ORACLE_PASS width=8 vectors=131072"},
+    {"id":"stress64","top":"div_oracle_tb","testbenches":["div_oracle_tb.sv"],"parameters":{"WIDTH":64},"passMarker":"DIV_ORACLE_PASS width=64 vectors=2560"}
+  ],
+  "waveformAcceptance":{
+    "observer":"div_observer.sv","observerTop":"div_observer","expectedSource":"testbench","verifyVcd":true,
+    "signals":["div_tb.clk","div_tb.rst","div_tb.in_valid","div_tb.in_ready","div_tb.signed_mode",
+               "div_tb.dividend","div_tb.divisor","div_tb.out_valid","div_tb.out_ready","div_tb.quotient","div_tb.remainder"],
+    "locations":{
+      "control":{"file":"div_tb.sv","anchor":"if ({in_ready,out_valid} !== {expected_ready,expected_valid})","vcdSampleEdge":{"signal":"div_tb.clk","edge":"posedge"}},
+      "value":{"file":"div_tb.sv","anchor":"if ({quotient,remainder} !== {expected_q,expected_r})","vcdSampleEdge":{"signal":"div_tb.clk","edge":"posedge"}}
+    },
+    "handshakes":{"location":"control","reset":{"signal":"div_tb.rst","active":1},"channels":{
+      "input":{"valid":"div_tb.in_valid","ready":"div_tb.in_ready","payload":["div_tb.signed_mode","div_tb.dividend","div_tb.divisor"],"holdWhileStalled":true},
+      "output":{"valid":"div_tb.out_valid","ready":"div_tb.out_ready","payload":["div_tb.quotient","div_tb.remainder"],"holdWhileStalled":true}
+    }},
+    "orderedPipeline":{"domain":"default","input":"input","output":"output","expectedEdges":162,
+      "division":{"signedMode":"div_tb.signed_mode","dividend":"div_tb.dividend","divisor":"div_tb.divisor",
+                  "quotient":"div_tb.quotient","remainder":"div_tb.remainder"}}
+  }
+}

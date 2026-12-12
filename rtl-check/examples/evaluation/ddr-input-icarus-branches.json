@@ -1,0 +1,20 @@
+{
+  "cases": [
+    {
+      "id": "falling-bits-reversed-on-branches",
+      "config": "ddr-input/icarus-branch-waveform.json",
+      "mutations": [
+        {
+          "path": "ddr_input.sv",
+          "before": "fall_q <= pad;",
+          "after": "fall_q <= {pad[0], pad[1], pad[2], pad[3]};"
+        }
+      ],
+      "failure": {
+        "stage": "simulate",
+        "assertion": {"file": "ddr_input_tb.sv"},
+        "messageContains": "after capture level=0 expected=1010/0011 actual=1010/1100"
+      }
+    }
+  ]
+}

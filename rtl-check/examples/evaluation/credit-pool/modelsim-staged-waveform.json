@@ -1,0 +1,47 @@
+{
+  "top": "credit_tb",
+  "sources": ["credit_pool.sv"],
+  "testbenches": ["credit_tb.sv"],
+  "passMarker": "CREDIT_PASS",
+  "specification": "spec.txt",
+  "repairFiles": ["credit_pool.sv"],
+  "simulator": {"engine": "modelsim"},
+  "regressions": [
+    {
+      "id": "pre-post-credit",
+      "top": "credit_staged_tb",
+      "testbenches": ["credit_staged_tb.sv"],
+      "passMarker": "CREDIT_STAGED_PASS"
+    }
+  ],
+  "validation": {
+    "top": "credit_history_tb",
+    "testbenches": ["credit_history_tb.sv"],
+    "passMarker": "HISTORY_PASS"
+  },
+  "waveformAcceptance": {
+    "regression": "pre-post-credit",
+    "signals": ["credit_staged_tb.clk", "credit_staged_tb.rst", "credit_staged_tb.take", "credit_staged_tb.give",
+                "credit_staged_tb.take_ok", "credit_staged_tb.give_ok", "credit_staged_tb.free_slots", "credit_staged_tb.used_slots"],
+    "expectedSource": "testbench",
+    "verifyVcd": true,
+    "modelsimAssertion": {"randomSeeds": {}},
+    "vcdDriveEvent": {
+      "file": "credit_staged_tb.sv",
+      "anchor": "give = want_give;",
+      "signals": ["credit_staged_tb.rst", "credit_staged_tb.take", "credit_staged_tb.give"]
+    },
+    "locations": {
+      "handshake": {
+        "file": "credit_staged_tb.sv",
+        "anchor": "if ({take_ok, give_ok} !== expected_handshake) begin",
+        "vcdSampleEvent": {"signals": ["credit_staged_tb.take_ok", "credit_staged_tb.give_ok"]}
+      },
+      "balance": {
+        "file": "credit_staged_tb.sv",
+        "anchor": "if ({free_slots, used_slots} !== expected_balance)",
+        "vcdSampleEvent": {"signals": ["credit_staged_tb.free_slots", "credit_staged_tb.used_slots"]}
+      }
+    }
+  }
+}

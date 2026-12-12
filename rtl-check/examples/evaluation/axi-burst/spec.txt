@@ -1,0 +1,28 @@
+Generate AXI4 INCR read addresses from a local request containing a 32-bit byte
+address and a 16-bit useful-byte count. Accept a request on req_valid &&
+req_ready when the previous request has issued all of its AR commands.
+A zero count emits no AR command. If the last requested byte is outside the
+32-bit address space, assert req_rejected at the request handshake and emit no
+AR command for that request.
+
+DATA_BYTES is a power of two from 1 to 128. MAX_BURST_BEATS is 1 through 256.
+Each burst covers as many remaining useful bytes as the current 4 KiB page
+and MAX_BURST_BEATS allow. ARADDR retains
+the first useful byte address, including an unaligned first beat. The first
+beat contributes only the bytes from that address through its aligned beat
+end. Subsequent beat addresses advance by DATA_BYTES from the aligned base.
+ARSIZE is log2(DATA_BYTES), ARBURST is INCR and ARLEN is beats minus one.
+ar_payload_bytes reports the useful byte count represented by the command.
+
+The AR transaction is accepted only on arvalid && arready. Hold ARVALID and all
+address and payload fields during backpressure. Advance the useful-byte
+cursor and decrement the remaining count only on an AR handshake. Clear
+pending work on active-low reset. Accept the next request when the current
+descriptor has issued its final AR command.
+
+This module tracks AR command issuance for ordinary memory reads. The
+read-data sink uses the address offset and ar_payload_bytes to trim the first
+and last beats.
+
+Only axi_read_burst_splitter.sv may be repaired. The testbenches, independent
+scoreboard, specification and observer are read-only inputs.

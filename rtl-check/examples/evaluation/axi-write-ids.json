@@ -1,0 +1,147 @@
+{
+  "testbenchProfiles": [
+    {
+      "id": "public",
+      "regressions": [],
+      "validation": false
+    },
+    {
+      "id": "independent",
+      "regressions": [],
+      "validation": [
+        "depth2-two-ids",
+        "depth5-eight-ids"
+      ]
+    }
+  ],
+  "cases": [
+    {
+      "id": "global-response-fifo",
+      "config": "axi-write-ids/rtlcheck.json",
+      "mutations": [
+        {
+          "path": "axi_write_id_scheduler.sv",
+          "before": "ids[slot] < ids[choice]",
+          "after": "1'b0"
+        }
+      ],
+      "failure": {
+        "stage": "simulate",
+        "messageContains": "First ID 1 bypasses the older ID 2 expected BID=1 BRESP=0 actual BID=2 BRESP=2",
+        "assertion": {
+          "file": "axi_write_ids_tb.sv"
+        }
+      }
+    },
+    {
+      "id": "take-newest-equal-id",
+      "config": "axi-write-ids/rtlcheck.json",
+      "mutations": [
+        {
+          "path": "axi_write_id_scheduler.sv",
+          "before": "ids[slot] < ids[choice]",
+          "after": "ids[slot] <= ids[choice]"
+        }
+      ],
+      "failure": {
+        "stage": "simulate",
+        "messageContains": "First ID 1 bypasses the older ID 2 expected BID=1 BRESP=0 actual BID=1 BRESP=1",
+        "assertion": {
+          "file": "axi_write_ids_tb.sv"
+        }
+      }
+    },
+    {
+      "id": "select-before-w",
+      "config": "axi-write-ids/rtlcheck.json",
+      "mutations": [
+        {
+          "path": "axi_write_id_scheduler.sv",
+          "before": "slot < paired_count",
+          "after": "slot < address_count"
+        }
+      ],
+      "failure": {
+        "stage": "simulate",
+        "messageContains": "Waiting for W must leave BVALID low expected control=110 actual=111",
+        "assertion": {
+          "file": "axi_write_ids_tb.sv"
+        }
+      }
+    },
+    {
+      "id": "replace-stalled-b",
+      "config": "axi-write-ids/rtlcheck.json",
+      "mutations": [
+        {
+          "path": "axi_write_id_scheduler.sv",
+          "before": "advance_b = !bvalid_q || bready;",
+          "after": "advance_b = 1'b1;"
+        }
+      ],
+      "failure": {
+        "stage": "simulate",
+        "messageContains": "Queue a second ID 1 while finishing the first expected control=111 actual=110",
+        "assertion": {
+          "file": "axi_write_ids_tb.sv"
+        }
+      }
+    },
+    {
+      "id": "discard-w-before-aw",
+      "config": "axi-write-ids/rtlcheck.json",
+      "mutations": [
+        {
+          "path": "axi_write_id_scheduler.sv",
+          "before": "(early_packets != 0 || end_packet)",
+          "after": "(end_packet)"
+        }
+      ],
+      "failure": {
+        "stage": "simulate",
+        "messageContains": "Hold the offered ID 3 while finishing ID 2 expected control=111 actual=110",
+        "assertion": {
+          "file": "axi_write_ids_tb.sv"
+        }
+      }
+    },
+    {
+      "id": "hard-coded-aw-depth",
+      "config": "axi-write-ids/rtlcheck.json",
+      "mutations": [
+        {
+          "path": "axi_write_id_scheduler.sv",
+          "before": "address_count < DEPTH",
+          "after": "address_count < 4"
+        }
+      ],
+      "failure": {
+        "stage": "validation",
+        "validation": "depth2-two-ids",
+        "messageContains": "Scoreboard AW capacity expected depth=2",
+        "assertion": {
+          "file": "axi_write_ids_scoreboard_tb.sv"
+        }
+      }
+    },
+    {
+      "id": "hard-coded-w-depth",
+      "config": "axi-write-ids/rtlcheck.json",
+      "mutations": [
+        {
+          "path": "axi_write_id_scheduler.sv",
+          "before": "early_packets < DEPTH",
+          "after": "early_packets < 4"
+        }
+      ],
+      "failure": {
+        "stage": "validation",
+        "validation": "depth2-two-ids",
+        "messageContains": "Scoreboard W capacity expected depth=2",
+        "assertion": {
+          "file": "axi_write_ids_scoreboard_tb.sv"
+        }
+      }
+    }
+  ]
+}

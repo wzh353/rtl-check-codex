@@ -1,0 +1,7 @@
+binary_alu is an 8-bit combinational binary adder/subtractor. For sub=0,
+compute a+b+carry_in. For sub=1, compute a-b-(1-carry_in). Return the low
+eight bits. On addition, carry_out indicates unsigned carry. On subtraction
+carry_out=1 means no unsigned borrow, so carry_in=0 consumes an incoming
+borrow. overflow marks a two's-complement result outside [-128,127].
+negative is result[7] and zero is asserted exactly for an all-zero result.
+All output bits settle from the current inputs without a clock or latch.

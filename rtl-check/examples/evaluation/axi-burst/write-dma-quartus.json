@@ -1,0 +1,66 @@
+{
+  "top": "axi_write_dma_tb",
+  "sources": [
+    "axi_read_burst_splitter.sv",
+    "axi_write_dma.sv"
+  ],
+  "testbenches": [
+    "axi_write_dma_tb.sv"
+  ],
+  "specification": "write-dma-spec.txt",
+  "repairFiles": [
+    "axi_write_dma.sv"
+  ],
+  "passMarker": "AXI_WRITE_DMA_PASS controls=27 addresses=5 data=6 status=6",
+  "validation": [
+    {
+      "id": "width4-limited",
+      "top": "axi_write_dma_scoreboard_tb",
+      "testbenches": [
+        "axi_write_dma_scoreboard_tb.sv"
+      ],
+      "parameters": {
+        "DATA_BYTES": 4,
+        "MAX_BURST_BEATS": 3
+      },
+      "passMarker": "WRITE_DMA_SCOREBOARD_PASS width=4 max=3 descriptors=19 positions=1991 enabled=1586 aw=180 w=510 b=180 aw_first=90 w_first=103 stalls=751 zero=8 xz=1 max256=0"
+    },
+    {
+      "id": "width8-limited",
+      "top": "axi_write_dma_scoreboard_tb",
+      "testbenches": [
+        "axi_write_dma_scoreboard_tb.sv"
+      ],
+      "parameters": {
+        "DATA_BYTES": 8,
+        "MAX_BURST_BEATS": 5
+      },
+      "passMarker": "WRITE_DMA_SCOREBOARD_PASS width=8 max=5 descriptors=19 positions=1991 enabled=1586 aw=72 w=261 b=72 aw_first=35 w_first=44 stalls=254 zero=4 xz=1 max256=0"
+    },
+    {
+      "id": "full256",
+      "top": "axi_write_dma_scoreboard_tb",
+      "testbenches": [
+        "axi_write_dma_scoreboard_tb.sv"
+      ],
+      "parameters": {
+        "DATA_BYTES": 4,
+        "MAX_BURST_BEATS": 256
+      },
+      "passMarker": "WRITE_DMA_SCOREBOARD_PASS width=4 max=256 descriptors=19 positions=1991 enabled=1586 aw=34 w=510 b=34 aw_first=17 w_first=18 stalls=134 zero=8 xz=1 max256=1"
+    }
+  ],
+  "synthesis": {
+    "engine": "quartus",
+    "top": "axi_write_dma",
+    "family": "Cyclone IV E",
+    "device": "EP4CE115F29C7",
+    "netlistSimulation": {
+      "instance": "axi_write_dma_tb.dut",
+      "libraries": [
+        "altera_primitives.v",
+        "cycloneive_atoms.v"
+      ]
+    }
+  }
+}

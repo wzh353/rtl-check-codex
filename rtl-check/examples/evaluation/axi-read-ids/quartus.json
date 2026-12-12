@@ -1,0 +1,27 @@
+{
+  "top": "axi_read_ids_tb",
+  "sources": [
+    "axi_read_id_scheduler.sv"
+  ],
+  "testbenches": [
+    "axi_read_ids_tb.sv"
+  ],
+  "specification": "spec.txt",
+  "repairFiles": [
+    "axi_read_id_scheduler.sv"
+  ],
+  "passMarker": "AXI_READ_IDS_PASS controls=22 addresses=7 observations=13 transfers=9",
+  "synthesis": {
+    "engine": "quartus",
+    "top": "axi_read_id_scheduler",
+    "family": "Cyclone IV E",
+    "device": "EP4CE115F29C7",
+    "netlistSimulation": {
+      "instance": "axi_read_ids_tb.dut",
+      "libraries": [
+        "altera_primitives.v",
+        "cycloneive_atoms.v"
+      ]
+    }
+  }
+}

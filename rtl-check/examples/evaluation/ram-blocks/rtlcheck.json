@@ -1,0 +1,57 @@
+{
+  "top": "bank_tb",
+  "sources": [
+    "byte_bank.sv"
+  ],
+  "testbenches": [
+    "bank_tb.sv"
+  ],
+  "passMarker": "BANK_PASS",
+  "repairFiles": [
+    "byte_bank.sv"
+  ],
+  "specification": "spec.txt",
+  "synthesis": {
+    "engine": "quartus",
+    "top": "byte_bank",
+    "family": "Cyclone IV E",
+    "device": "EP4CE22F17C6",
+    "ramBlocks": {
+      "M9K": {
+        "min": 1,
+        "max": 1
+      }
+    }
+  },
+  "validation": [
+    {
+      "id": "all-words-and-masks",
+      "top": "bank_matrix_tb",
+      "testbenches": [
+        "bank_matrix_tb.sv"
+      ],
+      "passMarker": "MATRIX_PASS"
+    }
+  ],
+  "waveformAcceptance": {
+    "observer": "bank_observer.sv",
+    "observerTop": "bank_observer",
+    "signals": [
+      "bank_tb.clk",
+      "bank_tb.wr_addr",
+      "bank_tb.wr_mask",
+      "bank_tb.wr_data",
+      "bank_tb.rd_en",
+      "bank_tb.rd_addr",
+      "bank_tb.rd_data"
+    ],
+    "expectedSource": "testbench",
+    "verifyVcd": true,
+    "locations": {
+      "read": {
+        "file": "bank_tb.sv",
+        "anchor": "if ((rd_data & defined_bits) !== (expected & defined_bits))"
+      }
+    }
+  }
+}

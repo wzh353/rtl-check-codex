@@ -1,6 +1,6 @@
 #requires -Version 7.2
 
-param([string]$QuartusMap)
+param([string]$QuartusMap, [string]$ModelSimBin)
 
 $ErrorActionPreference = 'Stop'
 $toolRoot = Split-Path -Parent $PSScriptRoot
@@ -38,6 +38,7 @@ $settings = @{
         failOnWarnings = @(13410)
     }
 }
+$passed = 12
 [IO.File]::WriteAllText((Join-Path $root 'counter_tb.sv'), @'
 module counter_tb;
     reg clk = 0, rst_n = 0, en = 1;
@@ -53,9 +54,10 @@ module counter_tb;
 endmodule
 '@)
 
-function Invoke-Check([int]$ExpectedExit) {
+function Invoke-Check([int]$ExpectedExit, [string]$OutputDirectory) {
     [IO.File]::WriteAllText($config, (ConvertTo-Json -InputObject $settings -Depth 5))
-    $output = & ([Environment]::ProcessPath) -NoProfile -File $tool check -Config $config -TimeoutSeconds 45 -Json
+    $options = @(if ($OutputDirectory) { '-OutDir'; $OutputDirectory })
+    $output = & ([Environment]::ProcessPath) -NoProfile -File $tool check -Config $config -TimeoutSeconds 45 -Json @options
     if ($LASTEXITCODE -ne $ExpectedExit) { throw "Expected exit $ExpectedExit, got $LASTEXITCODE. $output" }
     return ($output -join "`n" | ConvertFrom-Json -AsHashtable)
 }
@@ -131,6 +133,76 @@ try {
     $missing = Invoke-Check 2
     if ($missing.initial -or $missing.error -notmatch 'quartus_map') { throw 'Expected an early tool configuration error.' }
     Write-Host 'PASS Reports a missing Quartus executable as a tool error'
+
+    $gateProject = Join-Path $root 'gate-practice'
+    Copy-Item -LiteralPath (Join-Path $toolRoot 'examples/evaluation/counter') -Destination $gateProject -Recurse
+    $config = Join-Path $gateProject 'quartus-netlist.json'
+    $settings = Get-Content -LiteralPath $config -Raw | ConvertFrom-Json -AsHashtable
+    $settings.synthesis.executable = $QuartusMap
+    $settings.regressions = @(
+        @{ id = 'counter-replay'; top = 'counter_tb'; testbenches = @('counter_tb.sv'); plusArgs = @('+REPLAY_TEST=31') }
+    )
+    $settings.synthesis.netlistSimulation.regression = 'counter-replay'
+    $outputDirectory = Join-Path $root ('long results ' + ('x' * 60))
+    $accepted = Invoke-Check 0 $outputDirectory
+    $gate = $accepted.initial.netlist
+    if ($accepted.initial.stage -ne 'netlist' -or $gate.status -ne 'passed' -or $accepted.validation.status -ne 'passed' -or
+        $gate.case -cne 'counter-replay' -or $gate.binding.instance -cne 'counter_tb.dut' -or $gate.process.exitCode -ne 0 -or
+        $gate.netlistSha256 -cne (Get-FileHash -LiteralPath $gate.netlistPath).Hash -or
+        '+REPLAY_TEST=31' -cnotin $gate.check.simulate.arguments -or
+        ($gate.check.compile.arguments | Where-Object { $_ -like '*counter_split_carry.sv' })) {
+        throw 'The native netlist stage must exercise the selected public suite with the mapped DUT bound.'
+    }
+    Write-Host 'PASS Replays the selected public suite on the native Quartus netlist with durable evidence'
+
+    $carrySource = Join-Path $gateProject 'counter_split_carry.sv'
+    $correctCarry = [IO.File]::ReadAllText($carrySource)
+    [IO.File]::WriteAllText($carrySource, $correctCarry.Replace("count[3:0] == 4'hf", "count[3:0] == 4'he"))
+    $incorrect = Invoke-Check 1
+    $gate = $incorrect.initial.netlist
+    if ($incorrect.initial.stage -ne 'netlist' -or $incorrect.initial.simulate.exitCode -ne 0 -or
+        $incorrect.initial.regressionsPassed -ne 1 -or $incorrect.initial.synthesis.status -ne 'passed' -or
+        $gate.process.exitCode -ne 0 -or $gate.reason -ne 'netlist_simulation_failed' -or
+        $gate.check.firstError.inputFile -cne 'counter_tb.sv' -or -not $gate.check.firstError.fromTestbench -or
+        $gate.check.firstError.message -notmatch 'expected=15 actual=31' -or $incorrect.validation) {
+        throw 'A fault confined to the synthesis branch must fail the original assertion on the netlist.'
+    }
+    Write-Host 'PASS Rejects a synthesis-only carry defect that all native RTL simulations passed'
+
+    [IO.File]::WriteAllText($carrySource, $correctCarry)
+    $settings.synthesis.netlistSimulation.instance = 'counter_tb.absent'
+    $unbound = Invoke-Check 2
+    if ($unbound.initial.netlist.reason -ne 'instance_not_elaborated' -or
+        $unbound.initial.netlist.check.status -ne 'passed' -or $unbound.validation -or $unbound.attempts.Count) {
+        throw 'A successful testbench run must not qualify a missing netlist instance.'
+    }
+    Write-Host 'PASS Requires the configured DUT instance to elaborate from the generated netlist'
+
+    $settings.synthesis.netlistSimulation.instance = 'counter_tb.dut'
+    $settings.synthesis.netlistSimulation.libraries = @('missing-gate-library.v')
+    $models = Invoke-Check 2
+    if ($models.error -notmatch 'missing-gate-library.v' -or $models.initial -or $models.attempts.Count) {
+        throw 'A missing device simulation model must be diagnosed as a setup error.'
+    }
+    Write-Host 'PASS Reports missing Quartus simulation libraries before running the checker'
+
+    if (-not $ModelSimBin) {
+        $vsim = Get-Command vsim -CommandType Application -ErrorAction SilentlyContinue | Select-Object -First 1
+        if ($vsim) { $ModelSimBin = Split-Path -Parent $vsim.Source }
+    }
+    if ($ModelSimBin) {
+        $settings.synthesis.netlistSimulation.libraries = @('altera_primitives.v', 'cycloneive_atoms.v')
+        $settings.regressions[0].simulator = @{ engine = 'modelsim'; binDirectory = $ModelSimBin }
+        $modelSim = Invoke-Check 0 $outputDirectory
+        $binding = $modelSim.initial.netlist.binding
+        if ($modelSim.initial.netlist.check.engine -cne 'modelsim' -or
+            $binding.method -cne 'modelsim_describe' -or $binding.instance -cne 'counter_tb.dut' -or
+            $modelSim.validation.status -ne 'passed') {
+            throw 'ModelSim must resolve the selected instance to the original generated netlist source.'
+        }
+        $passed++
+        Write-Host 'PASS Uses the selected ModelSim suite and verifies the elaborated netlist source'
+    }
 }
 finally {
     $tempRoot = [IO.Path]::GetFullPath([IO.Path]::GetTempPath()).TrimEnd([IO.Path]::DirectorySeparatorChar)
@@ -139,4 +211,4 @@ finally {
         Remove-Item -LiteralPath $resolved -Recurse -Force
     }
 }
-Write-Host '8 synthesis tests passed.'
+Write-Host "$passed synthesis tests passed."

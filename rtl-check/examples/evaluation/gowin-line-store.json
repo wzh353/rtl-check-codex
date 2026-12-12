@@ -1,0 +1,54 @@
+{
+  "cases": [
+    {
+      "id": "split-word-space",
+      "config": "gowin-line-store/rtlcheck.json",
+      "mutations": [
+        {
+          "path": "line_store.sv",
+          "before": "    reg [15:0] words [0:255] /* synthesis syn_ramstyle=\"block_ram\" */;\n    reg [15:0] read_word;\n    reg read_high;\n    always @(posedge bus_clk)\n        if (wr_en) words[word_addr] <= wr_data;\n    always @(posedge pixel_clk)\n        if (pixel_en) begin\n            read_word <= words[byte_addr[8:1]];\n            read_high <= byte_addr[0];\n        end\n    assign pixel = read_high ? read_word[15:8] : read_word[7:0];",
+          "after": "    reg [15:0] lower [0:127] /* synthesis syn_ramstyle=\"block_ram\" */;\n    reg [15:0] upper [0:127] /* synthesis syn_ramstyle=\"block_ram\" */;\n    reg [15:0] lower_q, upper_q;\n    reg upper_selected, read_high;\n    always @(posedge bus_clk) begin\n        if (wr_en && !word_addr[7]) lower[word_addr[6:0]] <= wr_data;\n        if (wr_en && word_addr[7]) upper[word_addr[6:0]] <= wr_data;\n    end\n    always @(posedge pixel_clk)\n        if (pixel_en) begin\n            lower_q <= lower[byte_addr[7:1]];\n            upper_q <= upper[byte_addr[7:1]];\n            upper_selected <= byte_addr[8];\n            read_high <= byte_addr[0];\n        end\n    wire [15:0] read_word = upper_selected ? upper_q : lower_q;\n    assign pixel = read_high ? read_word[15:8] : read_word[7:0];"
+        }
+      ],
+      "failure": {
+        "stage": "fit",
+        "reason": "ram_block_limit",
+        "messageContains": "used 2 BSRAM blocks"
+      }
+    },
+    {
+      "id": "distributed-storage",
+      "config": "gowin-line-store/rtlcheck.json",
+      "mutations": [
+        {
+          "path": "line_store.sv",
+          "before": "syn_ramstyle=\"block_ram\"",
+          "after": "syn_ramstyle=\"distributed_ram\""
+        }
+      ],
+      "failure": {
+        "stage": "fit",
+        "reason": "ram_block_limit",
+        "messageContains": "used 0 BSRAM blocks"
+      }
+    },
+    {
+      "id": "unregistered-byte-select",
+      "config": "gowin-line-store/rtlcheck.json",
+      "mutations": [
+        {
+          "path": "line_store.sv",
+          "before": "assign pixel = read_high ?",
+          "after": "assign pixel = byte_addr[0] ?"
+        }
+      ],
+      "failure": {
+        "stage": "simulate",
+        "messageContains": "Disabled read holds the selected byte",
+        "assertion": {
+          "file": "line_tb.sv"
+        }
+      }
+    }
+  ]
+}

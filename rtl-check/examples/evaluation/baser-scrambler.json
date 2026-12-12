@@ -1,0 +1,166 @@
+{
+  "testbenchProfiles": [
+    {
+      "id": "public",
+      "regressions": [],
+      "validation": false
+    },
+    {
+      "id": "independent",
+      "regressions": [],
+      "validation": [
+        "serial64",
+        "serial13",
+        "midstream-sync"
+      ]
+    }
+  ],
+  "cases": [
+    {
+      "id": "advances-stalled-input",
+      "config": "baser-scrambler/rtlcheck.json",
+      "mutations": [
+        {
+          "path": "baser_payload_codec.sv",
+          "before": "if (s_ready) begin\n                output_valid <= s_valid;\n                if (s_valid) begin\n                    history <= next_history;",
+          "after": "if (s_valid)\n                history <= next_history;\n            if (s_ready) begin\n                output_valid <= s_valid;\n                if (s_valid) begin"
+        }
+      ],
+      "failure": {
+        "stage": "simulate",
+        "messageContains": "Observe block C code and two delayed errors in B expected link header=01 TX=67614d58991e35f9",
+        "assertion": {
+          "file": "baser_scrambler_tb.sv"
+        }
+      }
+    },
+    {
+      "id": "wrong-tap-39",
+      "config": "baser-scrambler/rtlcheck.json",
+      "mutations": [
+        {
+          "path": "baser_payload_codec.sv",
+          "before": "working[38] ^ working[57]",
+          "after": "working[37] ^ working[57]"
+        }
+      ],
+      "failure": {
+        "stage": "simulate",
+        "messageContains": "Flip wire bit 61 of A while accepting payload B expected link header=01",
+        "assertion": {
+          "file": "baser_scrambler_tb.sv"
+        }
+      }
+    },
+    {
+      "id": "rx-feeds-back-plaintext",
+      "config": "baser-scrambler/rtlcheck.json",
+      "mutations": [
+        {
+          "path": "baser_payload_codec.sv",
+          "before": "DESCRAMBLE ? s_payload[bit_index] : payload[bit_index]",
+          "after": "payload[bit_index]"
+        }
+      ],
+      "failure": {
+        "stage": "simulate",
+        "messageContains": "Observe block C code and two delayed errors in B expected delivery header=10",
+        "assertion": {
+          "file": "baser_scrambler_tb.sv"
+        }
+      }
+    },
+    {
+      "id": "reseeds-with-zero",
+      "config": "baser-scrambler/rtlcheck.json",
+      "mutations": [
+        {
+          "path": "baser_payload_codec.sv",
+          "before": "history <= '1;",
+          "after": "history <= '0;"
+        }
+      ],
+      "failure": {
+        "stage": "simulate",
+        "messageContains": "Flip wire bit 61 of A while accepting payload B expected link header=01",
+        "assertion": {
+          "file": "baser_scrambler_tb.sv"
+        }
+      }
+    },
+    {
+      "id": "reverses-sync-header",
+      "config": "baser-scrambler/rtlcheck.json",
+      "mutations": [
+        {
+          "path": "baser_payload_codec.sv",
+          "before": "m_header <= s_header;",
+          "after": "m_header <= {s_header[0],s_header[1]};"
+        }
+      ],
+      "failure": {
+        "stage": "simulate",
+        "messageContains": "Flip wire bit 61 of A while accepting payload B expected link header=01",
+        "assertion": {
+          "file": "baser_scrambler_tb.sv"
+        }
+      }
+    },
+    {
+      "id": "withdraws-stalled-word",
+      "config": "baser-scrambler/rtlcheck.json",
+      "mutations": [
+        {
+          "path": "baser_payload_codec.sv",
+          "before": "m_payload <= next_payload;\n                end\n            end",
+          "after": "m_payload <= next_payload;\n                end\n            end else begin\n                output_valid <= 0;\n            end"
+        }
+      ],
+      "failure": {
+        "stage": "simulate",
+        "messageContains": "A second stalled edge does not advance either history expected control=0101 actual=1010",
+        "assertion": {
+          "file": "baser_scrambler_tb.sv"
+        }
+      }
+    },
+    {
+      "id": "rounds-width-to-whole-bytes",
+      "config": "baser-scrambler/rtlcheck.json",
+      "mutations": [
+        {
+          "path": "baser_payload_codec.sv",
+          "before": "bit_index<DATA_WIDTH",
+          "after": "bit_index<(DATA_WIDTH/8)*8"
+        }
+      ],
+      "failure": {
+        "stage": "validation",
+        "validation": "serial13",
+        "messageContains": "Independent TX word=0",
+        "assertion": {
+          "file": "baser_scrambler_scoreboard_tb.sv"
+        }
+      }
+    },
+    {
+      "id": "coerces-z-header",
+      "config": "baser-scrambler/rtlcheck.json",
+      "mutations": [
+        {
+          "path": "baser_payload_codec.sv",
+          "before": "m_header <= s_header;",
+          "after": "m_header <= s_header & 2'b11;"
+        }
+      ],
+      "failure": {
+        "stage": "validation",
+        "validation": "serial64",
+        "messageContains": "Independent TX word=1 expected header=z1",
+        "assertion": {
+          "file": "baser_scrambler_scoreboard_tb.sv"
+        }
+      }
+    }
+  ]
+}

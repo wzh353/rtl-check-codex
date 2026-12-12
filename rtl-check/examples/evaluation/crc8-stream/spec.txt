@@ -1,0 +1,5 @@
+Implement a byte-parallel CRC-8 accumulator with polynomial x^8+x^2+x+1 (0x07), initial value zero, MSB first, no reflection and no final XOR.
+All inputs are sampled on the rising edge. An active-low synchronous reset clears crc and discards that edge's byte.
+With enable high, accept the current byte. When start is also high, calculate this first byte with an initial remainder of zero.
+With enable low, hold crc unless start is high, in which case start clears it. Idle cycles may carry arbitrary data.
+The eight-bit crc is the current running remainder, visible after each update. The ASCII message 123456789 has remainder F4.

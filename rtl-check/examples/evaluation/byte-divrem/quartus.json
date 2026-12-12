@@ -1,0 +1,15 @@
+{
+  "top":"stream_tb",
+  "sources":["divrem.sv","stream_divrem.sv"],
+  "testbenches":["stream_tb.sv"],
+  "passMarker":"STREAM_PASS",
+  "specification":"spec.txt",
+  "repairFiles":["stream_divrem.sv"],
+  "validation":{"top":"packet_tb","testbenches":["packet_tb.sv"],"passMarker":"PACKET_PASS frames=520"},
+  "synthesis":{
+    "top":"stream_divrem",
+    "family":"Cyclone IV E",
+    "device":"EP4CE6E22C8",
+    "timing":{"sdcFiles":["core.sdc"],"clocks":{"core":20},"requireFullyConstrained":true}
+  }
+}

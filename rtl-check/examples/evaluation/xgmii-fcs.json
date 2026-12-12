@@ -1,0 +1,185 @@
+{
+  "testbenchProfiles": [
+    {
+      "id": "public",
+      "regressions": [],
+      "validation": false
+    },
+    {
+      "id": "independent",
+      "regressions": [],
+      "validation": [
+        "layouts",
+        "errors",
+        "boundaries"
+      ]
+    }
+  ],
+  "cases": [
+    {
+      "id": "loses-tail-on-bubble",
+      "config": "xgmii-fcs/rtlcheck.json",
+      "mutations": [
+        {
+          "path": "xgmii_frame_check64.sv",
+          "before": "if (finished) verdict<=next_verdict;\n            end\n        end",
+          "after": "if (finished) verdict<=next_verdict;\n            end else begin\n                frame.tail<=0;\n            end\n        end"
+        }
+      ],
+      "failure": {
+        "stage": "simulate",
+        "messageContains": "Good split FCS held while frame B is offered expected good=1",
+        "assertion": {
+          "file": "xgmii_fcs_tb.sv"
+        }
+      }
+    },
+    {
+      "id": "swaps-fcs-bytes",
+      "config": "xgmii-fcs/rtlcheck.json",
+      "mutations": [
+        {
+          "path": "xgmii_frame_check64.sv",
+          "before": "next_frame.wire_octets>=4 ? next_frame.tail : 32'd0",
+          "after": "next_frame.wire_octets>=4 ? {next_frame.tail[7:0],next_frame.tail[15:8],next_frame.tail[23:16],next_frame.tail[31:24]} : 32'd0"
+        }
+      ],
+      "failure": {
+        "stage": "simulate",
+        "messageContains": "Good split FCS held while frame B is offered expected good=1",
+        "assertion": {
+          "file": "xgmii_fcs_tb.sv"
+        }
+      }
+    },
+    {
+      "id": "rejects-lane-four",
+      "config": "xgmii-fcs/rtlcheck.json",
+      "mutations": [
+        {
+          "path": "xgmii_frame_check64.sv",
+          "before": "(lane==0 || (lane==4 && first_start_allowed)) ? GOOD : BAD_START",
+          "after": "lane==0 ? GOOD : BAD_START"
+        }
+      ],
+      "failure": {
+        "stage": "simulate",
+        "messageContains": "Good split FCS held while frame B is offered expected good=1",
+        "assertion": {
+          "file": "xgmii_fcs_tb.sv"
+        }
+      }
+    },
+    {
+      "id": "bypasses-crc-compare",
+      "config": "xgmii-fcs/rtlcheck.json",
+      "mutations": [
+        {
+          "path": "xgmii_frame_check64.sv",
+          "before": "case (next_verdict.received == next_verdict.computed)",
+          "after": "case (1'b1)"
+        }
+      ],
+      "failure": {
+        "stage": "simulate",
+        "messageContains": "Deliver FCS mismatch verdict and accept Start of C expected good=0",
+        "assertion": {
+          "file": "xgmii_fcs_tb.sv"
+        }
+      }
+    },
+    {
+      "id": "ignores-in-frame-control",
+      "config": "xgmii-fcs/rtlcheck.json",
+      "mutations": [
+        {
+          "path": "xgmii_frame_check64.sv",
+          "before": "end else if (next_frame.error_code==GOOD) begin\n                next_frame.error_code=BAD_SYMBOL;\n            end",
+          "after": "end else if (next_frame.error_code==GOOD) begin\n                next_frame.error_code=GOOD;\n            end"
+        }
+      ],
+      "failure": {
+        "stage": "simulate",
+        "messageContains": "Matching FCS cannot make a controlled Error symbol good expected good=0",
+        "assertion": {
+          "file": "xgmii_fcs_tb.sv"
+        }
+      }
+    },
+    {
+      "id": "withdraws-stalled-verdict",
+      "config": "xgmii-fcs/rtlcheck.json",
+      "mutations": [
+        {
+          "path": "xgmii_frame_check64.sv",
+          "before": "if (finished) verdict<=next_verdict;\n            end\n        end",
+          "after": "if (finished) verdict<=next_verdict;\n            end\n        end else begin\n            queued<=0;\n        end"
+        }
+      ],
+      "failure": {
+        "stage": "simulate",
+        "messageContains": "Hold frame A verdict across second stalled edge expected flow=01",
+        "assertion": {
+          "file": "xgmii_fcs_tb.sv"
+        }
+      }
+    },
+    {
+      "id": "ignores-sfd",
+      "config": "xgmii-fcs/rtlcheck.json",
+      "mutations": [
+        {
+          "path": "xgmii_frame_check64.sv",
+          "before": "next_frame.error_code==GOOD && (s_rxc[lane] !== 1'b0 || octet !== expected_octet)",
+          "after": "next_frame.error_code==GOOD && next_frame.preamble_octets!=6 && (s_rxc[lane] !== 1'b0 || octet !== expected_octet)"
+        }
+      ],
+      "failure": {
+        "stage": "validation",
+        "validation": "errors",
+        "messageContains": "Independent preamble symbol 6",
+        "assertion": {
+          "file": "xgmii_fcs_scoreboard_tb.sv"
+        }
+      }
+    },
+    {
+      "id": "ignores-length-bounds",
+      "config": "xgmii-fcs/rtlcheck.json",
+      "mutations": [
+        {
+          "path": "xgmii_frame_check64.sv",
+          "before": "next_frame.wire_octets<4 || int'(next_verdict.length)<MIN_BODY || int'(next_verdict.length)>MAX_BODY",
+          "after": "next_frame.wire_octets<4"
+        }
+      ],
+      "failure": {
+        "stage": "validation",
+        "validation": "boundaries",
+        "messageContains": "Independent below minimum with matching FCS",
+        "assertion": {
+          "file": "xgmii_fcs_scoreboard_tb.sv"
+        }
+      }
+    },
+    {
+      "id": "wraps-byte-count",
+      "config": "xgmii-fcs/rtlcheck.json",
+      "mutations": [
+        {
+          "path": "xgmii_frame_check64.sv",
+          "before": "if (next_frame.wire_octets!=16'hffff)\n                    next_frame.wire_octets=next_frame.wire_octets+16'd1;",
+          "after": "next_frame.wire_octets=next_frame.wire_octets+16'd1;"
+        }
+      ],
+      "failure": {
+        "stage": "validation",
+        "validation": "boundaries",
+        "messageContains": "Independent saturated length cannot wrap into the accepted range",
+        "assertion": {
+          "file": "xgmii_fcs_scoreboard_tb.sv"
+        }
+      }
+    }
+  ]
+}

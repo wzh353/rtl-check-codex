@@ -1,6 +1,6 @@
 function Read-RtlPangoSettings([string]$Root, $Settings, $Result) {
     $keys = @('engine', 'top', 'family', 'device', 'package', 'speedGrade', 'executable', 'defines', 'fdc',
-        'board', 'timing', 'failOnWarnings')
+        'board', 'timing', 'parameters', 'ramBlocks', 'dspBlocks', 'netlistSimulation', 'failOnWarnings')
     foreach ($key in $Settings.Keys) {
         if ($key -cnotin $keys) { throw "Unknown Pango synthesis field: $key" }
     }
@@ -14,6 +14,10 @@ function Read-RtlPangoSettings([string]$Root, $Settings, $Result) {
     }
     $Result.package = $Settings['package']
     $Result.speedGrade = $Settings['speedGrade']
+    if ($Settings.Contains('parameters')) { $Result.parameters = Read-RtlParameters $Settings 'synthesis.parameters' }
+    foreach ($field in 'ramBlocks','dspBlocks') {
+        if ($Settings.Contains($field)) { $Result[$field] = Read-RtlPangoResourceLimits $Settings[$field] $field }
+    }
     if ($Result.defines.Count) {
         throw 'For Pango, define synthesis macros in an RTL header listed in supportFiles.'
     }
@@ -37,13 +41,22 @@ function Read-RtlPangoSettings([string]$Root, $Settings, $Result) {
         $timing = $Settings['timing']
         if ($timing -isnot [System.Collections.IDictionary]) { throw 'synthesis.timing must be an object.' }
         foreach ($key in $timing.Keys) {
-            if ($key -cnotin @('clocks', 'minSetupSlackNs', 'minHoldSlackNs')) {
+            if ($key -cnotin @('clocks', 'minSetupSlackNs', 'minHoldSlackNs', 'clockToOutput', 'outputBusSkew', 'inputSetupHold')) {
                 throw "Unknown Pango synthesis.timing field: $key"
             }
         }
-        $limits = Read-RtlTimingLimits $timing
+        $limits = Read-RtlTimingLimits $timing -PerClockSlack
         if (@($limits.clocks.Keys | Where-Object { $_ -match '\s' }).Count) {
             throw 'Pango timing clock names must contain no whitespace.'
+        }
+        if ($timing.Contains('clockToOutput')) {
+            $limits.clockToOutput = @(Read-RtlPangoClockToOutputLimits $timing['clockToOutput'] $limits.clocks)
+        }
+        if ($timing.Contains('outputBusSkew')) {
+            $limits.outputBusSkew = @(Read-RtlPangoOutputBusSkewLimits $timing['outputBusSkew'] $limits.clocks)
+        }
+        if ($timing.Contains('inputSetupHold')) {
+            $limits.inputSetupHold = @(Read-RtlPangoIoTimingLimits $timing['inputSetupHold'] $limits.clocks -InputSetupHold)
         }
         $limits
     }
@@ -193,6 +206,7 @@ function Read-RtlPangoTimingReport([string]$Path) {
     $section = $null
     $design = $null
     $number = [Globalization.CultureInfo]::InvariantCulture
+    $wrappedClocks = [Collections.Generic.List[string]]::new(2)
     $lines = [IO.File]::ReadLines($Path).GetEnumerator()
     try {
         while ($lines.MoveNext()) {
@@ -219,7 +233,7 @@ function Read-RtlPangoTimingReport([string]$Path) {
             }
             if (-not $section) { continue }
             if ($line -match '^=+\s*$') {
-                if (-not $readingRows) { return }
+                if (-not $readingRows -or $wrappedClocks.Count) { return }
                 $null = $closed.Add($section)
                 $section = $null
                 continue
@@ -248,7 +262,15 @@ function Read-RtlPangoTimingReport([string]$Path) {
                 }
                 continue
             }
-            if ($line -notmatch '^\s*(\S+)\s+(\S+)\s+(-?\d+(?:\.\d+)?)\s+-?\d+(?:\.\d+)?\s+(\d+)\s+(\d+)\s*$') { return }
+            # PDS may print a clock name wider than its column on its own physical line.
+            if ($line -match '^\s*\S+(?:\s+\S+)?\s*$') {
+                $wrappedClocks.AddRange([string[]]($line.Trim() -split '\s+'))
+                if ($wrappedClocks.Count -gt 2) { return }
+                continue
+            }
+            $row = if ($wrappedClocks.Count) { ($wrappedClocks -join ' ') + ' ' + $line.Trim() } else { $line }
+            $wrappedClocks.Clear()
+            if ($row -notmatch '^\s*(\S+)\s+(\S+)\s+(-?\d+(?:\.\d+)?)\s+-?\d+(?:\.\d+)?\s+(\d+)\s+(\d+)\s*$') { return }
             $launch = $Matches[1]
             $capture = $Matches[2]
             $failed = [long]$Matches[4]
@@ -278,6 +300,18 @@ function Add-RtlPangoTimingEvidence($Result, $Settings) {
     $Result.clockDetails = $native.clocks
     $Result.checks = $native.checks
     $Result.designSummary = $native.designSummary
+    if ($Settings['clockToOutput'] -or $Settings['outputBusSkew']) {
+        $ioReport = Read-RtlPangoClockToOutputReport $Result.reportPath
+        if ($Settings['clockToOutput']) {
+            $Result.clockToOutput = Get-RtlPangoClockToOutputEvidence $Result.reportPath $Settings.clockToOutput -NativeReport $ioReport
+        }
+        if ($Settings['outputBusSkew']) {
+            $Result.outputBusSkew = Get-RtlPangoOutputBusSkewEvidence $Result.reportPath $Settings.outputBusSkew $ioReport
+        }
+    }
+    if ($Settings['inputSetupHold']) {
+        $Result.inputSetupHold = Get-RtlPangoIoTimingEvidence $Result.reportPath $Settings.inputSetupHold -InputSetupHold
+    }
     $setup = @($native.checks | Where-Object type -eq 'setup' | Sort-Object { $_.slackNs })
     $hold = @($native.checks | Where-Object type -eq 'hold' | Sort-Object { $_.slackNs })
     $Result.worstSetupSlackNs = if ($setup.Count) { $setup[0].slackNs }
@@ -293,12 +327,18 @@ function Add-RtlPangoTimingEvidence($Result, $Settings) {
             "$name has no measured clock loads or source"
             continue
         }
+        $limits = $Settings.clockSlackLimits[$name]
         foreach ($kind in @('setup', 'hold')) {
+            $captureRequired = $limits -and $limits.ContainsKey("min${kind}SlackNs")
             foreach ($corner in @('slow', 'fast')) {
                 $covered = $native.checks | Where-Object {
-                    $_.type -eq $kind -and $_.corner -eq $corner -and ($_.launchClock -ceq $name -or $_.captureClock -ceq $name)
+                    $_.type -eq $kind -and $_.corner -eq $corner -and
+                    ($_.captureClock -ceq $name -or (-not $captureRequired -and $_.launchClock -ceq $name))
                 } | Select-Object -First 1
-                if (-not $covered) { "$name has no $kind checks at the $corner corner" }
+                if (-not $covered) {
+                    $scope = if ($captureRequired) { "captured by '$name'" } else { "for '$name'" }
+                    "No $kind checks $scope at the $corner corner"
+                }
             }
         }
     })
@@ -307,7 +347,8 @@ function Add-RtlPangoTimingEvidence($Result, $Settings) {
         return
     }
     $Result.violations = @(foreach ($check in $native.checks) {
-        $minimum = if ($check.type -eq 'setup') { $Settings.minSetupSlackNs } else { $Settings.minHoldSlackNs }
+        $minimum = Get-RtlRequiredSlackNs $Settings $check.type $check.captureClock
+        $check.requiredSlackNs = $minimum
         if ($check.slackNs -lt $minimum -or $check.failingEndpoints) {
             [ordered]@{
                 type = $check.type; corner = $check.corner; launchClock = $check.launchClock; captureClock = $check.captureClock
@@ -315,9 +356,21 @@ function Add-RtlPangoTimingEvidence($Result, $Settings) {
             }
         }
     })
-    if ($Result.violations.Count -or $native.designSummary -ne 'All Constraints Met.') {
-        $message = "PDS timing did not meet the configured requirements. Setup slack $($Result.worstSetupSlackNs) ns, hold slack $($Result.worstHoldSlackNs) ns. $($native.designSummary)"
+    if ($Result.violations.Count) {
+        $worst = $Result.violations | Sort-Object { $_.slackNs - $_.minimumNs } | Select-Object -First 1
+        $message = "PDS $($worst.type) violation from '$($worst.launchClock)' to '$($worst.captureClock)' at the $($worst.corner) corner. Slack $($worst.slackNs) ns, required $($worst.minimumNs) ns."
         Set-RtlHardwareGateFailure $Result 'failed' 'slack_violation' $message
+    }
+    elseif ($native.designSummary -ne 'All Constraints Met.') {
+        Set-RtlHardwareGateFailure $Result 'failed' 'slack_violation' 'PDS reported a timing constraint violation. See the native timing report.'
+    }
+    else {
+        foreach ($io in @($Result['clockToOutput'], $Result['outputBusSkew'], $Result['inputSetupHold'])) {
+            if ($io -and $io.status -ne 'passed') {
+                Set-RtlHardwareGateFailure $Result $io.status $io.reason $io.diagnostic
+                break
+            }
+        }
     }
 }
 
@@ -392,9 +445,82 @@ function Get-RtlPangoStageResult($Process, $Transcript, [string]$Stage, [string[
     return $result
 }
 
+function Get-RtlPangoParameterWords($Parameters) {
+    foreach ($name in $Parameters.psbase.Keys) {
+        $value = [long]$Parameters[$name]
+        $literal = if ($value -ge 0 -and $value -le [int]::MaxValue) {
+            $value.ToString([Globalization.CultureInfo]::InvariantCulture)
+        } elseif ($value -ge [int]::MinValue -and $value -le [int]::MaxValue) {
+            "32'sb" + [Convert]::ToString([int]$value, 2)
+        } else {
+            "64'sb" + [Convert]::ToString($value, 2).PadLeft(64, '0')
+        }
+        ConvertTo-RtlTclWord $name
+        ConvertTo-RtlTclWord $literal
+    }
+}
+
+function Read-RtlPangoParameters([string]$Log, [string]$Top) {
+    $values = [Collections.Specialized.OrderedDictionary]::new([StringComparer]::Ordinal)
+    $header = 'I: Module instance {' + $Top + '} parameter value:'
+    $inside = $false
+    $found = $false
+    $lineNumber = 0
+    foreach ($line in [IO.File]::ReadLines($Log)) {
+        $lineNumber++
+        if ($line -ceq 'Process "Compile" done.') { break }
+        if ($line.TrimEnd() -ceq $header) {
+            if ($found) { throw "PDS reported more than one elaboration of '$Top'." }
+            $found = $true
+            $inside = $true
+            continue
+        }
+        if (-not $inside) { continue }
+        if ($line -cnotmatch '^\s+(?<name>[A-Za-z_][A-Za-z0-9_$]*)\s*=\s*(?<value>\S.*?)\s*$') {
+            $inside = $false
+            continue
+        }
+        $name = $Matches.name
+        $literal = $Matches.value
+        if ($values.Contains($name)) { throw "PDS reported '$Top.$name' more than once." }
+        $bits = $null
+        if ($literal -match "^(?<width>[1-9][0-9]*)'s?b(?<bits>[01xz_]+)$") {
+            $pattern = $Matches.bits.Replace('_', '').ToLowerInvariant()
+            if ($Matches.width -ceq [string]$pattern.Length) { $bits = $pattern }
+        }
+        $values.Add($name, [ordered]@{ literal = $literal; bits = $bits; width = if ($bits) { $bits.Length }; line = $lineNumber })
+    }
+    return $values
+}
+
+function Set-RtlPangoParameterEvidence($Result, $Synthesis) {
+    $log = $Result.process.stdout
+    try { $values = Read-RtlPangoParameters $log $Synthesis.top }
+    catch {
+        Set-RtlHardwareGateFailure $Result 'error' 'synthesis_parameter_evidence' $_.Exception.Message
+        return
+    }
+    $Result.elaboration = [ordered]@{ top = $Synthesis.top; configured = $Synthesis.parameters; values = $values; log = $log }
+    foreach ($name in $Synthesis.parameters.psbase.Keys) {
+        $wanted = $Synthesis.parameters[$name]
+        $parameter = $values[[string]$name]
+        if (-not $parameter -or $parameter.bits -notmatch '^[01]+$') {
+            Set-RtlHardwareGateFailure $Result 'error' 'synthesis_parameter_evidence' "PDS did not report a definite integer value for '$name' (requested $wanted)."
+            return
+        }
+        $effective = ConvertFrom-RtlWaveBits $parameter.bits ($wanted -lt 0)
+        if ($effective -cne [string]$wanted) {
+            Set-RtlHardwareGateFailure $Result 'error' 'synthesis_parameter_mismatch' "PDS elaborated '$name' as $($parameter.literal) ($effective) for requested $wanted."
+            return
+        }
+    }
+}
+
 function Add-RtlPangoSynthesisResult($Project, $Report, [string]$ReferenceRoot, [System.Collections.IDictionary]$Overrides,
                                     [string]$LogDirectory, [int]$TimeoutSeconds, [string]$Work) {
     $synthesis = $Project.Synthesis
+    $resourceFields = @('ramBlocks','dspBlocks' | Where-Object { $synthesis[$_] })
+    $exportNetlist = $synthesis['netlistSimulation'] -or $resourceFields.Count
     $name = 'rtlcheck_pango_' + [guid]::NewGuid().ToString('N').Substring(0, 8)
     $scriptPath = Join-Path $Work "$name.tcl"
     $projectPath = Join-Path $Work "$name.pds"
@@ -405,6 +531,10 @@ function Add-RtlPangoSynthesisResult($Project, $Report, [string]$ReferenceRoot, 
         $compile += ' -include_path [list ' + ($includeDirs -join ' ') + ']'
     }
     if ($Project.Sources | Where-Object { [IO.Path]::GetExtension($_) -eq '.sv' }) { $compile += ' -system_verilog' }
+    if ($synthesis['parameters'] -and $synthesis.parameters.psbase.Count) {
+        $words = @(Get-RtlPangoParameterWords $synthesis.parameters)
+        $compile += ' -defined_parameters [list ' + ($words -join ' ') + ']'
+    }
     $actions = [ordered]@{ Compile = 'synthesize'; Synthesize = 'synthesize' }
     $reports = [ordered]@{ synthesize = "synthesize/$($synthesis.top).snr" }
     $script = @(
@@ -414,24 +544,52 @@ function Add-RtlPangoSynthesisResult($Project, $Report, [string]$ReferenceRoot, 
         $compile
         'synthesize -ads'
     )
-    if ($synthesis.board -or $synthesis.timing) {
+    if ($synthesis.board -or $synthesis.timing -or $exportNetlist) {
         $script += @('dev_map', 'pnr')
         $actions['Device Map'] = 'fit'
         $actions['Place & Route'] = 'fit'
         $reports.fit = "place_route/$($synthesis.top).prr"
     }
     if ($synthesis.timing) {
-        $script += 'report_timing'
+        $script += if ($synthesis.timing['clockToOutput'] -or $synthesis.timing['outputBusSkew'] -or $synthesis.timing['inputSetupHold']) {
+            'report_timing -report_io_datasheet'
+        } else { 'report_timing' }
         $actions['Report Timing'] = 'timing'
         $reports.timing = "report_timing/$($synthesis.top).rtr"
     }
-    foreach ($relative in $reports.Values) {
+    $sdfFile = $null
+    $cornerExports = @()
+    if ($exportNetlist) {
+        $reports.netlist = "generate_netlist/$($synthesis.top)_sim.v"
+        if ($synthesis['netlistSimulation'] -and $synthesis.netlistSimulation['timingAnnotation'] -ceq 'sdf') {
+            $sdfFile = "generate_netlist/$($synthesis.top)_sta.sdf"
+            $corners = $synthesis.netlistSimulation['sdfCorners']
+            if ($corners) {
+                $netlistWord = ConvertTo-RtlTclWord "./$($reports.netlist)"
+                $sdfWord = ConvertTo-RtlTclWord "./$sdfFile"
+                foreach ($corner in $corners) {
+                    $directory = "rtlcheck-sdf/$corner"
+                    $netlist = "$directory/$($synthesis.top)_sim.v"
+                    $sdf = "$directory/$($synthesis.top)_sta.sdf"
+                    $cornerExports += [ordered]@{ corner=$corner; netlistPath=$netlist; sdfPath=$sdf }
+                    $script += "gen_netlist -force_to_run -sdf_annotate TRUE -process_corner $corner"
+                    # PDS evaluates plain Tcl during parsing and again when executing the native actions.
+                    # Move a completed pair out of the writer directory before requesting the next corner.
+                    $script += 'if {{[file isfile {0}] && [file isfile {1}]}} {{ file mkdir {2}; file rename {0} {3}; file rename {1} {4} }}' -f
+                        $netlistWord, $sdfWord, (ConvertTo-RtlTclWord "./$directory"), (ConvertTo-RtlTclWord "./$netlist"), (ConvertTo-RtlTclWord "./$sdf")
+                }
+            } else { $script += 'gen_netlist -sdf_annotate TRUE' }
+        } else { $script += 'gen_netlist -func_sim_only' }
+        $actions['Generate Netlist'] = 'netlist'
+    }
+    $cornerFiles = @(foreach ($artifact in $cornerExports) { $artifact.netlistPath; $artifact.sdfPath })
+    foreach ($relative in @($reports.Values) + @($sdfFile | Where-Object { $_ }) + $cornerFiles) {
         if (Test-Path -LiteralPath (Join-Path $Work $relative)) {
             throw "A project input occupies the PDS report path: $relative"
         }
     }
     [IO.File]::WriteAllLines($scriptPath, [string[]]$script)
-    $timeLimit = $actions.Count * $TimeoutSeconds
+    $timeLimit = ($actions.Count + [Math]::Max(0, $cornerExports.Count - 1)) * $TimeoutSeconds
     Write-RtlProgress 'Running Pango PDS hardware checks...' 'pango'
     $arguments = @('-file', "$name.tcl", '-work_dir', '.', '-project_name', $name)
     $process = Invoke-RtlProcess $synthesis.executable $arguments $Work (Join-Path (Join-Path $LogDirectory 'synthesis') 'pds_shell') $timeLimit
@@ -440,6 +598,20 @@ function Add-RtlPangoSynthesisResult($Project, $Report, [string]$ReferenceRoot, 
     foreach ($stage in $reports.Keys) {
         $required = @($actions.Keys | Where-Object { $actions[$_] -eq $stage })
         $result = Get-RtlPangoStageResult $process $transcript $stage $required $synthesis.failOnWarnings ($stage -eq $last) $timeLimit
+        if ($stage -eq 'netlist') {
+            if (-not $synthesis['netlistSimulation']) { return }
+            $result.sourceStage = 'post_route'
+            if ($cornerExports.Count) {
+                $result.cornerArtifacts = @(foreach ($artifact in $cornerExports) {
+                    [ordered]@{ corner=$artifact.corner; netlistPath=(Join-Path $Work $artifact.netlistPath)
+                        sdfPath=(Join-Path $Work $artifact.sdfPath) }
+                })
+            } else {
+                $result.exportedPath = Join-Path $Work $reports[$stage]
+                if ($sdfFile) { $result.exportedSdfPath = Join-Path $Work $sdfFile }
+            }
+            return $result
+        }
         $result.reportPath = Join-Path $Work $reports[$stage]
         if ($stage -eq 'synthesize') {
             $result.projectPath = $projectPath
@@ -448,13 +620,29 @@ function Add-RtlPangoSynthesisResult($Project, $Report, [string]$ReferenceRoot, 
         if ($result.status -eq 'passed') {
             if (-not [IO.File]::Exists($result.reportPath) -or [IO.FileInfo]::new($result.reportPath).Length -le 0) {
                 Set-RtlHardwareGateFailure $result 'error' 'missing_tool_report' "PDS did not provide a $stage report."
+            } elseif ($stage -eq 'synthesize' -and $synthesis.Contains('parameters')) {
+                Set-RtlPangoParameterEvidence $result $synthesis
             } elseif ($stage -eq 'fit' -and $synthesis.board) {
                 Add-RtlPangoBoardEvidence $result $synthesis.board
             } elseif ($stage -eq 'timing') {
                 Add-RtlPangoTimingEvidence $result $synthesis.timing
             }
+            if ($stage -eq 'fit' -and $result.status -ceq 'passed' -and $resourceFields.Count) {
+                $export = Get-RtlPangoStageResult $process $transcript 'netlist' @('Generate Netlist') $synthesis.failOnWarnings $true $timeLimit
+                if ($export.status -ceq 'passed') {
+                    $nativePath = if ($cornerExports.Count) { $cornerExports[0].netlistPath } else { $reports.netlist }
+                    foreach ($field in $resourceFields) {
+                        Add-RtlPangoResourceEvidence $result $synthesis (Join-Path $Work $nativePath) $field
+                        if ($result.status -cne 'passed') { break }
+                    }
+                } else {
+                    $failedResource = $script:RtlPangoFitResources[$resourceFields[0]]
+                    $reason = "unrecognized_$($failedResource.reason)_blocks"
+                    Set-RtlHardwareGateFailure $result 'error' $reason "PDS did not complete the routed netlist required for $($failedResource.name) evidence." $export.firstError
+                }
+            }
         }
         Set-RtlHardwareStage $Report $stage $result
-        if ($result.status -ne 'passed') { return }
+        if ($result.status -cne 'passed' -and -not (Test-RtlReplayAfterTimingFailure $synthesis['netlistSimulation'] $Report)) { return }
     }
 }

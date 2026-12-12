@@ -1,0 +1,26 @@
+{
+  "top": "round_robin_tb",
+  "sources": ["round_robin.sv"],
+  "testbenches": ["round_robin_tb.sv"],
+  "specification": "spec.txt",
+  "repairFiles": ["round_robin.sv"],
+  "defines": ["ARB_PORTS=4"],
+  "regressions": [
+    {
+      "id": "three-requesters",
+      "top": "round_robin_tb",
+      "testbenches": ["round_robin_tb.sv"],
+      "defines": ["ARB_PORTS=3"],
+      "waveform": {
+        "signals": ["round_robin_tb.clk", "round_robin_tb.request", "round_robin_tb.take", "round_robin_tb.grant", "round_robin_tb.dut.cursor"],
+        "maxEvents": 8
+      }
+    },
+    { "id": "one-requester", "top": "round_robin_tb", "testbenches": ["round_robin_tb.sv"], "defines": ["ARB_PORTS=1"] }
+  ],
+  "validation": {
+    "top": "round_robin_hold_tb",
+    "testbenches": ["round_robin_hold_tb.sv"],
+    "passMarker": "VALIDATION_PASS"
+  }
+}

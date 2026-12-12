@@ -1,0 +1,20 @@
+{
+  "cases": [
+    {
+      "id": "swapped-pango-oddr-data",
+      "config": "pango-ddr/rtlcheck.json",
+      "mutations": [
+        {
+          "path": "ddr_launch.v",
+          "before": ".D0(count[0]), .D1(count[1])",
+          "after": ".D0(count[1]), .D1(count[0])"
+        }
+      ],
+      "failure": {
+        "stage": "netlist",
+        "reason": "netlist_simulation_failed",
+        "messageContains": "DDR rising frame=4 expected=01 actual=00"
+      }
+    }
+  ]
+}

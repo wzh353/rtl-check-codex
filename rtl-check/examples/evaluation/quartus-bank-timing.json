@@ -1,0 +1,20 @@
+{
+  "cases": [
+    {
+      "id": "quartus-m9k-collision-mode",
+      "config": "ram-blocks/quartus-timing.json",
+      "mutations": [
+        {
+          "path": "quartus_byte_bank.sv",
+          "before": ".read_during_write_mode_mixed_ports(\"OLD_DATA\")",
+          "after": ".read_during_write_mode_mixed_ports(\"DONT_CARE\")"
+        }
+      ],
+      "failure": {
+        "reason": "netlist_simulation_failed",
+        "stage": "netlist",
+        "messageContains": "Write ones while reading old zero"
+      }
+    }
+  ]
+}

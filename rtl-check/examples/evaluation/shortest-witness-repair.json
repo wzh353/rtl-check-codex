@@ -1,0 +1,17 @@
+{
+  "cases": [
+    {
+      "id": "paused-1011",
+      "config": "serial-match/with-pause.json",
+      "mutations": [
+        {
+          "path": "serial_match.sv",
+          "before": "assign matched = rst_n && filled",
+          "after": "assign matched = rst_n && sample_en && filled"
+        }
+      ],
+      "failure": { "stage": "regression", "regression": "held-result",
+        "assertion": { "file": "serial_match_pause_tb.sv" }, "messageContains": "sample 6 expected matched=1" }
+    }
+  ]
+}

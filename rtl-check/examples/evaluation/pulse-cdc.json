@@ -1,0 +1,61 @@
+{
+  "cases": [
+    {
+      "id": "drops-falling-toggle",
+      "config": "pulse-cdc/rtlcheck.json",
+      "mutations": [
+        {
+          "path": "pulse_sync.sv",
+          "before": "stable ^ previous",
+          "after": "stable & ~previous"
+        }
+      ],
+      "failure": {
+        "stage": "simulate",
+        "messageContains": "expected=1 actual=0",
+        "assertion": {
+          "file": "pulse_tb.sv"
+        }
+      }
+    },
+    {
+      "id": "observes-first-stage",
+      "config": "pulse-cdc/rtlcheck.json",
+      "mutations": [
+        {
+          "path": "pulse_sync.sv",
+          "before": "stable ^ previous",
+          "after": "first ^ stable"
+        }
+      ],
+      "failure": {
+        "stage": "simulate",
+        "messageContains": "expected=0 actual=1",
+        "assertion": {
+          "file": "pulse_tb.sv"
+        }
+      }
+    },
+    {
+      "id": "first-stage-drives-logic",
+      "config": "pulse-cdc/structural.json",
+      "mutations": [
+        {
+          "path": "pulse_sync.sv",
+          "before": "previous <= stable;",
+          "after": "previous <= first ^ stable;"
+        },
+        {
+          "path": "pulse_sync.sv",
+          "before": "assign dst_pulse = stable ^ previous;",
+          "after": "assign dst_pulse = previous;"
+        }
+      ],
+      "failure": {
+        "messageContains": "extra load",
+        "reason": "chain_violation",
+        "stage": "cdc"
+      }
+    }
+  ]
+}

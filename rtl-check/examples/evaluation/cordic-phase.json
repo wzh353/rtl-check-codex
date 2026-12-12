@@ -1,0 +1,42 @@
+{
+  "testbenchProfiles":[
+    {"id":"base","regressions":[],"validation":false},
+    {"id":"with-wrap","regressions":["wrap12"],"validation":false},
+    {"id":"with-small","regressions":["wrap12"],"validation":["small"]}
+  ],
+  "cases":[
+    {"id":"negate-before-widen","config":"cordic-phase/rtlcheck.json",
+     "mutations":[{"path":"phase_vector.sv","before":"left ? -x_ext : x_ext","after":"left ? $signed({-x_in, {FRAC{1'b0}}}) : x_ext"}],
+     "failure":{"stage":"simulate","assertion":{"file":"phase_tb.sv"},"messageContains":"minimum diagonal"}},
+    {"id":"omit-half-turn","config":"cordic-phase/rtlcheck.json",
+     "mutations":[{"path":"phase_vector.sv","before":"left ? (y_in[WIDTH-1] ? -HALF_TURN : HALF_TURN) : 25'sd0","after":"25'sd0"}],
+     "failure":{"stage":"simulate","assertion":{"file":"phase_tb.sv"},"messageContains":"near pi"}},
+    {"id":"truncate-phase","config":"cordic-phase/rtlcheck.json",
+     "mutations":[{"path":"phase_vector.sv","before":"next_angle + 25'sd2048","after":"next_angle"}],
+     "failure":{"stage":"simulate","assertion":{"file":"phase_tb.sv"},"messageContains":"negative y"}},
+    {"id":"zero-as-angle","config":"cordic-phase/rtlcheck.json",
+     "mutations":[{"path":"phase_vector.sv","before":"(x_in != 0) || (y_in != 0)","after":"1'b1"}],
+     "failure":{"stage":"simulate","assertion":{"file":"phase_tb.sv"},"messageContains":"Undefined or unknown result for origin"}},
+    {"id":"early-result","config":"cordic-phase/rtlcheck.json",
+     "mutations":[{"path":"phase_vector.sv","before":"iteration == 4'd15","after":"iteration == 4'd14"}],
+     "failure":{"stage":"simulate","assertion":{"file":"phase_tb.sv"},"messageContains":"Control at edge 17"}},
+    {"id":"drop-on-retire","config":"cordic-phase/rtlcheck.json",
+     "mutations":[{"path":"phase_vector.sv","before":"!rst && !busy && !out_valid","after":"!rst && !busy && (!out_valid || out_ready)"}],
+     "failure":{"stage":"simulate","assertion":{"file":"phase_tb.sv"},"messageContains":"Control at edge 20"}},
+    {"id":"single-guard","config":"cordic-phase/rtlcheck.json",
+     "mutations":[{"path":"phase_vector.sv","before":"WIDTH + FRAC + 2","after":"WIDTH + FRAC + 1"}],
+     "failure":{"stage":"validation","validation":"small","assertion":{"file":"angle_oracle_tb.sv"},"messageContains":"ORACLE_PHASE x=-8 y=7"}},
+    {"id":"wrong-quadrant-bit","config":"cordic-phase/rtlcheck.json",
+     "mutations":[{"path":"phase_vector.sv","before":"wire left = x_in[WIDTH-1];","after":"wire left = x_in[7];"}],
+     "failure":{"stage":"regression","regression":"wrap12","assertion":{"file":"phase_tb.sv"},"messageContains":"minimum diagonal"}},
+    {"id":"round-intermediate","config":"cordic-phase/rtlcheck.json",
+     "mutations":[{"path":"phase_vector.sv","before":"FRAC = 20","after":"FRAC = 4"}],
+     "failure":{"stage":"validation","validation":"small","assertion":{"file":"angle_oracle_tb.sv"},"messageContains":"ORACLE_PHASE x=-8 y=-5"}},
+    {"id":"skipped-tail","config":"cordic-phase/rtlcheck.json",
+     "mutations":[{"path":"phase_vector.sv","before":"(vy == 0) ? angle :","after":"(vy == 0 || iteration >= 10) ? angle :"}],
+     "failure":{"stage":"simulate","assertion":{"file":"phase_tb.sv"},"messageContains":"negative y"}},
+    {"id":"missing-stall","config":"cordic-phase/rtlcheck.json",
+     "mutations":[{"path":"phase_vector.sv","before":"if (out_ready)","after":"if (out_ready || out_valid)"}],
+     "failure":{"stage":"simulate","assertion":{"file":"phase_tb.sv"},"messageContains":"Control at edge 19"}}
+  ]
+}

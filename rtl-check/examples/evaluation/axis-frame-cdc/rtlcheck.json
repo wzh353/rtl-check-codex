@@ -1,0 +1,146 @@
+{
+  "top": "axis_frame_cdc_tb",
+  "sources": [
+    "axis_frame_cdc.sv"
+  ],
+  "testbenches": [
+    "axis_frame_cdc_tb.sv"
+  ],
+  "passMarker": "AXIS_FRAME_CDC_PASS source=19 sink=35 data=6",
+  "specification": "spec.txt",
+  "repairFiles": [
+    "axis_frame_cdc.sv"
+  ],
+  "validation": [
+    {
+      "id": "depth-two-slow-sink",
+      "top": "axis_frame_cdc_scoreboard_tb",
+      "testbenches": [
+        "axis_frame_cdc_scoreboard_tb.sv"
+      ],
+      "parameters": {
+        "ADDR_WIDTH": 1,
+        "DATA_WIDTH": 8,
+        "S_HALF_NS": 3,
+        "M_HALF_NS": 5
+      },
+      "passMarker": "AXIS_FRAME_CDC_SCOREBOARD_PASS width=8 depth=2 frames=13 dropped=19 words=19 source_stalls=91 sink_stalls=17 coincident=51"
+    },
+    {
+      "id": "depth-four-fast-sink",
+      "top": "axis_frame_cdc_scoreboard_tb",
+      "testbenches": [
+        "axis_frame_cdc_scoreboard_tb.sv"
+      ],
+      "parameters": {
+        "ADDR_WIDTH": 2,
+        "DATA_WIDTH": 8,
+        "S_HALF_NS": 7,
+        "M_HALF_NS": 3
+      },
+      "passMarker": "AXIS_FRAME_CDC_SCOREBOARD_PASS width=8 depth=4 frames=18 dropped=14 words=45 source_stalls=39 sink_stalls=24 coincident=66"
+    },
+    {
+      "id": "depth-eight-wide",
+      "top": "axis_frame_cdc_scoreboard_tb",
+      "testbenches": [
+        "axis_frame_cdc_scoreboard_tb.sv"
+      ],
+      "parameters": {
+        "ADDR_WIDTH": 3,
+        "DATA_WIDTH": 13,
+        "S_HALF_NS": 5,
+        "M_HALF_NS": 7
+      },
+      "passMarker": "AXIS_FRAME_CDC_SCOREBOARD_PASS width=13 depth=8 frames=20 dropped=12 words=77 source_stalls=119 sink_stalls=34 coincident=52"
+    }
+  ],
+  "waveformAcceptance": {
+    "observer": "axis_frame_cdc_observer.sv",
+    "observerTop": "axis_frame_cdc_observer",
+    "expectedSource": "testbench",
+    "verifyVcd": true,
+    "signals": [
+      "axis_frame_cdc_tb.s_clk",
+      "axis_frame_cdc_tb.m_clk",
+      "axis_frame_cdc_tb.s_rst_n",
+      "axis_frame_cdc_tb.m_rst_n",
+      "axis_frame_cdc_tb.s_valid",
+      "axis_frame_cdc_tb.s_ready",
+      "axis_frame_cdc_tb.s_data",
+      "axis_frame_cdc_tb.s_last",
+      "axis_frame_cdc_tb.s_bad",
+      "axis_frame_cdc_tb.m_valid",
+      "axis_frame_cdc_tb.m_ready",
+      "axis_frame_cdc_tb.m_data",
+      "axis_frame_cdc_tb.m_last"
+    ],
+    "locations": {
+      "source": {
+        "file": "axis_frame_cdc_tb.sv",
+        "anchor": "if (s_ready !== expect_ready)",
+        "vcdSampleEdge": {
+          "signal": "axis_frame_cdc_tb.s_clk",
+          "edge": "posedge"
+        }
+      },
+      "sink": {
+        "file": "axis_frame_cdc_tb.sv",
+        "anchor": "if (m_valid !== expect_valid)",
+        "vcdSampleEdge": {
+          "signal": "axis_frame_cdc_tb.m_clk",
+          "edge": "posedge"
+        }
+      },
+      "payload": {
+        "file": "axis_frame_cdc_tb.sv",
+        "anchor": "if ({m_last,m_data} !== {expect_last,expect_data})",
+        "vcdSampleEdge": {
+          "signal": "axis_frame_cdc_tb.m_clk",
+          "edge": "posedge"
+        }
+      }
+    },
+    "handshakes": {
+      "domains": {
+        "source": {
+          "location": "source",
+          "reset": {
+            "signal": "axis_frame_cdc_tb.s_rst_n",
+            "active": 0
+          },
+          "channels": {
+            "ingress": {
+              "valid": "axis_frame_cdc_tb.s_valid",
+              "ready": "axis_frame_cdc_tb.s_ready",
+              "payload": [
+                "axis_frame_cdc_tb.s_data",
+                "axis_frame_cdc_tb.s_last",
+                "axis_frame_cdc_tb.s_bad"
+              ],
+              "holdWhileStalled": true
+            }
+          }
+        },
+        "sink": {
+          "location": "sink",
+          "reset": {
+            "signal": "axis_frame_cdc_tb.m_rst_n",
+            "active": 0
+          },
+          "channels": {
+            "egress": {
+              "valid": "axis_frame_cdc_tb.m_valid",
+              "ready": "axis_frame_cdc_tb.m_ready",
+              "payload": [
+                "axis_frame_cdc_tb.m_data",
+                "axis_frame_cdc_tb.m_last"
+              ],
+              "holdWhileStalled": true
+            }
+          }
+        }
+      }
+    }
+  }
+}

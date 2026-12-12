@@ -1,0 +1,34 @@
+{
+  "top": "edges_tb",
+  "sources": ["ddr_tx.sv"],
+  "defines": ["PORTABLE_DDR"],
+  "testbenches": ["edges_tb.sv"],
+  "passMarker": "EDGES_PASS",
+  "specification": "spec.txt",
+  "repairFiles": ["ddr_tx.sv"],
+  "regressions": [
+    {
+      "id": "edge-order",
+      "top": "edges_tb",
+      "testbenches": ["edges_tb.sv"],
+      "parameters": {"EXTRA_FRAMES": 13},
+      "plusArgs": ["+DDR_SEED=41"],
+      "passMarker": "EDGES_PASS"
+    }
+  ],
+  "synthesis": {
+    "engine": "gowin",
+    "device": "GW1NR-LV9QN88PC6/I5",
+    "deviceVariant": "GW1NR-9C",
+    "top": "ddr_tx",
+    "netlistSimulation": {"regression": "edge-order", "instance": "edges_tb.dut"}
+  },
+  "validation": [
+    {
+      "id": "all-frame-transitions",
+      "top": "matrix_tb",
+      "testbenches": ["matrix_tb.sv"],
+      "passMarker": "MATRIX_PASS"
+    }
+  ]
+}

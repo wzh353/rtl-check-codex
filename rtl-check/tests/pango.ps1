@@ -24,8 +24,8 @@ $settings.synthesis.executable = [IO.Path]::GetFullPath($PdsShell)
 [IO.File]::WriteAllText($config, (ConvertTo-Json -InputObject $settings -Depth 7))
 $cli = Join-Path $toolRoot 'rtl-check.ps1'
 
-function Invoke-PangoTest([int]$ExpectedExit, [string]$Mode = 'check') {
-    $raw = & ([Environment]::ProcessPath) -NoProfile -File $cli $Mode -Config $config -Json -TimeoutSeconds 20
+function Invoke-PangoTest([int]$ExpectedExit, [string]$Mode = 'check', [string]$ConfigPath = $config) {
+    $raw = & ([Environment]::ProcessPath) -NoProfile -File $cli $Mode -Config $ConfigPath -Json -TimeoutSeconds 30
     $exitCode = $LASTEXITCODE
     $report = ($raw -join "`n") | ConvertFrom-Json -AsHashtable
     if ($exitCode -ne $ExpectedExit) {
@@ -35,6 +35,47 @@ function Invoke-PangoTest([int]$ExpectedExit, [string]$Mode = 'check') {
 }
 
 try {
+    $mailbox = Join-Path $root 'mailbox'
+    Copy-Item -LiteralPath (Join-Path $toolRoot 'examples/evaluation/mailbox') -Destination $mailbox -Recurse
+    $mailboxConfig = Join-Path $mailbox 'pango-timing.json'
+    $profile = [IO.File]::ReadAllText($mailboxConfig) | ConvertFrom-Json -AsHashtable
+    $profile.synthesis.executable = $PdsShell
+    [IO.File]::WriteAllText($mailboxConfig, ($profile | ConvertTo-Json -Depth 10))
+    $passing = Invoke-PangoTest 0 -ConfigPath $mailboxConfig
+    $gate = $passing.initial.timing
+    $sinks = @($gate.checks | Where-Object captureClock -CEQ 'dst_clk')
+    if ($gate.status -ne 'passed' -or $passing.validation.status -ne 'passed' -or $sinks.Count -ne 4 -or
+        ($sinks | Where-Object { $_.type -eq 'setup' -and $_.requiredSlackNs -ne 20 }) -or
+        ($gate.checks | Where-Object { $_.type -eq 'hold' -and $_.requiredSlackNs -ne 0.1 })) {
+        throw 'The two-clock PDS mailbox must pass with capture-clock-specific setup margins and a global hold floor.'
+    }
+    Write-Host 'PASS Applies PDS capture-clock margins in both native timing corners'
+
+    $profile.synthesis.timing.clocks.dst_clk.minHoldSlackNs = 1
+    [IO.File]::WriteAllText($mailboxConfig, ($profile | ConvertTo-Json -Depth 10))
+    $failing = Invoke-PangoTest 1 -ConfigPath $mailboxConfig
+    $failedGate = $failing.initial.timing
+    if ($failedGate.reason -ne 'slack_violation' -or $failedGate.process.exitCode -ne 0 -or
+        $failedGate.violations.Count -ne 2 -or $failing.validation -or
+        $failing.initial.diagnostic -cnotmatch "hold.*'dst_clk'.*required 1 ns" -or
+        ($failedGate.violations | Where-Object { $_.captureClock -cne 'dst_clk' -or $_.type -ne 'hold' -or $_.minimumNs -ne 1 })) {
+        throw 'Only the held destination paths must fail when their configured margin exceeds the measured slack.'
+    }
+    Write-Host 'PASS Identifies only the destination hold violations despite PDS exit 0'
+
+    $launchOnly = Join-Path $root 'launch-only.rtr'
+    $text = [IO.File]::ReadAllText($gate.reportPath)
+    $text = $text -creplace '(?m)^(\s+dst_clk\s+)dst_clk(?=\s+-?\d)', '${1}src_clk'
+    [IO.File]::WriteAllText($launchOnly, $text)
+    $limits = (Read-RtlProject $mailboxConfig).Synthesis.timing
+    $observed = @{ status = 'passed'; reportPath = $launchOnly; process = $gate.process }
+    Add-RtlPangoTimingEvidence $observed $limits
+    if ($observed.status -ne 'failed' -or $observed.reason -ne 'clock_mismatch' -or
+        $observed.diagnostic -cnotmatch "captured by 'dst_clk'") {
+        throw 'A reported launch path alone must not satisfy a capture-clock margin.'
+    }
+    Write-Host 'PASS Requires measured paths captured by the profiled PDS clock'
+
     $control = Invoke-PangoTest 0
     $initial = $control.initial
     $pins = $initial.fit.board
@@ -137,4 +178,4 @@ finally {
         Remove-Item -LiteralPath $resolved -Recurse -Force
     }
 }
-Write-Host '6 Pango tests passed.'
+Write-Host '9 Pango tests passed.'

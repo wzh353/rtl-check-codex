@@ -1,0 +1,21 @@
+{
+  "cases": [
+    {
+      "id": "forwards-only-the-low-byte",
+      "config": "ram/symbolic.json",
+      "mutations": [
+        {
+          "path": "byte_ram.sv",
+          "before": "if (wr_mask[lane]) rd_data[8*lane +: 8] <= wr_data[8*lane +: 8];",
+          "after": "if (lane == 0 && wr_mask[lane]) rd_data[8*lane +: 8] <= wr_data[8*lane +: 8];"
+        }
+      ],
+      "failure": {
+        "stage": "formal",
+        "reason": "assertion_failed",
+        "messageContains": "Formal assertion",
+        "assertion": {"file": "byte_ram_symbolic_formal.sv"}
+      }
+    }
+  ]
+}

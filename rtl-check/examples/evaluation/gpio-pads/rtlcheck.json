@@ -1,0 +1,67 @@
+{
+  "top": "gpio_pad_smoke_tb",
+  "sources": [
+    "gpio_pad_bank.sv"
+  ],
+  "testbenches": [
+    "gpio_pad_smoke_tb.sv"
+  ],
+  "passMarker": "SMOKE_PASS",
+  "specification": "spec.txt",
+  "repairFiles": [
+    "gpio_pad_bank.sv"
+  ],
+  "regressions": [
+    {
+      "id": "resolved-pads",
+      "top": "gpio_pad_bus_tb",
+      "testbenches": [
+        "gpio_pad_bus_tb.sv"
+      ],
+      "passMarker": "BUS_PASS",
+      "waveform": {
+        "signals": [
+          "gpio_pad_bus_tb.output_enable",
+          "gpio_pad_bus_tb.open_drain",
+          "gpio_pad_bus_tb.tx",
+          "gpio_pad_bus_tb.peer_enable",
+          "gpio_pad_bus_tb.peer_data",
+          "gpio_pad_bus_tb.pad",
+          "gpio_pad_bus_tb.rx"
+        ]
+      }
+    }
+  ],
+  "validation": [
+    {
+      "id": "adjacent-pin-matrix",
+      "top": "gpio_pad_matrix_tb",
+      "testbenches": [
+        "gpio_pad_matrix_tb.sv"
+      ],
+      "passMarker": "MATRIX_PASS"
+    }
+  ],
+  "waveformAcceptance": {
+    "regression": "resolved-pads",
+    "observer": "gpio_pad_observer.sv",
+    "observerTop": "gpio_pad_observer",
+    "signals": [
+      "gpio_pad_bus_tb.output_enable",
+      "gpio_pad_bus_tb.open_drain",
+      "gpio_pad_bus_tb.tx",
+      "gpio_pad_bus_tb.peer_enable",
+      "gpio_pad_bus_tb.peer_data",
+      "gpio_pad_bus_tb.pad",
+      "gpio_pad_bus_tb.rx"
+    ],
+    "expectedSource": "testbench",
+    "verifyVcd": true,
+    "locations": {
+      "bus": {
+        "file": "gpio_pad_bus_tb.sv",
+        "anchor": "if ({pad,rx} !== {expected,expected})"
+      }
+    }
+  }
+}

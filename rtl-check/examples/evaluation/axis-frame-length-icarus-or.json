@@ -1,0 +1,21 @@
+{
+  "cases": [
+    {
+      "id": "ignores-isolated-second-byte-lane",
+      "config": "axis-frame-length/icarus-or-waveform.json",
+      "mutations": [
+        {
+          "path": "axis_frame_length.sv",
+          "before": "s_keep[lane]",
+          "after": "s_keep[lane == 1 ? 0 : lane]"
+        }
+      ],
+      "failure": {
+        "stage": "regression",
+        "regression": "compound-frame",
+        "messageContains": "After edge expected ready=1 valid=1 length=1 overflow=0 actual ready=1 valid=1 length=0 overflow=0",
+        "assertion": {"file": "axis_frame_length_or_tb.sv"}
+      }
+    }
+  ]
+}

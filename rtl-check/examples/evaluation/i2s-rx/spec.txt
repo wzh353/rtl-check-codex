@@ -1,0 +1,13 @@
+Receive one Philips I2S data line on rising BCLK. WS=0 denotes left and WS=1
+denotes right. A WS transition announces the next slot one bit clock before
+its MSB. SD sampled on the transition still belongs to the preceding slot.
+Each slot has SLOT_BITS serial bits, MSB first. The first WORD_BITS form the
+unmodified sample bit pattern, including its sign bit. Discard trailing padding.
+The supported parameter range is 8 <= WORD_BITS <= SLOT_BITS <= 32.
+
+At the closing WS transition publish the completed sample and its channel with
+word_valid high for one clock. Between publications hold sample and sample_channel.
+Synchronous active-low reset clears all three outputs and discards a partial slot.
+The first observed WS edge after reset establishes alignment. Publish only slots
+bracketed by two boundaries exactly SLOT_BITS clocks apart. A short or long slot
+produces no word. The closing boundary also starts the following slot.

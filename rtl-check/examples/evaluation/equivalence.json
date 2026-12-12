@@ -1,0 +1,16 @@
+{
+  "cases": [
+    {
+      "id": "swapped-addends",
+      "config": "add-carry/rtlcheck.json",
+      "mutations": [{ "path": "carry_add.sv", "before": "{1'b0, left} + {1'b0, right}", "after": "{1'b0, right} + {1'b0, left}" }],
+      "equivalence": { "top": "carry_add", "parameters": { "WIDTH": 4 } }
+    },
+    {
+      "id": "missed-first-carry",
+      "config": "add-carry/rtlcheck.json",
+      "mutations": [{ "path": "carry_add.sv", "before": "assign carry = full_sum[WIDTH];", "after": "assign carry = full_sum > {1'b1, {WIDTH{1'b0}}};" }],
+      "equivalence": { "top": "carry_add", "parameters": { "WIDTH": 4 } }
+    }
+  ]
+}

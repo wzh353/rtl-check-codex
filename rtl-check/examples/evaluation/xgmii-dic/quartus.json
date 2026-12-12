@@ -1,0 +1,33 @@
+{
+  "top": "xgmii_dic_tb",
+  "sources": [
+    "xgmii_dic_source.sv"
+  ],
+  "supportFiles": [
+    "xgmii_tx_reference.svh"
+  ],
+  "includeDirs": [
+    "."
+  ],
+  "specification": "spec.txt",
+  "repairFiles": [
+    "xgmii_dic_source.sv"
+  ],
+  "testbenches": [
+    "xgmii_dic_tb.sv"
+  ],
+  "passMarker": "XGMII_DIC_PASS words=86 frames=7",
+  "synthesis": {
+    "engine": "quartus",
+    "top": "xgmii_dic_source",
+    "family": "Cyclone IV E",
+    "device": "EP4CE115F29C7",
+    "netlistSimulation": {
+      "instance": "xgmii_dic_tb.dut",
+      "libraries": [
+        "altera_primitives.v",
+        "cycloneive_atoms.v"
+      ]
+    }
+  }
+}

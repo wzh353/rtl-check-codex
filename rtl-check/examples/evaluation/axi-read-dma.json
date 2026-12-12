@@ -1,0 +1,149 @@
+{
+  "testbenchProfiles": [
+    {
+      "id": "public",
+      "regressions": [],
+      "validation": false
+    },
+    {
+      "id": "independent",
+      "regressions": [],
+      "validation": [
+        "packed-and-throttled-32",
+        "packed-and-throttled-64",
+        "full-length-256"
+      ]
+    }
+  ],
+  "cases": [
+    {
+      "id": "flushes-packed-data-at-rlast",
+      "config": "axi-burst/read-dma.json",
+      "mutations": [
+        {
+          "path": "axi_read_dma.sv",
+          "before": "wire received_all_bytes = descriptor_bytes_left == 0;",
+          "after": "wire received_all_bytes = descriptor_bytes_left == 0 || (descriptor_active && burst_beats_left == 0);"
+        }
+      ],
+      "failure": {
+        "stage": "simulate",
+        "messageContains": "Next page address keeps partial word pending expected control=01000 actual=01010",
+        "assertion": {
+          "file": "axi_read_dma_tb.sv"
+        }
+      }
+    },
+    {
+      "id": "forwards-errored-read-data",
+      "config": "axi-burst/read-dma.json",
+      "mutations": [
+        {
+          "path": "axi_read_dma.sv",
+          "before": "response_okay ? shifted_data[8*byte_index +: 8] : 8'd0;",
+          "after": "shifted_data[8*byte_index +: 8];"
+        }
+      ],
+      "failure": {
+        "stage": "simulate",
+        "messageContains": "Zero-fill only the errored lanes expected data=aa000000 keep=f last=0 actual data=aafaf6ee",
+        "assertion": {
+          "file": "axi_read_dma_tb.sv"
+        }
+      }
+    },
+    {
+      "id": "clears-first-error-on-last-response",
+      "config": "axi-burst/read-dma.json",
+      "mutations": [
+        {
+          "path": "axi_read_dma.sv",
+          "before": "if (!response_okay && first_error_resp === 2'b00)",
+          "after": "if (1'b1)"
+        }
+      ],
+      "failure": {
+        "stage": "simulate",
+        "messageContains": "Report the first failing response expected status=1 resp=2 actual status=0 resp=0",
+        "assertion": {
+          "file": "axi_read_dma_tb.sv"
+        }
+      }
+    },
+    {
+      "id": "ignores-rlast-mismatch",
+      "config": "axi-burst/read-dma.json",
+      "mutations": [
+        {
+          "path": "axi_read_dma.sv",
+          "before": "wire r_store = r_fire && (rlast === (burst_beats_left == 1));",
+          "after": "wire r_store = r_fire;"
+        }
+      ],
+      "failure": {
+        "stage": "simulate",
+        "messageContains": "Report early RLAST expected control=00001 actual=00110",
+        "assertion": {
+          "file": "axi_read_dma_tb.sv"
+        }
+      }
+    },
+    {
+      "id": "takes-rdata-when-byte-buffer-is-full",
+      "config": "axi-burst/read-dma.json",
+      "mutations": [
+        {
+          "path": "axi_read_dma.sv",
+          "before": "burst_beats_left != 0 && room_for_beat;",
+          "after": "burst_beats_left != 0;"
+        }
+      ],
+      "failure": {
+        "stage": "validation",
+        "validation": "packed-and-throttled-32",
+        "messageContains": "Scoreboard accepted 11 outstanding bytes beyond capacity 8",
+        "assertion": {
+          "file": "axi_read_dma_scoreboard_tb.sv"
+        }
+      }
+    },
+    {
+      "id": "turns-high-impedance-data-into-x",
+      "config": "axi-burst/read-dma.json",
+      "mutations": [
+        {
+          "path": "axi_read_dma.sv",
+          "before": "response_okay ? shifted_data[8*byte_index +: 8] : 8'd0;",
+          "after": "response_okay ? (shifted_data[8*byte_index +: 8] | 8'd0) : 8'd0;"
+        }
+      ],
+      "failure": {
+        "stage": "validation",
+        "validation": "packed-and-throttled-32",
+        "messageContains": "Scoreboard byte addr=00002000 expected=10xz0110 actual=10xx0110",
+        "assertion": {
+          "file": "axi_read_dma_scoreboard_tb.sv"
+        }
+      }
+    },
+    {
+      "id": "truncates-256-beat-response-count",
+      "config": "axi-burst/read-dma.json",
+      "mutations": [
+        {
+          "path": "axi_read_dma.sv",
+          "before": "reg [8:0] burst_beats_left;",
+          "after": "reg [7:0] burst_beats_left;"
+        }
+      ],
+      "failure": {
+        "stage": "validation",
+        "validation": "full-length-256",
+        "messageContains": "Scoreboard",
+        "assertion": {
+          "file": "axi_read_dma_scoreboard_tb.sv"
+        }
+      }
+    }
+  ]
+}

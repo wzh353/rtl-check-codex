@@ -1,0 +1,13 @@
+{
+  "top": "split_tb",
+  "sources": ["split.sv"],
+  "testbenches": ["split_tb.sv"],
+  "passMarker": "PASS histories=4096 checks=47104",
+  "cdc": {
+    "top": "split",
+    "resetChains": [
+      {"id":"local","source":"arst_n","destination":"release_a","destinationClock":"clk",
+       "activeLevel":0,"stages":2,"sinks":["capture[0]","capture[1]"]}
+    ]
+  }
+}

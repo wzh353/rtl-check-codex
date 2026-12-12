@@ -1,0 +1,31 @@
+{
+  "top": "silence_tb",
+  "sources": ["i2s_rx.sv"],
+  "testbenches": ["silence_tb.sv"],
+  "passMarker": "SILENCE_PASS",
+  "repairFiles": ["i2s_rx.sv"],
+  "specification": "spec.txt",
+  "regressions": [
+    {"id":"packed-16","top":"slots_tb","testbenches":["slots_tb.sv"],"passMarker":"SLOTS_PASS",
+     "parameters":{"WORD_BITS":16,"SLOT_BITS":16,"RANDOM_WORDS":3},"plusArgs":["+AUDIO_SEED=29"]},
+    {"id":"padded-24","top":"slots_tb","testbenches":["slots_tb.sv"],"passMarker":"SLOTS_PASS",
+     "parameters":{"WORD_BITS":24,"SLOT_BITS":32,"RANDOM_WORDS":2},"plusArgs":["+AUDIO_SEED=73"]}
+  ],
+  "validation": [
+    {"id":"stereo-history","top":"history_tb","testbenches":["history_tb.sv"],"passMarker":"HISTORY_PASS"},
+    {"id":"all-byte-values","top":"history_tb","testbenches":["history_tb.sv"],"passMarker":"HISTORY_PASS",
+     "parameters":{"WORD_BITS":8,"SLOT_BITS":8}}
+  ],
+  "waveformAcceptance": {
+    "regression":"padded-24","observer":"slot_observer.sv","observerTop":"slot_observer",
+    "signals":["slots_tb.bclk","slots_tb.rst_n","slots_tb.ws","slots_tb.sd","slots_tb.word_valid","slots_tb.sample_channel","slots_tb.sample"],
+    "expectedSource":"testbench","verifyVcd":true,
+    "i2s":{"location":"before","wordSelect":"slots_tb.ws","serialData":"slots_tb.sd","wordBits":24,"slotBits":32,
+           "reset":{"signal":"slots_tb.rst_n","active":0}},
+    "locations":{
+      "before":{"file":"slots_tb.sv","anchor":"if ({word_valid,sample_channel,sample} !== {expected_valid,expected_channel,expected_sample})",
+                "vcdSampleEdge":{"signal":"slots_tb.bclk","edge":"posedge"}},
+      "after":{"file":"slots_tb.sv","anchor":"if (word_valid !== expected_valid || sample_channel !== expected_channel || sample !== expected_sample)"}
+    }
+  }
+}

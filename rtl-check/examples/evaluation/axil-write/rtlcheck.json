@@ -1,0 +1,90 @@
+{
+  "top": "axil_tb",
+  "sources": ["axil_write.sv"],
+  "testbenches": ["axil_tb.sv"],
+  "specification": "spec.txt",
+  "repairFiles": ["axil_write.sv"],
+  "regressions": [
+    {
+      "id": "aw-first",
+      "top": "axil_tb",
+      "testbenches": ["axil_tb.sv"],
+      "plusArgs": ["+AW_FIRST"]
+    },
+    {
+      "id": "w-first",
+      "top": "axil_tb",
+      "testbenches": ["axil_tb.sv"],
+      "plusArgs": ["+W_FIRST"]
+    },
+    {
+      "id": "blocked-b",
+      "top": "axil_tb",
+      "testbenches": ["axil_tb.sv"],
+      "plusArgs": ["+BLOCK_B"]
+    },
+    {
+      "id": "zero-strobe",
+      "top": "axil_tb",
+      "testbenches": ["axil_tb.sv"],
+      "plusArgs": ["+ZERO"]
+    },
+    {
+      "id": "trace",
+      "top": "axil_tb",
+      "testbenches": ["axil_tb.sv"],
+      "plusArgs": ["+TRACE"]
+    }
+  ],
+  "validation": [
+    {
+      "id": "scoreboard",
+      "top": "axil_score_tb",
+      "testbenches": ["axil_score_tb.sv"],
+      "passMarker": "SCORE_PASS",
+      "plusArgs": ["+AXIL_SEED=5317"]
+    }
+  ],
+  "waveformAcceptance": {
+    "regression": "trace",
+    "observer": "axil_observer.sv",
+    "observerTop": "axil_observer",
+    "expectedSource": "testbench",
+    "verifyVcd": true,
+    "signals": ["axil_tb.clk", "axil_tb.rst_n", "axil_tb.awvalid", "axil_tb.awaddr", "axil_tb.wvalid", "axil_tb.wdata", "axil_tb.wstrb", "axil_tb.bready", "axil_tb.awready", "axil_tb.wready", "axil_tb.bvalid", "axil_tb.bresp", "axil_tb.reg0", "axil_tb.reg1"],
+    "locations": {
+      "edge": {
+        "file": "axil_tb.sv",
+        "anchor": "if ({awready,wready,bvalid,reg0,reg1} !== {ar,wr,bv,r0,r1} || (bv && bresp !== resp))",
+        "vcdSampleEdge": {
+          "signal": "axil_tb.clk",
+          "edge": "posedge"
+        }
+      }
+    },
+    "handshakes": {
+      "location": "edge",
+      "reset": {
+        "signal": "axil_tb.rst_n",
+        "active": 0
+      },
+      "channels": {
+        "AW": {
+          "valid": "axil_tb.awvalid",
+          "ready": "axil_tb.awready",
+          "payload": ["axil_tb.awaddr"]
+        },
+        "W": {
+          "valid": "axil_tb.wvalid",
+          "ready": "axil_tb.wready",
+          "payload": ["axil_tb.wdata", "axil_tb.wstrb"]
+        },
+        "B": {
+          "valid": "axil_tb.bvalid",
+          "ready": "axil_tb.bready",
+          "payload": ["axil_tb.bresp"]
+        }
+      }
+    }
+  }
+}

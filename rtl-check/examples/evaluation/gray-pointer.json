@@ -1,0 +1,35 @@
+{
+  "testbenchProfiles": [
+    {"id":"wiring","regressions":[],"validation":false},
+    {"id":"distance","regressions":["source-distance"],"validation":false},
+    {"id":"decoded","regressions":["source-code"],"validation":false},
+    {"id":"independent","regressions":[],"validation":["histories"]}
+  ],
+  "cases": [
+    {
+      "id":"binary-encoded-pointer","config":"gray-pointer/rtlcheck.json",
+      "mutations":[{"path":"gray_ptr.sv","before":"launched<=encoded;","after":"launched<=next_binary;"}],
+      "failure":{"stage":"regression","regression":"source-code","messageContains":"gray cycle want=2 decoded=3","assertion":{"file":"gray_cycle_tb.sv"}}
+    },
+    {
+      "id":"permuted-gray-code","config":"gray-pointer/rtlcheck.json",
+      "mutations":[{"path":"gray_ptr.sv","before":"launched<=encoded;","after":"launched<={encoded[1],encoded[2],encoded[0]};"}],
+      "failure":{"stage":"regression","regression":"source-code","messageContains":"gray cycle want=2 decoded=6","assertion":{"file":"gray_cycle_tb.sv"}}
+    },
+    {
+      "id":"gray-stalls-on-wrap","config":"gray-pointer/rtlcheck.json",
+      "mutations":[{"path":"gray_ptr.sv","before":"launched<=encoded;","after":"launched<=((binary == 7) ? launched : encoded);"}],
+      "failure":{"stage":"regression","regression":"source-code","messageContains":"gray cycle want=0 decoded=7","assertion":{"file":"gray_cycle_tb.sv"}}
+    },
+    {
+      "id":"advances-during-hold","config":"gray-pointer/rtlcheck.json",
+      "mutations":[{"path":"gray_ptr.sv","before":"else if (advance)","after":"else if (advance || binary == 3'd3)"}],
+      "failure":{"stage":"regression","regression":"source-code","messageContains":"gray cycle want=3 decoded=4","assertion":{"file":"gray_cycle_tb.sv"}}
+    },
+    {
+      "id":"crossed-receiver-lanes","config":"gray-pointer/rtlcheck.json",
+      "mutations":[{"path":"gray_ptr.sv","before":"observed<=first;","after":"observed<={first[1],first[2],first[0]};"}],
+      "failure":{"stage":"cdc","reason":"chain_violation","messageContains":"Declared source"}
+    }
+  ]
+}

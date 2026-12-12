@@ -1,0 +1,132 @@
+{
+  "top": "axi_read_ids_tb",
+  "sources": [
+    "axi_read_id_scheduler.sv"
+  ],
+  "testbenches": [
+    "axi_read_ids_tb.sv"
+  ],
+  "specification": "spec.txt",
+  "repairFiles": [
+    "axi_read_id_scheduler.sv"
+  ],
+  "passMarker": "AXI_READ_IDS_PASS controls=22 addresses=7 observations=13 transfers=9",
+  "validation": [
+    {
+      "id": "depth2-two-ids",
+      "top": "axi_read_ids_scoreboard_tb",
+      "testbenches": [
+        "axi_read_ids_scoreboard_tb.sv"
+      ],
+      "parameters": {
+        "ID_WIDTH": 1,
+        "DEPTH": 2,
+        "REQUESTS": 43
+      },
+      "passMarker": "AXI_READ_IDS_SCOREBOARD_PASS"
+    },
+    {
+      "id": "depth5-eight-ids",
+      "top": "axi_read_ids_scoreboard_tb",
+      "testbenches": [
+        "axi_read_ids_scoreboard_tb.sv"
+      ],
+      "parameters": {
+        "ID_WIDTH": 3,
+        "DEPTH": 5,
+        "REQUESTS": 57
+      },
+      "passMarker": "AXI_READ_IDS_SCOREBOARD_PASS"
+    }
+  ],
+  "waveformAcceptance": {
+    "observer": "axi_read_ids_observer.sv",
+    "observerTop": "axi_read_ids_observer",
+    "expectedSource": "testbench",
+    "verifyVcd": true,
+    "signals": [
+      "axi_read_ids_tb.clk",
+      "axi_read_ids_tb.rst_n",
+      "axi_read_ids_tb.arvalid",
+      "axi_read_ids_tb.arready",
+      "axi_read_ids_tb.arid",
+      "axi_read_ids_tb.araddr",
+      "axi_read_ids_tb.arlen",
+      "axi_read_ids_tb.arsize",
+      "axi_read_ids_tb.arburst",
+      "axi_read_ids_tb.rvalid",
+      "axi_read_ids_tb.rready",
+      "axi_read_ids_tb.rid",
+      "axi_read_ids_tb.rdata",
+      "axi_read_ids_tb.rresp",
+      "axi_read_ids_tb.rlast"
+    ],
+    "displaySignals": [
+      "axi_read_ids_tb.clk",
+      "axi_read_ids_tb.rst_n",
+      "axi_read_ids_tb.arvalid",
+      "axi_read_ids_tb.arready",
+      "axi_read_ids_tb.arid",
+      "axi_read_ids_tb.araddr",
+      "axi_read_ids_tb.arlen",
+      "axi_read_ids_tb.arsize",
+      "axi_read_ids_tb.arburst",
+      "axi_read_ids_tb.rvalid",
+      "axi_read_ids_tb.rready",
+      "axi_read_ids_tb.rid",
+      "axi_read_ids_tb.rdata",
+      "axi_read_ids_tb.rresp",
+      "axi_read_ids_tb.rlast"
+    ],
+    "locations": {
+      "control": {
+        "file": "axi_read_ids_tb.sv",
+        "anchor": "if (control !== expected_control)",
+        "vcdSampleEdge": {
+          "signal": "axi_read_ids_tb.clk",
+          "edge": "posedge"
+        }
+      },
+      "response": {
+        "file": "axi_read_ids_tb.sv",
+        "anchor": "if ({rid,rdata,rresp,rlast} !== expected_r)",
+        "vcdSampleEdge": {
+          "signal": "axi_read_ids_tb.clk",
+          "edge": "posedge"
+        }
+      }
+    },
+    "handshakes": {
+      "location": "control",
+      "reset": {
+        "signal": "axi_read_ids_tb.rst_n",
+        "active": 0
+      },
+      "channels": {
+        "address": {
+          "valid": "axi_read_ids_tb.arvalid",
+          "ready": "axi_read_ids_tb.arready",
+          "payload": [
+            "axi_read_ids_tb.arid",
+            "axi_read_ids_tb.araddr",
+            "axi_read_ids_tb.arlen",
+            "axi_read_ids_tb.arsize",
+            "axi_read_ids_tb.arburst"
+          ],
+          "holdWhileStalled": true
+        },
+        "response": {
+          "valid": "axi_read_ids_tb.rvalid",
+          "ready": "axi_read_ids_tb.rready",
+          "payload": [
+            "axi_read_ids_tb.rid",
+            "axi_read_ids_tb.rdata",
+            "axi_read_ids_tb.rresp",
+            "axi_read_ids_tb.rlast"
+          ],
+          "holdWhileStalled": true
+        }
+      }
+    }
+  }
+}

@@ -1,0 +1,12 @@
+Drive the three active-high MES50HP LEDs with an unsigned modulo-8 counter.
+Use the 50 MHz board oscillator and active-low KEY1. Keep the fixed pins,
+ports and timing budgets.
+
+Hold zero on rising edges while reset is asserted. Synchronize the release
+through two rising edges, then increment on every rising edge. Asserting
+reset between rising edges must not change the visible count until the
+next rising edge.
+
+The receiver observes all three output bits after the same rising edge.
+Meeting the delay bound for each bit is required along with the separate
+1.87 ns worst pairwise timing window for led[2:0].

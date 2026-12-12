@@ -1,0 +1,14 @@
+{
+  "cases": [
+    {
+      "id": "clear-loses-new-interrupt",
+      "config": "sticky-status/rtlcheck.json",
+      "mutations": [{
+        "path": "sticky_status.sv",
+        "before": "pending <= request | (pending & ~clear_pending);",
+        "after": "pending <= (request | pending) & ~clear_pending;"
+      }],
+      "failure": { "stage": "simulate", "assertion": { "file": "sticky_status_tb.sv" }, "messageContains": "New request wins over clear" }
+    }
+  ]
+}

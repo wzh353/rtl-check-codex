@@ -1,0 +1,66 @@
+{
+  "top": "axi_read_dma_tb",
+  "sources": [
+    "axi_read_burst_splitter.sv",
+    "axi_read_dma.sv"
+  ],
+  "testbenches": [
+    "axi_read_dma_tb.sv"
+  ],
+  "specification": "read-dma-spec.txt",
+  "passMarker": "DMA_DIRECT_PASS controls=38 status=7",
+  "repairFiles": [
+    "axi_read_dma.sv"
+  ],
+  "validation": [
+    {
+      "id": "packed-and-throttled-32",
+      "top": "axi_read_dma_scoreboard_tb",
+      "testbenches": [
+        "axi_read_dma_scoreboard_tb.sv"
+      ],
+      "parameters": {
+        "DATA_BYTES": 4,
+        "MAX_BURST_BEATS": 3
+      },
+      "passMarker": "DMA_SCOREBOARD_PASS width=4 max=3 jobs=21 bytes=1785 ar=164 r=462 stream=454 r_stalls=510 max256=0"
+    },
+    {
+      "id": "packed-and-throttled-64",
+      "top": "axi_read_dma_scoreboard_tb",
+      "testbenches": [
+        "axi_read_dma_scoreboard_tb.sv"
+      ],
+      "parameters": {
+        "DATA_BYTES": 8,
+        "MAX_BURST_BEATS": 5
+      },
+      "passMarker": "DMA_SCOREBOARD_PASS width=8 max=5 jobs=21 bytes=1785 ar=61 r=240 stream=231 r_stalls=316 max256=0"
+    },
+    {
+      "id": "full-length-256",
+      "top": "axi_read_dma_scoreboard_tb",
+      "testbenches": [
+        "axi_read_dma_scoreboard_tb.sv"
+      ],
+      "parameters": {
+        "DATA_BYTES": 4,
+        "MAX_BURST_BEATS": 256
+      },
+      "passMarker": "DMA_SCOREBOARD_PASS width=4 max=256 jobs=21 bytes=1785 ar=28 r=462 stream=454 r_stalls=529 max256=1"
+    }
+  ],
+  "synthesis": {
+    "engine": "quartus",
+    "top": "axi_read_dma",
+    "family": "Cyclone IV E",
+    "device": "EP4CE115F29C7",
+    "netlistSimulation": {
+      "instance": "axi_read_dma_tb.dut",
+      "libraries": [
+        "altera_primitives.v",
+        "cycloneive_atoms.v"
+      ]
+    }
+  }
+}

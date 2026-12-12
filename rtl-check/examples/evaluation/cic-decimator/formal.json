@@ -1,0 +1,7 @@
+{
+  "top":"audio_tb","sources":["cic_stream.sv"],"testbenches":["audio_tb.sv"],"passMarker":"AUDIO_PASS",
+  "repairFiles":["cic_stream.sv"],"specification":"spec.txt",
+  "formal":{"top":"cic_formal","clock":"clk","sources":["cic_formal.sv"],"depth":7,
+            "requiredCovers":["retire_negative","finish_group_after_gap"]},
+  "validation":[{"id":"numeric-history","top":"history_tb","testbenches":["history_tb.sv"],"passMarker":"HISTORY_PASS"}]
+}

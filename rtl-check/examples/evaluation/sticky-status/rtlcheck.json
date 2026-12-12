@@ -1,0 +1,25 @@
+{
+  "top": "sticky_status_tb",
+  "sources": ["sticky_status.sv"],
+  "testbenches": ["sticky_status_tb.sv"],
+  "specification": "spec.txt",
+  "repairFiles": ["sticky_status.sv"],
+  "validation": { "top": "sticky_history_tb", "testbenches": ["sticky_history_tb.sv"], "passMarker": "STICKY_HISTORY_PASS" },
+  "waveformAcceptance": {
+    "observer": "sticky_observer.sv",
+    "observerTop": "sticky_observer",
+    "signals": ["sticky_status_tb.clk", "sticky_status_tb.rst_n", "sticky_status_tb.request",
+      "sticky_status_tb.clear_pending", "sticky_status_tb.status"],
+    "expectedSource": "testbench",
+    "verifyVcd": true,
+    "locations": {
+      "bus": {
+        "file": "sticky_status_tb.sv",
+        "anchor": "if (status !== expected)",
+        "vcdSampleEvent": {
+          "trigger": "sticky_status_tb.checked_status", "signals": ["sticky_status_tb.status"], "slots": 2
+        }
+      }
+    }
+  }
+}

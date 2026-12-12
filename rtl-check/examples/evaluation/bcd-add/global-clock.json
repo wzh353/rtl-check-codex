@@ -1,0 +1,18 @@
+{
+  "top": "bcd_smoke_tb",
+  "sources": ["bcd_add.sv"],
+  "testbenches": ["bcd_smoke_tb.sv"],
+  "repairFiles": ["bcd_add.sv"],
+  "specification": "spec.txt",
+  "formal": {
+    "top": "bcd_global_formal",
+    "sources": ["bcd_global_formal.sv"],
+    "depth": 4,
+    "requiredCovers": ["carry_after_staging", "tens_after_hundred"],
+    "earliestCovers": ["carry_after_staging", "tens_after_hundred"],
+    "replay": {"dut": "bcd_add", "reuseStimuli": true}
+  },
+  "validation": [
+    {"id": "valid-decimal-domain", "top": "bcd_exhaustive_tb", "testbenches": ["bcd_exhaustive_tb.sv"], "passMarker": "MATRIX_PASS"}
+  ]
+}

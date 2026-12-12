@@ -1,0 +1,16 @@
+{
+  "cases": [
+    {
+      "id": "ddr-receive-pair-reversed",
+      "config": "pango-ddr-capture/coverage.json",
+      "mutations": [
+        {"path": "ddr_capture.v", "before": ".Q0(pair[0]), .Q1(pair[1])", "after": ".Q0(pair[1]), .Q1(pair[0])"}
+      ],
+      "failure": {
+        "stage": "netlist",
+        "reason": "netlist_simulation_failed",
+        "messageContains": "DDR input pair expected=01 actual=10"
+      }
+    }
+  ]
+}

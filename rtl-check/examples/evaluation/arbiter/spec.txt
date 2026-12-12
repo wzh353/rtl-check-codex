@@ -1,0 +1,5 @@
+Implement a round-robin arbiter for PORTS request inputs, where PORTS is at least one and need not be a power of two.
+
+The active-low reset is sampled at rising clock edges. After reset, the first search starts at requester 0. Select the first pending requester at or above the search position, wrapping to requester 0 as needed. The grant vector is one-hot for a selected requester and all zeros if there are no pending requests. An accepted grant is a one-hot grant with take high at a rising edge. Only an accepted grant advances the search position, to the port after the accepted requester.
+
+If a grant is present at a rising edge with take low, lock that selection until accepted. A newly asserted request must not replace it. Requesters keep their requests asserted until served. The grant can be ignored during reset.

@@ -1,0 +1,28 @@
+{
+  "cases": [
+    {
+      "id": "inverse-storage-order-one",
+      "config": "delay-pipe/rtlcheck.json",
+      "mutations": [{ "path": "delay_pipe.sv", "before": "STORE_XOR = 5'b00000;", "after": "STORE_XOR = 5'b11111;" }],
+      "equivalence": { "top": "delay_pipe", "bounded": { "clock": "clk", "reset": "rst_n", "resetValue": 0, "depth": 3 }, "induction": { "maxDepth": 1 } }
+    },
+    {
+      "id": "inverse-storage-order-two",
+      "config": "delay-pipe/rtlcheck.json",
+      "mutations": [{ "path": "delay_pipe.sv", "before": "STORE_XOR = 5'b00000;", "after": "STORE_XOR = 5'b11111;" }],
+      "equivalence": { "top": "delay_pipe", "bounded": { "clock": "clk", "reset": "rst_n", "resetValue": 0, "depth": 3 }, "induction": { "maxDepth": 2 } }
+    },
+    {
+      "id": "lost-valid-before-visible",
+      "config": "delay-pipe/rtlcheck.json",
+      "mutations": [{ "path": "delay_pipe.sv", "before": "first <= {in_valid, in_data}", "after": "first <= {in_valid && in_data != 4'hd, in_data}" }],
+      "equivalence": { "top": "delay_pipe", "bounded": { "clock": "clk", "reset": "rst_n", "resetValue": 0, "depth": 3 }, "induction": { "maxDepth": 2 } }
+    },
+    {
+      "id": "lost-valid-reachable",
+      "config": "delay-pipe/rtlcheck.json",
+      "mutations": [{ "path": "delay_pipe.sv", "before": "first <= {in_valid, in_data}", "after": "first <= {in_valid && in_data != 4'hd, in_data}" }],
+      "equivalence": { "top": "delay_pipe", "bounded": { "clock": "clk", "reset": "rst_n", "resetValue": 0, "depth": 4 }, "induction": { "maxDepth": 2 } }
+    }
+  ]
+}

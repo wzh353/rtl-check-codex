@@ -1,0 +1,5 @@
+Implement a synchronous ready/valid FIFO carrying DATA_WIDTH data bits and a packet-ending last bit. DEPTH is a positive word count. The design must support depth one and depths that are not powers of two. A rising clock edge transfers a word in or out when the corresponding valid and ready are both high. The output presents the oldest stored word and its associated last bit whenever out_valid is high. A stalled output must keep the same valid word until it is consumed or a reset edge discards it.
+
+The FIFO accepts an input when it has free space or the current head is consumed on the same edge. Simultaneous consumption and acceptance preserve occupancy. In particular, a full FIFO can replace its head while remaining full. An empty FIFO does not pass a new input directly to the output before a clock edge. Output payload is unspecified when out_valid is low.
+
+Active-low reset empties the FIFO synchronously on the rising clock edge, even if the output is stalled. A reset edge takes priority over transfers. Keep the interface, capacity, data order and last-bit association for all supported parameter values.

@@ -1,0 +1,36 @@
+{
+  "cases": [
+    {
+      "id": "reads-colliding-word",
+      "config": "ram-no-change/rtlcheck.json",
+      "mutations": [
+        {
+          "path": "ram_no_change.sv",
+          "before": "data_pipe[0] <= read_output;",
+          "after": "data_pipe[0] <= memory[rd_addr];"
+        }
+      ],
+      "failure": {
+        "stage": "simulate",
+        "messageContains": "Capture word zero before it has retired expected valid=1 data=5aa5 actual valid=1 data=xxxx",
+        "assertion": {"file": "ram_no_change_tb.sv"}
+      }
+    },
+    {
+      "id": "holds-on-zero-mask",
+      "config": "ram-no-change/rtlcheck.json",
+      "mutations": [
+        {
+          "path": "ram_no_change.sv",
+          "before": "wr_en && (|wr_mask) && wr_addr == rd_addr",
+          "after": "wr_en && wr_addr == rd_addr"
+        }
+      ],
+      "failure": {
+        "stage": "simulate",
+        "messageContains": "A definite collision holds that partially known value expected valid=1 data=ab34 actual valid=1 data=12bb",
+        "assertion": {"file": "ram_no_change_tb.sv"}
+      }
+    }
+  ]
+}

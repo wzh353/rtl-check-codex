@@ -1,0 +1,7 @@
+{
+  "top": "carry_add_tb",
+  "sources": ["carry_add.sv"],
+  "testbenches": ["carry_add_tb.sv"],
+  "repairFiles": ["carry_add.sv"],
+  "specification": "spec.txt"
+}

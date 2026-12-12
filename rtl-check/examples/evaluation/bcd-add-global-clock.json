@@ -1,0 +1,21 @@
+{
+  "cases": [
+    {
+      "id": "misses-exact-hundred",
+      "config": "bcd-add/global-clock.json",
+      "mutations": [
+        {
+          "path": "bcd_add.sv",
+          "before": "(high_raw >= 5'd10)",
+          "after": "(high_raw > 5'd10)"
+        }
+      ],
+      "failure": {
+        "stage": "formal",
+        "reason": "assertion_failed",
+        "messageContains": "Formal assertion",
+        "assertion": {"file": "bcd_global_formal.sv"}
+      }
+    }
+  ]
+}

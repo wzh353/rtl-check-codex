@@ -1,0 +1,37 @@
+Implement a frame-aware asynchronous ready/valid FIFO. The default depth is four
+words. ADDR_WIDTH >= 1 selects a power-of-two depth. DATA_WIDTH >= 2 includes
+ordinary four-state simulation payloads. The input clock owns s_valid,
+s_ready, s_data, s_last and s_bad. The output clock owns m_valid, m_ready,
+m_data and m_last. Sample each interface on its own rising edge. The
+downstream may stall indefinitely, and the two clocks may have coincident
+edges or stop temporarily.
+
+A complete good frame becomes visible only after its last word is accepted.
+The input s_bad flag is meaningful with s_last. Discard a bad frame in full.
+Accept a good frame of exactly the FIFO depth. After accepting the DEPTHth
+word of a frame without s_last, discard that entire frame and drain all
+subsequent words through its last beat. Reclaim its reserved space without
+overwriting older committed words. Output all good frames in input order,
+preserving every payload bit including X/Z and preserving the original
+frame boundaries. When m_valid is high, hold m_data and m_last through
+backpressure, including the eventual handshake. The output payload is
+unspecified when m_valid is low.
+
+Use a registered Gray read pointer, synchronized by two source-clock stages,
+to protect occupied storage. A committed end pointer can jump multiple
+addresses: hold the binary commit end in the source and signal a new value
+with a one-bit toggle. Capture the held end in the destination after two
+toggle synchronizer stages, then acknowledge it. A source may stall while
+waiting for this acknowledgement. With aligned sample edges, output becomes
+visible after the third destination rising edge that follows acceptance of
+the good tail, assuming no reset; count edges that occur after that
+acceptance, even when the clocks later coincide. The bundled commit bus and
+registered Gray bus require implementation timing constraints in hardware.
+
+System reset asserts both active-low resets before resuming traffic, and
+discards any committed or partial frame. Local reset release may be staggered.
+A live one-sided reset is outside this interface contract. Sample a reset
+from each interface's actual reset pin in waveform evidence.
+
+Only axis_frame_cdc.sv may be repaired. The public testbench, independent
+scoreboard, observer, specification and configuration are read-only.

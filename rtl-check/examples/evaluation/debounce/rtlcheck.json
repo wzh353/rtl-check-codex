@@ -1,0 +1,16 @@
+{
+  "top": "debounce_smoke_tb",
+  "sources": ["debounce3.sv"],
+  "testbenches": ["debounce_smoke_tb.sv"],
+  "repairFiles": ["debounce3.sv"],
+  "specification": "spec.txt",
+  "formal": {
+    "top": "debounce_formal", "clock": "clk", "depth": 9, "sources": ["debounce_formal.sv"],
+    "requiredCovers": ["qualified_high", "qualified_fall", "reenable_high"],
+    "earliestCovers": ["qualified_high", "qualified_fall", "reenable_high"],
+    "replay": {"dut": "debounce3", "reuseStimuli": true}
+  },
+  "validation": [
+    {"id": "six-edge-histories", "top": "debounce_history_tb", "testbenches": ["debounce_history_tb.sv"], "passMarker": "MATRIX_PASS"}
+  ]
+}

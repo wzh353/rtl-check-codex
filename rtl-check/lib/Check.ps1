@@ -1,12 +1,27 @@
 . (Join-Path $PSScriptRoot 'Waveform.ps1')
 . (Join-Path $PSScriptRoot 'WaveformAcceptance.ps1')
 . (Join-Path $PSScriptRoot 'Synthesis.ps1')
+. (Join-Path $PSScriptRoot 'Netlist.ps1')
+. (Join-Path $PSScriptRoot 'OutputGuards.ps1')
+. (Join-Path $PSScriptRoot 'YowaspCache.ps1')
+. (Join-Path $PSScriptRoot 'Formal.ps1')
+. (Join-Path $PSScriptRoot 'Cdc.ps1')
 . (Join-Path $PSScriptRoot 'Timing.ps1')
 . (Join-Path $PSScriptRoot 'ModelSim.ps1')
+. (Join-Path $PSScriptRoot 'UvmReport.ps1')
 . (Join-Path $PSScriptRoot 'Board.ps1')
 . (Join-Path $PSScriptRoot 'Pango.ps1')
+. (Join-Path $PSScriptRoot 'PangoFitResources.ps1')
+. (Join-Path $PSScriptRoot 'PangoIoTiming.ps1')
+. (Join-Path $PSScriptRoot 'PangoNetlist.ps1')
+. (Join-Path $PSScriptRoot 'PangoSdf.ps1')
+. (Join-Path $PSScriptRoot 'PangoSdfCoverage.ps1')
+. (Join-Path $PSScriptRoot 'PangoSdfRuntime.ps1')
+. (Join-Path $PSScriptRoot 'QuartusSdf.ps1')
+. (Join-Path $PSScriptRoot 'SdfWaveform.ps1')
 . (Join-Path $PSScriptRoot 'Vendor.ps1')
 . (Join-Path $PSScriptRoot 'Regression.ps1')
+. (Join-Path $PSScriptRoot 'Verilator.ps1')
 
 function Resolve-RtlProjectItem([string]$Root, $Name, [switch]$Directory) {
     if ($Name -isnot [string] -or [string]::IsNullOrWhiteSpace($Name) -or [IO.Path]::IsPathRooted($Name)) {
@@ -45,7 +60,12 @@ function Read-RtlTestSuite([string]$Root, $Config, [string[]]$Sources) {
         if ($benches.Count -eq 0) { throw 'waveform requires a testbench.' }
         Read-RtlWaveformSettings $Config['waveform'] $Config['top']
     }
-    return @{ Top = $Config['top']; Sources = $Sources; Testbenches = $benches; PassMarker = $marker; Waveform = $waveform }
+    if ($Config.Contains('requireUvmSummary') -and ($Config['requireUvmSummary'] -isnot [bool] -or
+        ($Config['requireUvmSummary'] -and -not $benches.Count))) {
+        throw 'requireUvmSummary must be a boolean and requires a testbench when enabled.'
+    }
+    return @{ Root = $Root; Top = $Config['top']; Sources = $Sources; Testbenches = $benches; PassMarker = $marker
+        Waveform = $waveform; RequireUvmSummary = [bool]$Config['requireUvmSummary'] }
 }
 
 function Read-RtlMacroDefinitions($Config, [string]$FieldName) {
@@ -58,6 +78,35 @@ function Read-RtlMacroDefinitions($Config, [string]$FieldName) {
         }
         $define
     }
+}
+
+function Read-RtlPlusArguments($Config, [string]$FieldName) {
+    if ($Config.Contains('plusArgs') -and $Config['plusArgs'] -isnot [array]) {
+        throw "$FieldName must be an array."
+    }
+    foreach ($argument in $Config['plusArgs']) {
+        if ($argument -isnot [string] -or $argument -cnotmatch '\A\+[A-Za-z_][A-Za-z0-9_]*(=[^\r\n\x00]*)?\z') {
+            throw "Expected +NAME or +NAME=VALUE in $FieldName."
+        }
+        $argument
+    }
+}
+
+function Read-RtlParameters($Config, [string]$FieldName) {
+    if (-not $Config.Contains('parameters')) { return [ordered]@{} }
+    $parameters = $Config['parameters']
+    if ($parameters -isnot [System.Collections.IDictionary]) {
+        throw "$FieldName must be an object of integer parameter overrides."
+    }
+    foreach ($name in $parameters.psbase.Keys) {
+        if ($name -cnotmatch '\A[A-Za-z_][A-Za-z0-9_$]*\z') {
+            throw "Expected a Verilog parameter name in $FieldName, got '$name'."
+        }
+        if ($parameters[$name] -isnot [int] -and $parameters[$name] -isnot [long]) {
+            throw "$FieldName requires an integer value for '$name'."
+        }
+    }
+    return $parameters
 }
 
 function Read-RtlProject([string]$ConfigPath) {
@@ -90,32 +139,29 @@ function Read-RtlProject([string]$ConfigPath) {
     $defines = @(Read-RtlMacroDefinitions $config 'defines')
     $specification = if ($config.Contains('specification')) { Resolve-RtlProjectItem $root $config['specification'] }
     $configName = [IO.Path]::GetFileName($ConfigPath)
-    $project.Root = $root
     $project.SupportFiles = $support
     $project.IncludeDirs = $includeDirs
     $project.Defines = $defines
+    $project.PlusArgs = @(Read-RtlPlusArguments $config 'plusArgs')
+    $project.Parameters = Read-RtlParameters $config 'parameters'
     $project.Specification = $specification
     $project.RepairFiles = $config['repairFiles']
     $project.Simulator = Read-RtlSimulatorSettings $root $config
     $project.ConfigName = $configName
     $project.ConfigBytes = $bytes
-    $project.Validation = $null
     $project.Synthesis = if ($config.Contains('synthesis')) { Read-RtlSynthesisSettings $root $config['synthesis'] }
     $constraints = if ($project.Synthesis) { $project.Synthesis.constraintFiles }
     $project.InputFiles = @($compilationInputs + $support + $specification + $configName + $constraints |
         Where-Object { $_ } | Sort-Object -Unique)
-    $project.Regressions = @(Read-RtlRegressions $project $config)
-
-    if ($config.Contains('validation')) {
-        if ($project.Testbenches.Count -eq 0 -and $project.Regressions.Count -eq 0) {
-            throw 'validation requires a primary testbench or public regression.'
-        }
-        $suite = Read-RtlExtraSuite $project $config['validation'] 'validation'
-        $publicFiles = @(Get-RtlPublicFiles $project)
-        if ($suite.Testbenches | Where-Object { $_ -in $publicFiles }) {
-            throw 'Keep validation.testbenches separate from primary and regression inputs.'
-        }
-        $project.Validation = $suite
+    $project.Regressions = @(if ($config.Contains('regressions')) {
+        Read-RtlNamedSuites $project $config['regressions'] 'regressions'
+    })
+    $project.Formal = if ($config.Contains('formal')) { Read-RtlFormalSettings $project $config['formal'] }
+    $project.Cdc = if ($config.Contains('cdc')) { Read-RtlCdcSettings $project $config['cdc'] }
+    $project.Lint = if ($config.Contains('lint')) { Read-RtlVerilatorSettings $project $config['lint'] }
+    $project.Validation = @(Read-RtlValidationSuites $project $config)
+    if ($project.Synthesis -and $config['synthesis'].Contains('netlistSimulation')) {
+        $project.Synthesis.netlistSimulation = Read-RtlNetlistSimulationSettings $project $config['synthesis']['netlistSimulation']
     }
     $project.WaveformAcceptance = if ($config.Contains('waveformAcceptance')) {
         Read-RtlWaveformAcceptanceSettings $project $config['waveformAcceptance']
@@ -124,10 +170,12 @@ function Read-RtlProject([string]$ConfigPath) {
 }
 
 function Get-RtlBaselineFiles($Project) {
-    $public = @(Get-RtlPublicFiles $Project)
-    if ($Project['Validation']) { $public += $Project.Validation.InputFiles }
-    if ($Project['WaveformAcceptance']) { $public += $Project.WaveformAcceptance.observer }
-    return @($public | Sort-Object -Unique)
+    $inputs = @(
+        Get-RtlPublicFiles $Project
+        foreach ($suite in $Project['Validation']) { $suite.InputFiles }
+        if ($Project['WaveformAcceptance']) { $Project.WaveformAcceptance.observer }
+    )
+    return @($inputs | Sort-Object -Unique)
 }
 
 function Get-RtlInputDigest([string]$Root, [string[]]$InputFiles) {
@@ -160,11 +208,19 @@ function Copy-RtlInputs($Project, [string]$SourceRoot, [string]$DestinationRoot,
     }
 }
 
+function Write-RtlSnapshotBytes([string]$Path, [byte[]]$Bytes) {
+    # File.Copy preserves the input's read-only attribute. Only the private
+    # snapshot being overlaid needs to accept writes.
+    $file=[IO.FileInfo]::new($Path)
+    if ($file.Exists -and $file.IsReadOnly) { $file.IsReadOnly=$false }
+    [IO.File]::WriteAllBytes($Path,$Bytes)
+}
+
 function Write-RtlFiles([string]$Root, [System.Collections.IDictionary]$Files) {
     foreach ($relative in $Files.Keys) {
         $path = Join-Path $Root $relative
         $null = [IO.Directory]::CreateDirectory([IO.Path]::GetDirectoryName($path))
-        [IO.File]::WriteAllBytes($path, $Files[$relative])
+        Write-RtlSnapshotBytes $path $Files[$relative]
     }
 }
 
@@ -174,23 +230,46 @@ function Assert-RtlCheckActive([string]$CancellationFile = $env:RTL_CHECK_CANCEL
     }
 }
 
-function New-RtlToolPath([string]$WorkingDirectory, [string]$AliasTarget = $WorkingDirectory) {
+function New-RtlToolPath([string]$WorkingDirectory, [string]$AliasTarget = $WorkingDirectory, [switch]$AsciiPath, [switch]$PreferShortPath) {
     $working = [IO.Path]::GetFullPath($WorkingDirectory)
     $path = @{ working = $working; execution = $working; junction = $null; target = $null }
-    # Leave room for the long internal filenames of older Windows EDA tools.
-    if (-not $IsWindows -or $working.Length -lt 144) { return $path }
+    # Leave space for internal filenames. ModelSim 10.7 uses narrow work library paths,
+    # and PDS can fail to start child tools from a non-ASCII directory.
+    $needsAscii = $AsciiPath -and $working -match '[^\x00-\x7f]'
+    if (-not $IsWindows -or ($working.Length -lt 144 -and !$needsAscii -and !$PreferShortPath)) { return $path }
     $target = [IO.Path]::GetFullPath($AliasTarget)
     $relative = [IO.Path]::GetRelativePath($target, $working)
     if ([IO.Path]::IsPathRooted($relative) -or $relative -match '^\.\.(?:[/\\]|$)') {
         throw 'The native working directory must be inside the proposed alias target.'
     }
-    $alias = Join-Path ([IO.Path]::GetTempPath()) ('rtlw-' + [guid]::NewGuid().ToString('N').Substring(0, 8))
-    $execution = if ($relative -eq '.') { $alias } else { Join-Path $alias $relative }
-    if ($execution.Length -ge $working.Length) { return $path }
-    $null = [IO.Directory]::CreateDirectory($target)
-    $path.junction = (New-Item -ItemType Junction -Path $alias -Target $target).FullName
-    $path.target = $target
-    $path.execution = $execution
+    if ($AsciiPath -and $relative -match '[^\x00-\x7f]') {
+        $target = $working
+        $relative = '.'
+    }
+    $root = [IO.DirectoryInfo]::new([IO.Path]::GetTempPath())
+    $roots = if ($AsciiPath) {
+        while ($root -and $root.FullName -match '[^\x00-\x7f]') { $root = $root.Parent }
+        if ($root) { $root.FullName }
+        Join-Path ([Environment]::GetFolderPath('Windows')) 'Temp'
+    } else { $root.FullName }
+    $lastFailure = $null
+    foreach ($base in $roots | Select-Object -Unique) {
+        if (![IO.Directory]::Exists($base) -or ($AsciiPath -and $base -match '[^\x00-\x7f]')) { continue }
+        $distance = [IO.Path]::GetRelativePath($target, $base)
+        if (![IO.Path]::IsPathRooted($distance) -and $distance -notmatch '^\.\.(?:[/\\]|$)') { continue }
+        $alias = Join-Path $base ('rtlw-' + [guid]::NewGuid().ToString('N').Substring(0, 12))
+        $execution = if ($relative -eq '.') { $alias } else { Join-Path $alias $relative }
+        if (!$needsAscii -and $execution.Length -ge $working.Length) { continue }
+        $null = [IO.Directory]::CreateDirectory($target)
+        try { $junction = New-Item -ItemType Junction -Path $alias -Target $target -ErrorAction Stop }
+        catch [UnauthorizedAccessException], [IO.IOException] { $lastFailure = $_; continue }
+        $path.junction = $junction.FullName
+        $path.target = $target
+        $path.execution = $execution
+        return $path
+    }
+    if ($lastFailure) { throw $lastFailure }
+    if ($needsAscii) { throw 'No writable ASCII directory is available for the temporary EDA work path.' }
     return $path
 }
 
@@ -253,7 +332,7 @@ function Copy-RtlProjectBaseline($Project, [string]$DestinationRoot) {
     $mutex = Enter-RtlInputLock
     try {
         Copy-RtlInputs $Project $Project.Root $DestinationRoot -WithValidation
-        [IO.File]::WriteAllBytes((Join-Path $DestinationRoot $Project.ConfigName), $Project.ConfigBytes)
+        Write-RtlSnapshotBytes (Join-Path $DestinationRoot $Project.ConfigName) $Project.ConfigBytes
     }
     finally { Exit-RtlInputLock $mutex }
 }
@@ -267,7 +346,7 @@ function Stop-RtlChildProcess([Diagnostics.Process]$Process) {
 }
 
 function Invoke-RtlProcess([string]$Executable, [string[]]$Arguments, [string]$WorkingDirectory,
-                           [string]$LogPrefix, [int]$TimeoutSeconds, [string]$InputText = '',
+                           [string]$LogPrefix, [double]$TimeoutSeconds, [string]$InputText = '',
                            [System.Collections.IDictionary]$Environment) {
     $cancellationFile = $env:RTL_CHECK_CANCEL_FILE
     Assert-RtlCheckActive $cancellationFile
@@ -293,7 +372,7 @@ function Invoke-RtlProcess([string]$Executable, [string[]]$Arguments, [string]$W
     $captureTasks = $null
     $started = $false
     $watch = [Diagnostics.Stopwatch]::StartNew()
-    $limitMs = $TimeoutSeconds * 1000
+    $limitMs = [long][Math]::Ceiling($TimeoutSeconds * 1000)
     try {
         $errLog = [IO.File]::Create($stderr)
         $started = $process.Start()
@@ -423,6 +502,25 @@ function Get-RtlFirstError($Process, [string]$Stage, [string]$WorkDirectory) {
     return $first
 }
 
+function Add-RtlIcarusErrorTimescale($FirstError, [string]$Program, [string]$WorkDirectory) {
+    if (-not $FirstError -or $null -eq $FirstError.simulationTime) { return }
+    # Native Time/Scope lines use the compiled program's global precision, independent of $timeformat.
+    $artifact = [IO.Path]::GetFullPath($Program, $WorkDirectory)
+    $header = Get-Content -LiteralPath $artifact -TotalCount 8 -ErrorAction SilentlyContinue |
+        Select-String -Pattern '^:vpi_time_precision\s+(?<sign>[+-]?)\s*(?<exponent>[0-9]{1,2});\s*$' -CaseSensitive |
+        Select-Object -First 1
+    if (-not $header) { return }
+    $groups = $header.Matches[0].Groups
+    $exponent = [int]$groups['exponent'].Value
+    if ($groups['sign'].Value -ceq '-') { $exponent = -$exponent }
+    if ($exponent -lt -15 -or $exponent -gt 2) { return }
+    $index = [int][Math]::Ceiling(-$exponent / 3.0)
+    $unit = @('s','ms','us','ns','ps','fs')[$index]
+    $multiple = @(1,10,100)[$exponent + 3*$index]
+    $FirstError.simulationTimescale = "$multiple$unit"
+    if ($multiple -eq 1) { $FirstError.simulationTimeUnit = $unit }
+}
+
 function Get-RtlDiagnostics($Process, [string]$Message, $FirstError) {
     $parts = @($Message)
     if ($FirstError) {
@@ -440,19 +538,61 @@ function Get-RtlDiagnostics($Process, [string]$Message, $FirstError) {
     return ($parts -join "`n")
 }
 
+function Add-RtlMemoryLoadFailure($Project, $Report, [string]$WorkDirectory, [switch]$CheckSupportFiles) {
+    if (-not $Report.simulate -or $Report.timedOut -or $Report.status -eq 'error') { return }
+    $pattern = if ($Report.engine -eq 'modelsim') {
+        '^\s*(?:#\s*)?\*\*\s+(?:Warning|Error)(?: \([^)]+\))?:\s*\(vsim-7\)\s+Failed to open readmem file "(?<file>[^"]+)" in read mode\.\s*$'
+    } else {
+        '^\s*ERROR:\s+.+?:\d+:\s+\$readmem[hb]:\s+Unable to open (?<file>.+) for reading\.\s*$'
+    }
+    $entry = Select-String -LiteralPath @($Report.simulate.stdout, $Report.simulate.stderr) -Pattern $pattern -List |
+        Select-Object -First 1
+    if (-not $entry) { return }
+
+    $filename = $entry.Matches[0].Groups['file'].Value
+    $relative = if ($CheckSupportFiles -and $Project['Root'] -and -not [IO.Path]::IsPathRooted($filename)) {
+        Get-RtlDiagnosticInputFile $filename $Project.Root
+    }
+    $missing = if ($relative -and $relative -cnotin $Project['InputFiles'] -and
+        [IO.File]::Exists((Join-Path $Project.Root $relative)) -and -not [IO.File]::Exists((Join-Path $WorkDirectory $relative))) {
+        $relative
+    }
+    $Report.memoryLoadFailure = [ordered]@{ file = $filename; missingSupportFile = $missing; text = $entry.Line.Trim(); log = $entry.Path }
+    $Report.status = if ($missing) { 'error' } else { 'failed' }
+    $message = if ($missing) {
+        "Memory initialization file '$missing' exists in the project. List it in supportFiles for this simulation suite."
+    } else { "Simulation could not read memory initialization file '$filename'." }
+    if (-not $Report.firstError -or $Report.firstError.text -cne $Report.memoryLoadFailure.text) { $message += " $($Report.memoryLoadFailure.text)" }
+    $Report.diagnostic = Get-RtlDiagnostics $Report.simulate $message $Report.firstError
+}
+
 function Get-RtlCompileArguments($Project, [string]$Program, [string[]]$AdditionalTops = @()) {
     $compileArgs = @('-g2012', '-grelative-include', '-Wall', '-s', $Project.Top, '-o', $Program)
     foreach ($top in $AdditionalTops) { $compileArgs += @('-s', $top) }
     foreach ($dir in $Project.IncludeDirs) { $compileArgs += @('-I', "./$dir") }
     foreach ($define in $Project.Defines) { $compileArgs += "-D$define" }
+    $compileArgs += @(Get-RtlParameterArguments $Project "-P$($Project.Top).")
     $compileArgs += @(Get-RtlSimulationSourceArguments $Project)
     return $compileArgs
+}
+
+function Get-RtlParameterArguments($Project, [string]$Prefix) {
+    foreach ($name in $Project['Parameters'].psbase.Keys) {
+        $value = ConvertTo-RtlParameterLiteral $Project.Parameters[$name]
+        "$Prefix$name=$value"
+    }
 }
 
 function Get-RtlSimulationSourceArguments($Project) {
     foreach ($source in (@($Project['SimulationSources']) + $Project.Sources + $Project.Testbenches)) {
         if ($source) { "./$source" }
     }
+}
+
+function Get-RtlVvpArguments($Project, [string]$Program) {
+    '-N'
+    $Program
+    foreach ($argument in $Project['PlusArgs']) { $argument }
 }
 
 function New-RtlCheckReport([string]$Engine) {
@@ -466,6 +606,7 @@ function New-RtlCheckReport([string]$Engine) {
         diagnostic = $null
         compile = $null
         simulate = $null
+        memoryLoadFailure = $null
         waveform = $null
         regressions = @()
         regressionsPassed = 0
@@ -473,20 +614,51 @@ function New-RtlCheckReport([string]$Engine) {
         synthesis = $null
         fit = $null
         timing = $null
+        netlist = $null
+        formal = $null
     }
 }
 
 function Invoke-RtlIcarusCheck($Project, [string]$WorkDirectory, [string]$LogDirectory,
                               [string]$Compiler, [string]$Simulator, [int]$TimeoutSeconds,
-                              [string[]]$AdditionalTops = @(), [string[]]$AdditionalSources = @()) {
+                              [string[]]$AdditionalTops = @(), [string[]]$AdditionalSources = @(), [switch]$AssertionEvents, $WaveformSource) {
+    $path = New-RtlToolPath $WorkDirectory $LogDirectory
+    try {
+        # Resolve the compiler output through the same working directory as the source files.
+        $program = Join-Path $LogDirectory 'simulation.vvp'
+        if ($path.junction) { $program = [IO.Path]::GetRelativePath($path.working, $program).Replace('\', '/') }
+        $report = Invoke-RtlIcarusNative $Project $path.execution $LogDirectory $Compiler $Simulator $TimeoutSeconds `
+            $program $AdditionalTops $AdditionalSources -AssertionEvents:$AssertionEvents -WaveformSource $WaveformSource
+        Add-RtlUvmReport $report $path.execution -Required:([bool]$Project['RequireUvmSummary'])
+        Restore-RtlReportedToolPath $report.compile $path
+        Restore-RtlReportedToolPath $report.simulate $path
+        return $report
+    }
+    finally { Remove-RtlToolPath $path }
+}
+
+function Invoke-RtlIcarusNative($Project, [string]$WorkDirectory, [string]$LogDirectory,
+                               [string]$Compiler, [string]$Simulator, [int]$TimeoutSeconds,
+                               [string]$Program, [string[]]$AdditionalTops, [string[]]$AdditionalSources, [switch]$AssertionEvents, $WaveformSource) {
     # Keep the output binary outside the sources and runtime data.
-    $program = Join-Path $LogDirectory 'simulation.vvp'
-    $compileArgs = @(Get-RtlCompileArguments $Project $program $AdditionalTops) + $AdditionalSources
+    $compileArgs = @(Get-RtlCompileArguments $Project $Program $AdditionalTops) + $AdditionalSources
+    if ($AssertionEvents) { $compileArgs = @('-pfileline=1') + $compileArgs }
     $result = Invoke-RtlProcess $Compiler $compileArgs $WorkDirectory (Join-Path $LogDirectory 'compile') $TimeoutSeconds
     $report = New-RtlCheckReport 'icarus'
     $report.compile = $result
     $report.exitCode = $result.exitCode
     $report.timedOut = $result.timedOut
+    if (-not $result.timedOut -and $Project['Parameters'] -and $Project.Parameters.psbase.Count) {
+        $rejected = Select-String -LiteralPath @($result.stderr, $result.stdout) `
+            -Pattern '\b(?:warning|error):\s*(?:parameter\b.+\bnot found in\b|Cannot override localparam\b)' -List |
+            Select-Object -First 1
+        if ($rejected) {
+            $report.status = 'error'
+            $report.firstError = Get-RtlFirstError $result 'compile' $WorkDirectory
+            $report.diagnostic = Get-RtlDiagnostics $result "Icarus could not apply a top-level parameter. $($rejected.Line.Trim())" $report.firstError
+            return $report
+        }
+    }
     if ($result.timedOut -or $result.exitCode -ne 0) {
         $message = if ($result.timedOut) { "Compilation timed out after $TimeoutSeconds s." } else { 'Compilation failed.' }
         $report.firstError = Get-RtlFirstError $result 'compile' $WorkDirectory
@@ -498,12 +670,24 @@ function Invoke-RtlIcarusCheck($Project, [string]$WorkDirectory, [string]$LogDir
         return $report
     }
 
-    $result = Invoke-RtlProcess $Simulator @('-N', $program) $WorkDirectory (Join-Path $LogDirectory 'simulate') $TimeoutSeconds
+    if ($WaveformSource) {
+        try {
+            $WaveformSource.program = New-RtlWaveformSourceProgram $WaveformSource.plan $WaveformSource.locations $LogDirectory
+            $Program = [IO.Path]::ChangeExtension($Program, 'sourced.vvp')
+        } catch {
+            # Still replay original assertions so invalid provenance has a diagnostic VCD.
+            $WaveformSource.error = $_.Exception.Message
+        }
+    }
+    $arguments = @(Get-RtlVvpArguments $Project $Program)
+    if ($AssertionEvents) { $arguments = @('-M','../event-probe','-m','rtl_event') + $arguments }
+    $result = Invoke-RtlProcess $Simulator $arguments $WorkDirectory (Join-Path $LogDirectory 'simulate') $TimeoutSeconds
     $report.stage = 'simulate'
     $report.simulate = $result
     $report.exitCode = $result.exitCode
     $report.timedOut = $result.timedOut
     $report.firstError = Get-RtlFirstError $result 'simulate' $WorkDirectory
+    Add-RtlIcarusErrorTimescale $report.firstError $Program $WorkDirectory
     $message = if ($result.timedOut) {
         "Simulation timed out after $TimeoutSeconds s."
     } elseif ($result.exitCode -ne 0) {
@@ -525,14 +709,15 @@ function Invoke-RtlSimulationCheck($Project, [string]$WorkDirectory, [string]$Lo
                                    [string]$Compiler, [string]$Simulator, [int]$TimeoutSeconds,
                                    [string]$ReferenceRoot, [System.Collections.IDictionary]$Overrides) {
     $report = if ($Project['Simulator'] -and $Project.Simulator.engine -eq 'modelsim') {
-        Invoke-RtlModelSimCheck $Project $WorkDirectory $LogDirectory $TimeoutSeconds
+        Invoke-RtlModelSimCheck $Project $WorkDirectory $LogDirectory $TimeoutSeconds -VcdName $Project['NativeVcd']
     } else {
         Invoke-RtlIcarusCheck $Project $WorkDirectory $LogDirectory $Compiler $Simulator $TimeoutSeconds
     }
+    Add-RtlMemoryLoadFailure $Project $report $WorkDirectory -CheckSupportFiles:(-not $Overrides)
     if ($report.stage -eq 'simulate' -and $report.firstError) {
         $report.firstError.fromTestbench = $report.firstError.inputFile -cin $Project.Testbenches
     }
-    if ($report.status -eq 'failed' -and $report.stage -eq 'simulate' -and $Project['Waveform']) {
+    if ($report.status -eq 'failed' -and $report.stage -eq 'simulate' -and $Project['Waveform'] -and -not $Project['NativeVcd']) {
         $report.waveform = Invoke-RtlFailureWaveform $Project $report $ReferenceRoot $Overrides $LogDirectory $Compiler $Simulator $TimeoutSeconds
     }
     return $report
@@ -541,29 +726,91 @@ function Invoke-RtlSimulationCheck($Project, [string]$WorkDirectory, [string]$Lo
 function Invoke-RtlCheck($Project, [string]$WorkDirectory, [string]$LogDirectory,
                          [string]$Compiler, [string]$Simulator, [int]$TimeoutSeconds,
                          [string]$ReferenceRoot, [System.Collections.IDictionary]$Overrides) {
+    $lint = if ($Project['Lint']) {
+        Invoke-RtlVerilatorLint $Project $WorkDirectory $LogDirectory $TimeoutSeconds
+    }
+    if ($lint -and $lint.status -ne 'passed') {
+        $report = New-RtlCheckReport $Project.Simulator.engine
+        Set-RtlHardwareStage $report 'lint' $lint
+        return $report
+    }
     $report = Invoke-RtlSimulationCheck $Project $WorkDirectory $LogDirectory $Compiler $Simulator $TimeoutSeconds $ReferenceRoot $Overrides
+    if ($lint) { $report['lint'] = $lint }
     if ($report.status -ne 'passed') { return $report }
     Invoke-RtlPublicRegressions $Project $report $LogDirectory $Compiler $Simulator $TimeoutSeconds $ReferenceRoot $Overrides
+    if ($report.status -eq 'passed' -and $Project['Cdc']) {
+        $cdc = Invoke-RtlCdcCheck $Project $ReferenceRoot $Overrides $LogDirectory $TimeoutSeconds
+        Set-RtlHardwareStage $report 'cdc' $cdc
+    }
     if ($report.status -eq 'passed') {
-        Add-RtlSynthesisResult $Project $report $ReferenceRoot $Overrides $LogDirectory $TimeoutSeconds
+        Add-RtlSynthesisResult $Project $report $ReferenceRoot $Overrides $LogDirectory $TimeoutSeconds $Compiler $Simulator
+    }
+    if ($report.status -eq 'passed' -and $Project['Formal']) {
+        $formal = Invoke-RtlFormalCheck $Project $ReferenceRoot $Overrides $LogDirectory $TimeoutSeconds
+        if ($Project.Formal['replay']) {
+            Add-RtlFormalReplay $Project $formal $WorkDirectory $LogDirectory $Compiler $Simulator $TimeoutSeconds
+        }
+        Set-RtlHardwareStage $report 'formal' $formal
     }
     return $report
 }
 
 function Invoke-RtlValidation($Project, $Summary, [string]$Baseline, [string]$Compiler, [string]$Simulator,
                               [int]$TimeoutSeconds, [System.Collections.IDictionary]$Files) {
-    if (-not $Project.Validation) { return $true }
+    $suites = $Project.Validation
+    if (-not $suites.Count) { return $true }
 
     Write-RtlProgress 'Running independent validation...' 'validation'
-    $logs = Join-Path $Summary.runDirectory 'validation'
-    $work = Join-Path $logs 'work'
-    Copy-RtlInputs $Project.Validation $Baseline $work
-    if ($Files) { Write-RtlFiles $work $Files }
+    $root = Join-Path $Summary.runDirectory 'validation'
+    $named = if ($suites[0]['Id']) {
+        [ordered]@{
+            status = 'running'
+            configuredCount = $suites.Count
+            passedCount = 0
+            failedCase = $null
+            cases = [Collections.Generic.List[object]]::new()
+        }
+    }
+    if ($named) { $Summary.validation = $named }
 
-    $Summary.validation = Invoke-RtlSimulationCheck $Project.Validation $work $logs $Compiler $Simulator $TimeoutSeconds $Baseline $Files
-    if ($Summary.validation.status -eq 'error') { throw $Summary.validation.diagnostic }
-    if ($Summary.validation.status -eq 'passed') { return $true }
-    $Summary.stopReason = 'validation_failed'
-    Write-RtlProgress $Summary.validation.diagnostic
-    return $false
+    for ($index = 0; $index -lt $suites.Count; $index++) {
+        $suite = $suites[$index]
+        $logs = if ($named) { Join-Path $root ('{0:D2}-{1}' -f ($index + 1), $suite.Id) } else { $root }
+        $work = Join-Path $logs 'work'
+        try {
+            Copy-RtlInputs $suite $Baseline $work
+            if ($Files) { Write-RtlFiles $work $Files }
+            $check = Invoke-RtlSimulationCheck $suite $work $logs $Compiler $Simulator $TimeoutSeconds $Baseline $Files
+        }
+        catch [OperationCanceledException] {
+            if ($named) { $named.status = 'cancelled' }
+            throw
+        }
+        catch {
+            if ($named) {
+                $named.status = 'error'
+                $named.failedCase = $suite.Id
+            }
+            throw
+        }
+        if ($named) {
+            $named.cases.Add([ordered]@{ id = $suite.Id; check = $check })
+        } else { $Summary.validation = $check }
+        if ($check.status -eq 'passed') {
+            if ($named) { $named.passedCount++ }
+            continue
+        }
+        $diagnostic = $check.diagnostic
+        if ($named) {
+            $named.status = $check.status
+            $named.failedCase = $suite.Id
+            $diagnostic = "Independent validation '$($suite.Id)' failed. $diagnostic"
+        }
+        if ($check.status -eq 'error') { throw $diagnostic }
+        $Summary.stopReason = 'validation_failed'
+        Write-RtlProgress $diagnostic
+        return $false
+    }
+    if ($named) { $named.status = 'passed' }
+    return $true
 }

@@ -1,0 +1,40 @@
+{
+  "top": "round_tb",
+  "sources": ["scale_pair.v"],
+  "testbenches": ["round_tb.sv"],
+  "simulator": {"engine": "modelsim"},
+  "waveform": {"signals": ["round_tb.clk", "round_tb.rst_n", "round_tb.en", "round_tb.a", "round_tb.b", "round_tb.c", "round_tb.d", "round_tb.left", "round_tb.right"]},
+  "passMarker": "ROUND_PASS samples=9",
+  "repairFiles": ["scale_pair.v"],
+  "specification": "spec.txt",
+  "synthesis": {
+    "engine": "pango",
+    "top": "scale_pair",
+    "family": "Logos",
+    "device": "PGL50H",
+    "speedGrade": "-6",
+    "package": "FBG484",
+    "dspBlocks": {
+      "DSP": {"min": 0.5, "max": 0.5, "byEntity": {
+        "scale_pair/preferred/u_round": {"min": 0.5, "max": 0.5},
+        "scale_pair/auxiliary/u_round": {"max": 0}
+      }}
+    },
+    "netlistSimulation": {"instance": "round_tb.dut", "timingAnnotation": "sdf", "sdfCorners": ["fast", "slow"], "parallelism": 2}
+  },
+  "validation": {
+    "top": "round_validation_tb",
+    "simulator": {"engine": "icarus"},
+    "testbenches": ["round_validation_tb.sv"],
+    "passMarker": "ROUND_VALIDATED pairs=65536 holds=256 resets=2"
+  },
+  "waveformAcceptance": {
+    "observer": "round_wave_observer.sv",
+    "observerTop": "round_wave_observer",
+    "signals": ["round_tb.clk", "round_tb.rst_n", "round_tb.en", "round_tb.a", "round_tb.b", "round_tb.c", "round_tb.d", "round_tb.left", "round_tb.right"],
+    "signedSignals": ["round_tb.a", "round_tb.b", "round_tb.c", "round_tb.d", "round_tb.left", "round_tb.right"],
+    "expectedSource": "testbench",
+    "verifyVcd": true,
+    "locations": {"rounded": {"file": "round_tb.sv", "anchor": "if (left !== expected_left || right !== expected_right)"}}
+  }
+}

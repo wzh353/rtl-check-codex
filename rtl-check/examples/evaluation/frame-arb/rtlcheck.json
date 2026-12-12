@@ -1,0 +1,23 @@
+{
+  "top":"frame_accounting_tb","sources":["frame_arb.sv"],"testbenches":["frame_accounting_tb.sv"],
+  "specification":"spec.txt","repairFiles":["frame_arb.sv"],
+  "regressions":[
+    {"id":"packet-order","top":"frame_arb_tb","testbenches":["frame_arb_tb.sv"]},
+    {"id":"gap","top":"frame_arb_tb","testbenches":["frame_arb_tb.sv"],"plusArgs":["+GAP"]},
+    {"id":"stalled-last","top":"frame_arb_tb","testbenches":["frame_arb_tb.sv"],"plusArgs":["+STALLED_LAST"]},
+    {"id":"boundary","top":"frame_arb_tb","testbenches":["frame_arb_tb.sv"],"plusArgs":["+BOUNDARY"]}
+  ],
+  "validation":[
+    {"id":"independent-history","top":"frame_history_tb","testbenches":["frame_history_tb.sv"],"passMarker":"HISTORY_PASS"},
+    {"id":"reset-in-frame","top":"frame_reset_tb","testbenches":["frame_reset_tb.sv"],"passMarker":"RESET_PASS"}
+  ],
+  "waveformAcceptance":{
+    "regression":"boundary","observer":"frame_observer.sv","observerTop":"frame_observer","expectedSource":"testbench","verifyVcd":true,
+    "signals":["frame_arb_tb.clk","frame_arb_tb.rst_n","frame_arb_tb.s_valid","frame_arb_tb.s_last","frame_arb_tb.s0_data","frame_arb_tb.s1_data",
+      "frame_arb_tb.s_ready","frame_arb_tb.m_ready","frame_arb_tb.m_valid","frame_arb_tb.m_src","frame_arb_tb.m_last","frame_arb_tb.m_data"],
+    "vcdDriveEvent":{"file":"frame_arb_tb.sv","anchor":"{s_valid,s_last,s0_data,s1_data,m_ready} = {offers,lasts,a,b,take};","trigger":"frame_arb_tb.drove",
+      "signals":["frame_arb_tb.rst_n","frame_arb_tb.s_valid","frame_arb_tb.s_last","frame_arb_tb.s0_data","frame_arb_tb.s1_data","frame_arb_tb.m_ready"]},
+    "locations":{"offer":{"file":"frame_arb_tb.sv","anchor":"if ((s_valid & s_ready) !== accepted || m_valid !== exp_valid ||",
+      "vcdSampleEvent":{"trigger":"frame_arb_tb.checked","signals":["frame_arb_tb.m_valid","frame_arb_tb.m_src","frame_arb_tb.m_last","frame_arb_tb.m_data","frame_arb_tb.s_ready"]}}}
+  }
+}

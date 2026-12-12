@@ -1,0 +1,7 @@
+{
+  "top": "delay_pipe_tb",
+  "sources": ["delay_pipe.sv"],
+  "testbenches": ["delay_pipe_tb.sv"],
+  "repairFiles": ["delay_pipe.sv"],
+  "specification": "spec.txt"
+}

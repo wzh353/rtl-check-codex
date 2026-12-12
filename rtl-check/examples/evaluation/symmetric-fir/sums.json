@@ -1,0 +1,107 @@
+{
+  "sources": [
+    "symmetric_fir.sv"
+  ],
+  "specification": "spec.txt",
+  "repairFiles": [
+    "symmetric_fir.sv"
+  ],
+  "top": "fir_sums_tb",
+  "testbenches": [
+    "fir_sums_tb.sv"
+  ],
+  "parameters": {
+    "WIDTH": 4
+  },
+  "passMarker": "SUMS_PASS width=4 min=-158 max=142 targets=301 accepted=1505 retired=1505 first_ns=75 last_ns=15075 clip_lo=22 clip_hi=23 tie_neg=10 tie_pos=9 weighted=111234",
+  "regressions": [
+    {
+      "id": "width-5",
+      "top": "fir_sums_tb",
+      "testbenches": [
+        "fir_sums_tb.sv"
+      ],
+      "parameters": {
+        "WIDTH": 5
+      },
+      "passMarker": "SUMS_PASS width=5 min=-318 max=302 targets=621 accepted=3105 retired=3105 first_ns=75 last_ns=31075 clip_lo=54 clip_hi=55 tie_neg=20 tie_pos=19 weighted=1080194"
+    },
+    {
+      "id": "width-6",
+      "top": "fir_sums_tb",
+      "testbenches": [
+        "fir_sums_tb.sv"
+      ],
+      "parameters": {
+        "WIDTH": 6
+      },
+      "passMarker": "SUMS_PASS width=6 min=-638 max=622 targets=1261 accepted=6305 retired=6305 first_ns=75 last_ns=63075 clip_lo=118 clip_hi=119 tie_neg=40 tie_pos=39 weighted=9457538"
+    },
+    {
+      "id": "width-7",
+      "top": "fir_sums_tb",
+      "testbenches": [
+        "fir_sums_tb.sv"
+      ],
+      "parameters": {
+        "WIDTH": 7
+      },
+      "passMarker": "SUMS_PASS width=7 min=-1278 max=1262 targets=2541 accepted=12705 retired=12705 first_ns=75 last_ns=127075 clip_lo=246 clip_hi=247 tie_neg=80 tie_pos=79 weighted=79036290"
+    },
+    {
+      "id": "width-8",
+      "top": "fir_sums_tb",
+      "testbenches": [
+        "fir_sums_tb.sv"
+      ],
+      "parameters": {
+        "WIDTH": 8
+      },
+      "passMarker": "SUMS_PASS width=8 min=-2558 max=2542 targets=5101 accepted=25505 retired=25505 first_ns=75 last_ns=255075 clip_lo=502 clip_hi=503 tie_neg=160 tie_pos=159 weighted=646020994"
+    },
+    {
+      "id": "width-9",
+      "top": "fir_sums_tb",
+      "testbenches": [
+        "fir_sums_tb.sv"
+      ],
+      "parameters": {
+        "WIDTH": 9
+      },
+      "passMarker": "SUMS_PASS width=9 min=-5118 max=5102 targets=10221 accepted=51105 retired=51105 first_ns=75 last_ns=511075 clip_lo=1014 clip_hi=1015 tie_neg=320 tie_pos=319 weighted=5223546754"
+    },
+    {
+      "id": "width-10",
+      "top": "fir_sums_tb",
+      "testbenches": [
+        "fir_sums_tb.sv"
+      ],
+      "parameters": {
+        "WIDTH": 10
+      },
+      "passMarker": "SUMS_PASS width=10 min=-10238 max=10222 targets=20461 accepted=102305 retired=102305 first_ns=75 last_ns=1023075 clip_lo=2038 clip_hi=2039 tie_neg=640 tie_pos=639 weighted=42010804098"
+    },
+    {
+      "id": "width-11",
+      "top": "fir_sums_tb",
+      "testbenches": [
+        "fir_sums_tb.sv"
+      ],
+      "parameters": {
+        "WIDTH": 11
+      },
+      "passMarker": "SUMS_PASS width=11 min=-20478 max=20462 targets=40941 accepted=204705 retired=204705 first_ns=75 last_ns=2047075 clip_lo=4086 clip_hi=4087 tie_neg=1280 tie_pos=1279 weighted=336977985410"
+    },
+    {
+      "id": "width-12",
+      "top": "fir_sums_tb",
+      "testbenches": [
+        "fir_sums_tb.sv"
+      ],
+      "parameters": {
+        "WIDTH": 12
+      },
+      "passMarker": "SUMS_PASS width=12 min=-40958 max=40942 targets=81901 accepted=409505 retired=409505 first_ns=75 last_ns=4095075 clip_lo=8182 clip_hi=8183 tie_neg=2560 tie_pos=2559 weighted=2699393761154"
+    }
+  ]
+}

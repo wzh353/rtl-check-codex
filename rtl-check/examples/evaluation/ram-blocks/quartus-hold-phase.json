@@ -1,0 +1,79 @@
+{
+  "top": "bank_tb",
+  "sources": ["quartus_byte_bank.sv"],
+  "testbenches": ["bank_tb.sv"],
+  "passMarker": "BANK_PASS",
+  "repairFiles": ["quartus_byte_bank.sv"],
+  "specification": "quartus-timing-spec.txt",
+  "synthesis": {
+    "engine": "quartus",
+    "top": "byte_bank",
+    "family": "Cyclone IV E",
+    "device": "EP4CE22F17C6",
+    "ramBlocks": { "M9K": { "min": 1, "max": 1 } },
+    "defines": ["QUARTUS_NATIVE_RAM"],
+    "timing": {
+      "sdcFiles": ["quartus-bank-timing.sdc"],
+      "clocks": { "bank_clk": 40 },
+      "requireFullyConstrained": true,
+      "minSetupSlackNs": 0,
+      "minHoldSlackNs": 0
+    },
+    "netlistSimulation": {
+      "regression": "hold-phase",
+      "instance": "bank_hold_phase_tb.dut",
+      "libraries": ["altera_primitives.v", "cycloneive_atoms.v"],
+      "timingAnnotation": "sdf",
+      "sdfCoverage": {
+        "requiredHold": [
+          {
+            "cellType": "cycloneive_ram_register",
+            "instance": "storage\\|auto_generated\\|ram_block1a0.we_a_register",
+            "data": "d",
+            "clock": "posedge clk"
+          },
+          {
+            "cellType": "cycloneive_ram_register",
+            "instance": "storage\\|auto_generated\\|ram_block1a0.byteena_a_register",
+            "data": "d",
+            "clock": "posedge clk"
+          }
+        ]
+      },
+      "sdfRuntime": { "maxViolations": 0 },
+      "parallelism": 2
+    }
+  },
+  "validation": [
+    {
+      "id": "all-words-and-masks",
+      "top": "bank_matrix_tb",
+      "testbenches": ["bank_matrix_tb.sv"],
+      "passMarker": "MATRIX_PASS"
+    }
+  ],
+  "waveformAcceptance": {
+    "observer": "bank_observer.sv",
+    "observerTop": "bank_observer",
+    "signals": ["bank_tb.clk", "bank_tb.wr_addr", "bank_tb.wr_mask", "bank_tb.wr_data", "bank_tb.rd_en", "bank_tb.rd_addr", "bank_tb.rd_data"],
+    "expectedSource": "testbench",
+    "verifyVcd": true,
+    "locations": {
+      "read": { "file": "bank_tb.sv", "anchor": "if ((rd_data & defined_bits) !== (expected & defined_bits))" }
+    }
+  },
+  "regressions": [
+    {
+      "id": "hold-phase",
+      "top": "bank_hold_phase_tb",
+      "testbenches": ["bank_hold_phase_tb.sv"],
+      "plusArgs": ["+PHASE_PS=-5191"],
+      "passMarker": "BANK_HOLD_PHASE_PASS",
+      "simulator": { "engine": "modelsim" },
+      "waveform": {
+        "maxEvents": 32,
+        "signals": ["bank_hold_phase_tb.clk", "bank_hold_phase_tb.wr_mask", "bank_hold_phase_tb.rd_data"]
+      }
+    }
+  ]
+}

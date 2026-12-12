@@ -1,0 +1,36 @@
+{
+  "top": "output_counter_tb",
+  "sources": ["output_counter.v"],
+  "testbenches": ["output_counter_tb.sv"],
+  "specification": "spec.txt",
+  "repairFiles": ["output_counter.v"],
+  "simulator": {"engine": "modelsim"},
+  "waveform": {"signals": ["output_counter_tb.clk", "output_counter_tb.rst_n", "output_counter_tb.led", "output_counter_tb.expected"]},
+  "validation": {
+    "top": "output_counter_holdout",
+    "testbenches": ["output_counter_holdout.sv"],
+    "passMarker": "PANGO_OUTPUT_HOLDOUT_PASS"
+  },
+  "synthesis": {
+    "engine": "pango",
+    "top": "output_counter",
+    "family": "Logos",
+    "device": "PGL50H",
+    "speedGrade": "-6",
+    "package": "FBG484",
+    "fdc": "output_counter.fdc",
+    "board": {"requireAllPins": true},
+    "timing": {
+      "clocks": {"board_clk": 20},
+      "clockToOutput": [
+        {"clock": "board_clk", "port": "led[0]", "minNs": 0, "maxNs": 13},
+        {"clock": "board_clk", "port": "led[1]", "minNs": 0, "maxNs": 13},
+        {"clock": "board_clk", "port": "led[2]", "minNs": 0, "maxNs": 13}
+      ],
+      "outputBusSkew": [
+        {"id": "led", "clock": "board_clk", "clockEdge": "rising", "ports": ["led[0]", "led[1]", "led[2]"], "maxSkewNs": 1.87}
+      ]
+    },
+    "netlistSimulation": {"instance": "output_counter_tb.dut", "timingAnnotation": "sdf"}
+  }
+}

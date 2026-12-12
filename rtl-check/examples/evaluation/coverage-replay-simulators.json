@@ -1,0 +1,20 @@
+{
+  "cases": [
+    {
+      "id": "dual-simulator-coverage",
+      "config": "coverage-slot/rtlcheck.json",
+      "mutations": [
+        {"path": "coverage_slot.sv", "before": "out_data <= in_data;", "after": "out_data <= in_data ^ 4'h0;"}
+      ],
+      "equivalence": {
+        "top": "coverage_slot",
+        "bounded": {"clock": "clk", "reset": "rst_n", "resetValue": 0, "depth": 4},
+        "outputGuards": {"out_data": "out_valid"},
+        "inputHolds": [{"valid": "in_valid", "ready": "in_ready", "payload": ["in_data"]}],
+        "requiredCoverage": {"outputGuards": ["out_valid"], "inputHolds": ["in_valid"], "replay": true},
+        "replaySimulators": [{"engine": "icarus"}, {"engine": "modelsim"}],
+        "induction": {"maxDepth": 2}
+      }
+    }
+  ]
+}

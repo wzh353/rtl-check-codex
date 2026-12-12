@@ -1,0 +1,32 @@
+{
+  "top": "table_tb",
+  "sources": ["table_pair.sv"],
+  "testbenches": ["table_tb.sv"],
+  "passMarker": "PAIR_PASS",
+  "repairFiles": ["table_pair.sv"],
+  "specification": "spec.txt",
+  "synthesis": {
+    "engine": "quartus",
+    "top": "table_pair",
+    "family": "Cyclone IV E",
+    "device": "EP4CE22F17C6",
+    "ramBlocks": {
+      "M9K": {
+        "min": 1,
+        "max": 1,
+        "byEntity": {
+          "|table_pair|table_bank:u_main": {"min": 1, "max": 1},
+          "|table_pair|table_bank:u_main_shadow": {"max": 0}
+        }
+      }
+    }
+  },
+  "validation": [
+    {
+      "id": "independent-tables",
+      "top": "table_matrix_tb",
+      "testbenches": ["table_matrix_tb.sv"],
+      "passMarker": "TABLE_MATRIX_PASS"
+    }
+  ]
+}
