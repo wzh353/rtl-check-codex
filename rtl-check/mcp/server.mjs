@@ -10,6 +10,7 @@ import { parseArgs } from "node:util";
 import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { StdioServerTransport } from "@modelcontextprotocol/sdk/server/stdio.js";
 import { z } from "zod";
+import { resolvePowerShell } from "./powershell.mjs";
 
 const checker = fileURLToPath(new URL("../rtl-check.ps1", import.meta.url));
 const defaultWorkspace = fileURLToPath(new URL("../../", import.meta.url));
@@ -18,7 +19,7 @@ const { values } = parseArgs({
 });
 const workspace = await realpath(resolve(values.workspace ?? defaultWorkspace));
 if (!(await stat(workspace)).isDirectory()) throw new Error("The MCP workspace must be a directory.");
-const pwsh = values.pwsh ? resolve(values.pwsh) : "pwsh";
+let pwsh;
 
 const pathValue = z.string().refine((value) => /\S/.test(value) && !value.includes("\0"), "Expected a file path");
 const timeout = z.number().int().min(1).max(3600);
@@ -715,6 +716,8 @@ async function outputDirectory(path) {
 }
 
 async function runChecker(args, signal, onProgress) {
+  signal.throwIfAborted();
+  pwsh ??= await resolvePowerShell(values.pwsh);
   signal.throwIfAborted();
   const cancellationFile = join(tmpdir(), "rtl-mcp-cancel-" + randomUUID());
   const child = spawn(pwsh, args, {

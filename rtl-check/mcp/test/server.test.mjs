@@ -102,6 +102,7 @@ testCore("returns repair round replay evidence over stdio", async (t) => {
   const isolatedServer = join(isolatedMcp, "server.mjs");
   await mkdir(isolatedMcp);
   await cp(server, isolatedServer);
+  await cp(join(dirname(server), "powershell.mjs"), join(isolatedMcp, "powershell.mjs"));
   await symlink(await realpath(join(dirname(server), "node_modules")), join(isolatedMcp, "node_modules"),
     process.platform === "win32" ? "junction" : "dir");
   // The fixture supplies the native report at the CLI boundary. Vendor simulation is covered separately.
