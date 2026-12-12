@@ -66,6 +66,8 @@ Invoke-TestGit config --local user.email 'installer@example.invalid'
 Invoke-TestGit add -f .
 Invoke-TestGit commit -q -m initial
 $initial = Invoke-TestGit rev-parse HEAD
+[IO.File]::WriteAllText("$repo/tools/bootstrap.ps1",'from-main')
+Invoke-TestGit add tools/bootstrap.ps1
 [IO.File]::WriteAllBytes("$repo/rtl-check/rtl-check.ps1",$second)
 Invoke-TestGit commit -qam second
 $main = Invoke-TestGit rev-parse HEAD
@@ -74,9 +76,11 @@ Invoke-TestGit switch -qc feature
 Invoke-TestGit commit -qam feature
 $feature = Invoke-TestGit rev-parse HEAD
 [IO.File]::WriteAllText("$repo/rtl-check/rtl-check.ps1",'dirty')
+[IO.File]::WriteAllText("$repo/tools/bootstrap.ps1",'dirty')
 [IO.File]::WriteAllText("$repo/rtl-check/untracked.ps1",'untracked')
 Assert-Install ((Invoke-TestInstall) -ceq $main) 'Default must resolve main even on another branch'
 Assert-Content $target $second
+Assert-Install ([IO.File]::ReadAllText("$target/scripts/tools/bootstrap.ps1") -ceq 'from-main') 'Bootstrap came from the wrong revision'
 Assert-Install (!(Test-Path $backup) -and !(Test-Path "$target/scripts/extra.txt") -and
     !(Test-Path "$target/scripts/rtl-check/node_modules") -and !(Test-Path "$target/scripts/rtl-check/untracked.ps1")) 'Unexpected files'
 'PASS Installs a clean main snapshot from a dirty feature checkout'
@@ -86,6 +90,7 @@ Assert-Content $target $second
 Assert-Install (!(Test-Path $backup)) 'Rejected versions rotated the backup'
 'PASS Rejects an unmerged branch and untagged commit without touching the installation'
 Assert-Install ((Invoke-TestInstall $initial) -ceq $initial) 'Older main commit'
+Assert-Install (!(Test-Path "$target/scripts/tools/bootstrap.ps1")) 'Older version inherited a new bootstrapper'
 Assert-Content $target $before
 Assert-Content $backup $second
 'PASS Preserves exact file bytes and backs up the previous install'

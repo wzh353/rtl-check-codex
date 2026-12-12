@@ -1,4 +1,4 @@
-#requires -Version 7.2
+#requires -Version 5.1
 <#
 .SYNOPSIS
 Install the tracked RTL skill from a local tag, main, or a commit on main.
@@ -8,13 +8,19 @@ pwsh -NoProfile -File ./tools/install-skill.ps1 -Ref main
 [CmdletBinding()]
 param(
     [ValidateNotNullOrEmpty()][string]$Ref = 'main',
-    [ValidateNotNullOrEmpty()][string]$CodexHome = (Join-Path $HOME '.codex')
+    [ValidateNotNullOrEmpty()][string]$CodexHome = (Join-Path $HOME '.codex'),
+    [string]$Pwsh
 )
 
 $ErrorActionPreference = 'Stop'
 $PSNativeCommandUseErrorActionPreference = $false
 Set-StrictMode -Version 3
 $repo = Split-Path -Parent $PSScriptRoot
+if ($PSVersionTable.PSVersion -lt [version]'7.2' -or $Pwsh) {
+    . (Join-Path $repo 'rtl-check/lib/Environment.ps1')
+    Invoke-RtlEntryPoint $PSCommandPath $PSBoundParameters
+    exit $LASTEXITCODE
+}
 $gitOptions = @('--no-replace-objects', '-C', $repo, '-c', 'core.autocrlf=false', '-c', 'core.eol=lf')
 $root = $ExecutionContext.SessionState.Path.GetUnresolvedProviderPathFromPSPath($CodexHome)
 $skills = Join-Path $root 'skills'
@@ -78,7 +84,11 @@ function Assert-Installation([string]$Path) {
 
 function Export-InstallTree([string]$Commit, [string]$Stage, [string]$Archive) {
     # Read a single, resolved Git object. Never copy an untracked or modified working file.
-    & git @gitOptions archive --format=zip "--output=$Archive" $Commit -- skill/SKILL.md skill/agents skill/references rtl-check
+    $paths = @('skill/SKILL.md','skill/agents','skill/references','rtl-check')
+    # Earlier tags do not contain the Windows bootstrapper.
+    if (& git @gitOptions ls-tree --name-only $Commit -- tools/bootstrap.ps1) { $paths += 'tools/bootstrap.ps1' }
+    if ($LASTEXITCODE) { throw "Cannot inspect the skill at $Commit." }
+    & git @gitOptions archive --format=zip "--output=$Archive" $Commit -- @paths
     if ($LASTEXITCODE) { throw "Cannot export the skill at $Commit." }
     $zip = [IO.Compression.ZipFile]::OpenRead($Archive)
     try {
@@ -89,7 +99,9 @@ function Export-InstallTree([string]$Commit, [string]$Stage, [string]$Archive) {
                 throw "Unsafe archive member: $path"
             }
             if ($path.StartsWith('skill/', [StringComparison]::Ordinal)) { $relative = $path.Substring(6) }
-            elseif ($path.StartsWith('rtl-check/', [StringComparison]::Ordinal)) { $relative = "scripts/$path" }
+            elseif ($path.StartsWith('rtl-check/', [StringComparison]::Ordinal) -or $path -ceq 'tools/bootstrap.ps1') {
+                $relative = "scripts/$path"
+            }
             else { throw "Unexpected archive member: $path" }
             $out = [IO.Path]::GetFullPath($relative, $Stage)
             if (!$out.StartsWith($Stage + [IO.Path]::DirectorySeparatorChar, [StringComparison]::Ordinal)) {
