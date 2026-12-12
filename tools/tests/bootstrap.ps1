@@ -25,7 +25,7 @@ function Assert-Refusal([string]$Pattern, [string[]]$Arguments) {
 
 $null = New-Item -ItemType Directory -Path $lab
 try {
-    foreach ($file in 'tools/bootstrap.ps1','tools/install-skill.ps1','rtl-check/lib/Environment.ps1','rtl-check/rtl-check.ps1') {
+    foreach ($file in 'tools/bootstrap.ps1','tools/install-skill.ps1','rtl-check/lib/Environment.ps1','rtl-check/lib/Doctor.ps1','rtl-check/rtl-check.ps1') {
         $dest = Join-Path $lab $file
         $null = [IO.Directory]::CreateDirectory((Split-Path -Parent $dest))
         Copy-Item -LiteralPath (Join-Path $repo $file) -Destination $dest
@@ -44,8 +44,22 @@ try {
     'PASS A corrupt package cannot publish an executable or leave a staging tree'
 
     $source = if ($OfflineDirectory) { '-OfflineDirectory', $OfflineDirectory }
-    $exe = & $hostExe @opts $bootstrap -Icarus @source
+    $exe = & $hostExe @opts $bootstrap @source
     if ($LASTEXITCODE -or $exe -ne (Join-Path $lab '.tools/pwsh/pwsh.exe')) { throw "Unexpected bootstrap result $exe" }
+    $coldCli = Join-Path $lab 'rtl-check/rtl-check.ps1'
+    $missing = & $hostExe @opts $coldCli doctor -Json
+    if ($LASTEXITCODE -ne 2) { throw "Missing compiler should return 2: $missing" }
+    $diagnosis = $missing -join [Environment]::NewLine | ConvertFrom-Json
+    $compiler = $diagnosis.tools | Where-Object name -eq 'iverilog'
+    if ($diagnosis.ready -or ($diagnosis.missingRequired -join ',') -ne 'iverilog,vvp' -or
+        $compiler.status -ne 'missing' -or $compiler.hint -notmatch 'bootstrap\.ps1 -Icarus') {
+        throw 'The isolated doctor did not distinguish optional tools from the missing Icarus pair.'
+    }
+    Assert-Refusal 'Unsupported option' @($coldCli,'doctor','-Config','not-a-project.json')
+    'PASS Local-only host returns actionable diagnostics and rejects project options in doctor mode'
+
+    $installed = & $hostExe @opts $bootstrap -Icarus @source
+    if ($LASTEXITCODE -or $installed -cne $exe) { throw 'Icarus setup did not preserve the portable host.' }
     $again = & $hostExe @opts $bootstrap -Icarus -OfflineDirectory $broken
     if ($LASTEXITCODE -or $again -cne $exe) { throw 'A warm install should not access any package.' }
     Assert-Refusal 'PowerShell 7\.2' @($bootstrap,'-Pwsh',$hostExe)
@@ -60,6 +74,11 @@ try {
     if (!$report.ready -or ($report.tools | Where-Object name -eq 'iverilog').path -ne $expected) {
         throw 'The doctor did not resolve the bootstrapped compiler.'
     }
+    $repair = & $hostExe @opts $coldCli doctor -Profile repair -Json
+    if ($LASTEXITCODE -ne 2 -or (($repair -join [Environment]::NewLine | ConvertFrom-Json).missingRequired -join ',') -ne 'codex') {
+        throw "Missing Codex should prevent repair but allow ordinary checks: $repair"
+    }
+    'PASS Repair profile requires Codex CLI while check can run without it'
     $failed = & $hostExe @opts $cli check -Config (Join-Path $repo 'rtl-check/examples/counter/rtlcheck.json') -OutDir "$lab/reports" -Json
     if ($LASTEXITCODE -ne 1 -or ($failed -join [Environment]::NewLine | ConvertFrom-Json).status -ne 'failed') {
         throw 'The launcher must preserve the fault status and exit code.'

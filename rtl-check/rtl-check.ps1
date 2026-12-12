@@ -6,6 +6,8 @@ Compiles RTL and runs an optional self-checking testbench with Icarus Verilog or
 The repair mode proposes and validates Codex edits to designated RTL files.
 The apply mode rechecks a saved preview and writes its exact candidate files.
 .EXAMPLE
+./rtl-check.ps1 doctor -Profile events -Json
+.EXAMPLE
 ./rtl-check.ps1 check -Config ./examples/counter/rtlcheck.json
 .EXAMPLE
 ./rtl-check.ps1 repair -Config ./examples/counter/rtlcheck.json -RepairFile counter.sv -Apply
@@ -40,6 +42,11 @@ if ($PSVersionTable.PSVersion -lt [version]'7.2' -or $Pwsh) {
 }
 Initialize-RtlToolPath
 if ($Mode -eq 'doctor') {
+    foreach ($key in $PSBoundParameters.Keys) {
+        if ($key -notin 'Mode','Profile','Json','Pwsh' -and $key -notin [System.Management.Automation.PSCmdlet]::CommonParameters) {
+            throw "Unsupported option -$key for doctor. Use -Profile check, fast, events or repair."
+        }
+    }
     if ($Profile -eq 'events') { . (Join-Path $PSScriptRoot 'lib/Check.ps1') }
     . (Join-Path $PSScriptRoot 'lib/Doctor.ps1')
     try { $health = Get-RtlToolReport $Profile }
