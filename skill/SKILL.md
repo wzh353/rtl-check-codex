@@ -9,9 +9,13 @@ description: Check or repair Verilog/SystemVerilog and verify FPGA behavior with
 
 ## 工程和工具
 
-- 使用与目标工程同一工作区的 `rtl-check/rtl-check.ps1`，或使用用户指定的版本。独立工程缺少工具时，用本 Skill 目录内的 `scripts/rtl-check/rtl-check.ps1`。
+- 用户指定版本时按指定版本执行。在源码仓库中使用 `rtl-check/rtl-check.ps1`。独立工程优先使用工程明确配置的工具，否则用本 Skill 的 `scripts/rtl-check/rtl-check.ps1`，安装来源查 `VERSION`。遇到标注“已迁移”的历史副本时，按迁移说明找到现行入口。
 - 使用用户指定的项目配置。项目路径以配置目录为基准。只有确实需要创建配置时，才从真实 RTL 顶层、测试台和约束确定字段。取不到必要信息时，标明缺的输入。
-- 从终端运行用 PowerShell 7.2+。默认仿真用 Icarus 的 `iverilog` / `vvp`。配置选择 ModelSim 或厂商工具时，使用符合该配置的已安装工具。MCP 已连接且能访问同一工程时，可用对应的 `check` / `repair` 工具。
+- 引擎需要 PowerShell 7.2+。Windows 可用自带 `powershell.exe` 启动主入口。显式路径（CLI 的 `-Pwsh`、MCP 的 `--pwsh`）优先，然后依次查 PATH、工具包旁的 `.tools/pwsh/` 和用户工具目录 `$HOME/.rtl-check/tools/pwsh/`。`RTL_CHECK_TOOL_HOME` 可改用其他绝对工具目录。
+- Windows 缺少可用引擎或 Icarus 时，在安装版 Skill 根目录运行 `powershell.exe -NoProfile -ExecutionPolicy RemoteSigned -File ./scripts/tools/bootstrap.ps1 -UserTools -Icarus`。仓库版用 `./tools/bootstrap.ps1`。用返回的路径执行后续命令，安装不会永久修改 PATH。其他系统需自行安装。
+- 环境异常先运行 `doctor -Profile check -Json`，核对实际路径和缺失项。`fast` 加测 Yosys，`events` 实际编译事件 VPI，`repair` 检查 Codex CLI 版本。`located` 只表示可定位文件，诊断通过不代表工程通过或已登录。
+- 默认仿真用 Icarus 的 `iverilog` / `vvp`。按项目配置使用已安装的工具。MCP 已连接且能访问同一工程时，可用对应的 `check` / `repair` 工具。
+- Quartus、Gowin、Pango PDS 和 ModelSim 已有本机原生样例回归。Vivado、Lattice Radiant / Diamond、Libero SoC 和 Efinity 属于**实验性接入，原生工具未验证**。模拟启动器或脚本生成成功不能当作厂商实跑或上板结果。
 
 ## 执行入口
 
@@ -24,12 +28,13 @@ description: Check or repair Verilog/SystemVerilog and verify FPGA behavior with
 | 写回指定的已验证候选 | `apply -PreviewReport`，复用预览的配置和修复范围 |
 | 同一次执行中修复并写回 | 用户要求写回时使用 `repair -Apply` |
 
-以下命令中的 `$tool`、`$config` 和 `$preview` 使用已经定位的路径。
+以下命令中的 `$shell` 使用 `'pwsh'` 或引导脚本返回的路径。`$tool`、`$config` 和 `$preview` 使用已经定位的路径。
 
 ```powershell
-pwsh -NoProfile -File $tool check -Config $config -Json
-pwsh -NoProfile -File $tool repair -Config $config -Json
-pwsh -NoProfile -File $tool apply -Config $config -PreviewReport $preview -Json
+& $shell -NoProfile -File $tool doctor -Profile check -Json
+& $shell -NoProfile -File $tool check -Config $config -Json
+& $shell -NoProfile -File $tool repair -Config $config -Json
+& $shell -NoProfile -File $tool apply -Config $config -PreviewReport $preview -Json
 ```
 
 - 指定产物目录时追加 `-OutDir`，使用用户给出的绝对路径或从工程位置解析相对路径。报告路径由本次返回的 `runDirectory` 确定。
