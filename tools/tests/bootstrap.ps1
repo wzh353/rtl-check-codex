@@ -67,13 +67,23 @@ try {
 
     $env:RTL_CHECK_TOOL_HOME = Join-Path $lab '.tools'
     $cli = Join-Path $repo 'rtl-check/rtl-check.ps1'
-    $result = & $hostExe @opts $cli doctor -Profile check -Pwsh $exe -Json
+    # Match the small environment inherited by a stdio MCP server.
+    $savedOS = $env:OS
+    $savedExtensions = $env:PATHEXT
+    try {
+        $env:OS = $env:PATHEXT = $null
+        $result = & $hostExe @opts $cli doctor -Profile check -Pwsh $exe -Json
+    } finally {
+        $env:OS = $savedOS
+        $env:PATHEXT = $savedExtensions
+    }
     if ($LASTEXITCODE) { throw "Doctor failed: $result" }
     $report = $result -join [Environment]::NewLine | ConvertFrom-Json
     $expected = Join-Path $lab '.tools/icarus/bin/iverilog.exe'
     if (!$report.ready -or ($report.tools | Where-Object name -eq 'iverilog').path -ne $expected) {
         throw 'The doctor did not resolve the bootstrapped compiler.'
     }
+    'PASS Finds managed tools when the client does not forward OS or PATHEXT'
     $repair = & $hostExe @opts $coldCli doctor -Profile repair -Json
     if ($LASTEXITCODE -ne 2 -or (($repair -join [Environment]::NewLine | ConvertFrom-Json).missingRequired -join ',') -ne 'codex') {
         throw "Missing Codex should prevent repair but allow ordinary checks: $repair"
@@ -85,6 +95,16 @@ try {
     }
     'PASS PowerShell 5.1 forwards typed arguments, JSON and failed RTL exit codes'
     if (Get-Command pwsh -ErrorAction SilentlyContinue) { throw 'The bootstrapper polluted the calling shell.' }
+    $savedPath = $env:PATH
+    try {
+        . (Join-Path $lab 'rtl-check/lib/Environment.ps1')
+        Initialize-RtlToolPath
+        if ((Get-Command pwsh -CommandType Application).Source -ne $exe -or
+            (Get-Command iverilog -CommandType Application).Source -ne $expected) {
+            throw 'A 5.1 terminal could not prepare the PATH used by native tests.'
+        }
+        'PASS Explicit shell initialization exposes both the portable host and Icarus to child processes'
+    } finally { $env:PATH = $savedPath }
     & $exe -NoProfile -File (Join-Path $tools 'test-fast.ps1') -Yosys $Yosys
     if ($LASTEXITCODE) { throw 'The bootstrapped fast suite failed.' }
 } finally {

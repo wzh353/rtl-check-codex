@@ -49,7 +49,7 @@ function Get-VerifiedPackage([string]$Uri, [string]$Sha256, [string]$Stage) {
 }
 
 function Install-RtlPortable([string]$Name) {
-    if ($env:OS -ne 'Windows_NT') { throw "Portable install of $Name requires Windows. Install the native package on this platform." }
+    if (!$script:RtlOnWindows) { throw "Portable install of $Name requires Windows. Install the native package on this platform." }
     $arch = if ($env:PROCESSOR_ARCHITEW6432) { $env:PROCESSOR_ARCHITEW6432 } else { $env:PROCESSOR_ARCHITECTURE }
     if ($arch -notin 'AMD64','ARM64') { throw "Unsupported Windows architecture: $arch" }
     $null = [IO.Directory]::CreateDirectory($tools)
@@ -100,11 +100,11 @@ if (!$exe) {
     $exe = Resolve-RtlPowerShell
 }
 if ($Icarus) {
-    Initialize-RtlToolPath
+    Initialize-RtlToolPath $exe
     if (!(Get-Command iverilog -CommandType Application -ErrorAction SilentlyContinue) -or
         !(Get-Command vvp -CommandType Application -ErrorAction SilentlyContinue)) {
         Install-RtlPortable 'icarus'
-        Initialize-RtlToolPath
+        Initialize-RtlToolPath $exe
     }
 }
 $exe

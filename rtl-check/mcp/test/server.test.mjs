@@ -63,7 +63,9 @@ testCore("reports native Icarus time precision over stdio", async (t) => {
     "  initial #(64'd9007199254740993) $fatal(1, \"large exact tick\");", "endmodule",
   ].join("\n"));
   await client.connect(new StdioClientTransport({
-    command: process.execPath, args: [server, "--workspace", workspace], env: process.env, stderr: "pipe",
+    // Use the SDK's default environment. In particular it omits OS and PATHEXT on Windows.
+    command: process.execPath, args: [server, "--workspace", workspace], stderr: "pipe",
+    env: process.env.RTL_CHECK_TOOL_HOME ? { RTL_CHECK_TOOL_HOME: process.env.RTL_CHECK_TOOL_HOME } : {},
   }));
   for (const entry of cases) {
     const reply = await client.callTool({ name: "check", arguments: { configPath: `${entry.name}/rtlcheck.json` } });
