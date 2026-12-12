@@ -72,7 +72,7 @@ try {
     $savedExtensions = $env:PATHEXT
     try {
         $env:OS = $env:PATHEXT = $null
-        $result = & $hostExe @opts $cli doctor -Profile check -Pwsh $exe -Json
+        $result = & $hostExe @opts $coldCli doctor -Profile check -Pwsh $exe -Json
     } finally {
         $env:OS = $savedOS
         $env:PATHEXT = $savedExtensions
@@ -80,8 +80,9 @@ try {
     if ($LASTEXITCODE) { throw "Doctor failed: $result" }
     $report = $result -join [Environment]::NewLine | ConvertFrom-Json
     $expected = Join-Path $lab '.tools/icarus/bin/iverilog.exe'
-    if (!$report.ready -or ($report.tools | Where-Object name -eq 'iverilog').path -ne $expected) {
-        throw 'The doctor did not resolve the bootstrapped compiler.'
+    if (!$report.ready -or ($report.tools | Where-Object name -eq 'iverilog').path -ne $expected -or
+        ($report.tools | Where-Object name -eq 'pwsh').path -ne $exe) {
+        throw 'The doctor did not resolve both bootstrapped tools.'
     }
     'PASS Finds managed tools when the client does not forward OS or PATHEXT'
     $repair = & $hostExe @opts $coldCli doctor -Profile repair -Json
@@ -89,11 +90,6 @@ try {
         throw "Missing Codex should prevent repair but allow ordinary checks: $repair"
     }
     'PASS Repair profile requires Codex CLI while check can run without it'
-    $failed = & $hostExe @opts $cli check -Config (Join-Path $repo 'rtl-check/examples/counter/rtlcheck.json') -OutDir "$lab/reports" -Json
-    if ($LASTEXITCODE -ne 1 -or ($failed -join [Environment]::NewLine | ConvertFrom-Json).status -ne 'failed') {
-        throw 'The launcher must preserve the fault status and exit code.'
-    }
-    'PASS PowerShell 5.1 forwards typed arguments, JSON and failed RTL exit codes'
     if (Get-Command pwsh -ErrorAction SilentlyContinue) { throw 'The bootstrapper polluted the calling shell.' }
     $savedPath = $env:PATH
     try {
@@ -105,6 +101,14 @@ try {
         }
         'PASS Explicit shell initialization exposes both the portable host and Icarus to child processes'
     } finally { $env:PATH = $savedPath }
+    # A developer checkout may already contain its own .tools. Keep pwsh off
+    # PATH and pin the just-verified compiler ahead of that checkout's tools.
+    $env:PATH = "$(Split-Path -Parent $expected);$(Join-Path $lab '.tools/icarus/gtkwave/bin');$savedPath"
+    $failed = & $hostExe @opts $cli check -Pwsh $exe -Config (Join-Path $repo 'rtl-check/examples/counter/rtlcheck.json') -OutDir "$lab/reports" -Json
+    if ($LASTEXITCODE -ne 1 -or ($failed -join [Environment]::NewLine | ConvertFrom-Json).status -ne 'failed') {
+        throw 'The launcher must preserve the fault status and exit code.'
+    }
+    'PASS PowerShell 5.1 forwards typed arguments, JSON and failed RTL exit codes'
     & $exe -NoProfile -File (Join-Path $tools 'test-fast.ps1') -Yosys $Yosys
     if ($LASTEXITCODE) { throw 'The bootstrapped fast suite failed.' }
 } finally {
