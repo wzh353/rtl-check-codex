@@ -1,4 +1,4 @@
-#requires -Version 7.2
+#requires -Version 5.1
 
 <#
 .SYNOPSIS
@@ -13,9 +13,11 @@ The apply mode rechecks a saved preview and writes its exact candidate files.
 [CmdletBinding(PositionalBinding = $false)]
 param (
     [Parameter(Position = 0, Mandatory)]
-    [ValidateSet('check', 'repair', 'apply')]
+    [ValidateSet('check', 'repair', 'apply', 'doctor')]
     [string]$Mode,
-    [Parameter(Mandatory)][string]$Config,
+    [string]$Config,
+    [string]$Pwsh,
+    [ValidateSet('check','fast','repair','events')][string]$Profile = 'check',
     [string]$RepairFile,
     [switch]$Apply,
     [string]$PreviewReport,
@@ -31,6 +33,22 @@ param (
 
 $ErrorActionPreference = 'Stop'
 Set-StrictMode -Version 3.0
+. (Join-Path $PSScriptRoot 'lib/Environment.ps1')
+if ($PSVersionTable.PSVersion -lt [version]'7.2' -or $Pwsh) {
+    Invoke-RtlEntryPoint $PSCommandPath $PSBoundParameters
+    exit $LASTEXITCODE
+}
+Initialize-RtlToolPath
+if ($Mode -eq 'doctor') {
+    if ($Profile -eq 'events') { . (Join-Path $PSScriptRoot 'lib/Check.ps1') }
+    . (Join-Path $PSScriptRoot 'lib/Doctor.ps1')
+    try { $health = Get-RtlToolReport $Profile }
+    finally { if ($Profile -eq 'events') { Close-RtlIcarusInstalls } }
+    if ($Json) { $health | ConvertTo-Json -Depth 5 }
+    else { Show-RtlToolReport $health }
+    if ($health.ready) { exit 0 }
+    exit 2
+}
 . (Join-Path $PSScriptRoot 'lib/Check.ps1')
 . (Join-Path $PSScriptRoot 'lib/Repair.ps1')
 
@@ -62,6 +80,8 @@ $summary = [ordered]@{
 }
 $exitCode = 2
 try {
+    if (!$Config) { throw '-Config is required for check, repair and apply.' }
+    if ($PSBoundParameters.ContainsKey('Profile')) { throw '-Profile is an option for doctor.' }
     if ($Fast) {
         if ($Mode -ne 'repair') { throw '-Fast is an option for repair mode.' }
         $summary.requestedServiceTier = 'priority'
@@ -208,6 +228,8 @@ catch {
     $summary.error = $_.Exception.Message
     $exitCode = 2
 }
+
+finally { Close-RtlIcarusInstalls }
 
 $report = ConvertTo-Json -InputObject $summary -Depth 12
 try {

@@ -12,6 +12,8 @@ param(
 $ErrorActionPreference = 'Stop'
 $repo = Split-Path -Parent $PSScriptRoot
 $kit = Join-Path $repo 'rtl-check'
+. (Join-Path $kit 'lib/Environment.ps1')
+Initialize-RtlToolPath
 if (!$OutDir) { $OutDir = Join-Path $repo ('tmp/regression-' + [guid]::NewGuid().ToString('N').Substring(0,8)) }
 $round = $ExecutionContext.SessionState.Path.GetUnresolvedProviderPathFromPSPath($OutDir)
 if (Test-Path -LiteralPath $round) { throw "Use a new output directory: $round" }

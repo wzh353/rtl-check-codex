@@ -1,12 +1,17 @@
 #requires -Version 7.2
 [CmdletBinding()]
-param([string]$Yosys = 'yosys')
+param([string]$Yosys)
 
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
 $timer = [Diagnostics.Stopwatch]::StartNew()
 $repo = Split-Path -Parent $PSScriptRoot
 $kit = Join-Path $repo 'rtl-check'
+. (Join-Path $kit 'lib/Environment.ps1')
+Initialize-RtlToolPath
+if (!$Yosys) {
+    $Yosys = if (Get-Command yosys -CommandType Application -ErrorAction SilentlyContinue) { 'yosys' } else { 'yowasp-yosys' }
+}
 $examples = Join-Path $kit 'examples/evaluation'
 function Resolve-FastTool([string]$Name) {
     $path = (Get-Command -Name $Name -CommandType Application | Select-Object -First 1).Source

@@ -230,37 +230,39 @@ function Assert-RtlCheckActive([string]$CancellationFile = $env:RTL_CHECK_CANCEL
     }
 }
 
-function New-RtlToolPath([string]$WorkingDirectory, [string]$AliasTarget = $WorkingDirectory, [switch]$AsciiPath, [switch]$PreferShortPath) {
+function New-RtlToolPath([string]$WorkingDirectory, [string]$AliasTarget = $WorkingDirectory, [switch]$AsciiPath, [switch]$PreferShortPath, [switch]$IcarusInstall) {
     $working = [IO.Path]::GetFullPath($WorkingDirectory)
     $path = @{ working = $working; execution = $working; junction = $null; target = $null }
     # Leave space for internal filenames. ModelSim 10.7 uses narrow work library paths,
     # and PDS can fail to start child tools from a non-ASCII directory.
-    $needsAscii = $AsciiPath -and $working -match '[^\x00-\x7f]'
+    $unsafe = if ($IcarusInstall) { '[^a-zA-Z0-9_:.\\/+-]' } else { '[^\x00-\x7f]' }
+    if ($IcarusInstall) { $AsciiPath = $true }
+    $needsAscii = $AsciiPath -and $working -match $unsafe
     if (-not $IsWindows -or ($working.Length -lt 144 -and !$needsAscii -and !$PreferShortPath)) { return $path }
     $target = [IO.Path]::GetFullPath($AliasTarget)
     $relative = [IO.Path]::GetRelativePath($target, $working)
     if ([IO.Path]::IsPathRooted($relative) -or $relative -match '^\.\.(?:[/\\]|$)') {
         throw 'The native working directory must be inside the proposed alias target.'
     }
-    if ($AsciiPath -and $relative -match '[^\x00-\x7f]') {
+    if ($AsciiPath -and $relative -match $unsafe) {
         $target = $working
         $relative = '.'
     }
     $root = [IO.DirectoryInfo]::new([IO.Path]::GetTempPath())
     $roots = if ($AsciiPath) {
-        while ($root -and $root.FullName -match '[^\x00-\x7f]') { $root = $root.Parent }
+        while ($root -and $root.FullName -match $unsafe) { $root = $root.Parent }
         if ($root) { $root.FullName }
         Join-Path ([Environment]::GetFolderPath('Windows')) 'Temp'
     } else { $root.FullName }
     $lastFailure = $null
     foreach ($base in $roots | Select-Object -Unique) {
-        if (![IO.Directory]::Exists($base) -or ($AsciiPath -and $base -match '[^\x00-\x7f]')) { continue }
+        if (![IO.Directory]::Exists($base) -or ($AsciiPath -and $base -match $unsafe)) { continue }
         $distance = [IO.Path]::GetRelativePath($target, $base)
         if (![IO.Path]::IsPathRooted($distance) -and $distance -notmatch '^\.\.(?:[/\\]|$)') { continue }
         $alias = Join-Path $base ('rtlw-' + [guid]::NewGuid().ToString('N').Substring(0, 12))
         $execution = if ($relative -eq '.') { $alias } else { Join-Path $alias $relative }
         if (!$needsAscii -and $execution.Length -ge $working.Length) { continue }
-        $null = [IO.Directory]::CreateDirectory($target)
+        if (!$IcarusInstall) { $null = [IO.Directory]::CreateDirectory($target) }
         try { $junction = New-Item -ItemType Junction -Path $alias -Target $target -ErrorAction Stop }
         catch [UnauthorizedAccessException], [IO.IOException] { $lastFailure = $_; continue }
         $path.junction = $junction.FullName
@@ -269,7 +271,7 @@ function New-RtlToolPath([string]$WorkingDirectory, [string]$AliasTarget = $Work
         return $path
     }
     if ($lastFailure) { throw $lastFailure }
-    if ($needsAscii) { throw 'No writable ASCII directory is available for the temporary EDA work path.' }
+    if ($needsAscii) { throw 'No writable ASCII directory is available for the temporary EDA path.' }
     return $path
 }
 
@@ -287,6 +289,14 @@ function Remove-RtlToolPath($Path) {
         throw "The temporary EDA path changed before cleanup: $($Path.junction)"
     }
     [IO.Directory]::Delete($Path.junction, $false)
+}
+
+# Icarus writes the install path of system.vpi into the compiled image. Keep each
+# alias until all simulations and replays in this invocation have finished.
+$script:RtlIcarusInstalls = @{}
+function Close-RtlIcarusInstalls {
+    foreach ($alias in $script:RtlIcarusInstalls.Values) { Remove-RtlToolPath $alias }
+    $script:RtlIcarusInstalls.Clear()
 }
 
 function Find-RtlExecutable([string]$Name) {
@@ -375,6 +385,16 @@ function Invoke-RtlProcess([string]$Executable, [string[]]$Arguments, [string]$W
     $limitMs = [long][Math]::Ceiling($TimeoutSeconds * 1000)
     try {
         $errLog = [IO.File]::Create($stderr)
+        # Icarus 12 runs its helper programs through cmd without quoting the install root.
+        # Alias the distribution (bin and lib together), keeping the original path in reports.
+        if ($IsWindows -and $Executable -match '[\\/]bin[\\/](?:iverilog(?:-vpi)?|vvp)\.exe$' -and
+            $Executable -match '[^a-zA-Z0-9_:.\\/+-]') {
+            $distribution = [IO.Path]::GetDirectoryName([IO.Path]::GetDirectoryName($Executable))
+            if (!$script:RtlIcarusInstalls.ContainsKey($distribution)) {
+                $script:RtlIcarusInstalls[$distribution] = New-RtlToolPath $distribution -IcarusInstall
+            }
+            $settings.FileName = Join-Path $script:RtlIcarusInstalls[$distribution].execution ('bin/' + [IO.Path]::GetFileName($Executable))
+        }
         $started = $process.Start()
         $outTask = $process.StandardOutput.BaseStream.CopyToAsync($outLog)
         $errTask = $process.StandardError.BaseStream.CopyToAsync($errLog)

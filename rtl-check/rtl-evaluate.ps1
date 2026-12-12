@@ -31,6 +31,8 @@ param (
 
 $ErrorActionPreference = 'Stop'
 Set-StrictMode -Version 3.0
+. (Join-Path $PSScriptRoot 'lib/Environment.ps1')
+Initialize-RtlToolPath
 . (Join-Path $PSScriptRoot 'lib/Check.ps1')
 . (Join-Path $PSScriptRoot 'lib/Repair.ps1')
 . (Join-Path $PSScriptRoot 'lib/Equivalence.ps1')
@@ -551,6 +553,7 @@ try {
 catch {
     $summary.error = $_.Exception.Message
 }
+finally { Close-RtlIcarusInstalls }
 $metrics.elapsedMs = $watch.ElapsedMilliseconds
 $jsonReport = ConvertTo-Json -InputObject $summary -Depth 13
 if ($summary.runDirectory -and [IO.Directory]::Exists($summary.runDirectory)) {

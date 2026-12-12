@@ -24,6 +24,8 @@ param (
 
 $ErrorActionPreference = 'Stop'
 Set-StrictMode -Version 3.0
+. (Join-Path $PSScriptRoot 'lib/Environment.ps1')
+Initialize-RtlToolPath
 $caseRunner = Join-Path $PSScriptRoot 'lib/Batch.ps1'
 . $caseRunner
 
