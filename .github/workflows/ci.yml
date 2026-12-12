@@ -35,3 +35,31 @@ jobs:
           echo "$RUNNER_TEMP/yosys/bin" >> "$GITHUB_PATH"
       - name: Run portable checks, equivalence and waveform acceptance
         run: pwsh -NoProfile -File ./tools/test-fast.ps1 -Yosys yowasp-yosys
+      - name: Test Git installation, host resolution and MCP scheduling
+        shell: bash
+        run: |
+          set -euo pipefail
+          pwsh -NoProfile -File ./tools/tests/install-skill.ps1
+          node --test ./rtl-check/mcp/test/powershell.test.mjs ./rtl-check/mcp/test/native-plan.test.mjs
+
+  windows-bootstrap:
+    runs-on: windows-2025
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Prepare YoWASP Yosys
+        shell: powershell
+        run: |
+          python -m pip install --disable-pip-version-check 'yowasp-yosys==0.71.0.0.post1285'
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          yowasp-yosys -V
+      - name: Bootstrap without pwsh on PATH and run the full fast regression
+        shell: powershell
+        run: |
+          $solver = (Get-Command yowasp-yosys -CommandType Application).Source
+          powershell.exe -NoProfile -NonInteractive -ExecutionPolicy RemoteSigned -File ./tools/tests/bootstrap.ps1 -Yosys $solver
