@@ -46,7 +46,7 @@ pwsh -NoProfile -File ./tools/test-fast.ps1
 pwsh -NoProfile -File ./tools/tests/install-skill.ps1
 ```
 
-第二条命令单独验证安装、拒绝未合并分支和切换失败后的恢复。它使用临时 Git 仓库和独立安装目录。可用 `-Yosys` 给第一条命令指定可执行文件。
+第二条命令单独验证安装、拒绝未合并分支和切换失败后的恢复。它使用临时 Git 仓库和独立安装目录。复现 Ubuntu CI 时，在 Python 虚拟环境中安装 `yowasp-yosys==0.71.0.0.post1285`，运行 `yowasp-yosys -V` 预热，并给第一条命令加上 `-Yosys yowasp-yosys`。
 
 ### Windows 本地回归
 

@@ -31,3 +31,7 @@
 - `pwsh -NoProfile -File ./tools/test-fast.ps1 -Yosys $yosys` 在 Windows 最终复跑用时 79 秒，3 个健康对照、4 个指定故障、2 个 Yosys 对照、13 项波形检查全部通过，0 跳过。故意提供不存在的 Yosys 路径时返回非零退出码。快速回归和发布回归有重叠，不能把通过数相加。
 - 在 Ubuntu 上增加 10 分钟限时的 GitHub Actions。Linux 的波形检查共 12 项，Windows 深路径测试只在 Windows 执行。实际远端结果以相应提交的 Actions 记录为准。
 - 只读空间盘点覆盖 153 个旧备份和 251 个 RTL 临时目录。清单和测试证据保存在本机，未进入版本库。
+
+### Ubuntu 兼容性
+
+[首次分支 CI](https://github.com/wzh353/rtl-check-codex/actions/runs/48960820481) 在 Ubuntu 24.04 的系统 Yosys 0.33 上检出四个预期故障，证明了加数互换等价。但工具未能确认缺进位反例的完整求解结果，返回 `solver_error`，波形步骤尚未运行。将 CI 的求解器版本固定为 Windows 已验证的 `yowasp-yosys==0.71.0.0.post1285`，在计时前预热。保留原有反例、VCD 及波形断言，不改变修复逻辑。

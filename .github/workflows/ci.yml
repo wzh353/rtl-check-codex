@@ -17,7 +17,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          packages=(iverilog yosys)
+          packages=(iverilog python3-venv)
           # Hosted runners include pwsh. Install it on images without a suitable version.
           if ! pwsh -NoProfile -Command 'exit [int]($PSVersionTable.PSVersion -lt [version]"7.2")'; then
             curl -fsSL https://packages.microsoft.com/config/ubuntu/24.04/packages-microsoft-prod.deb -o "$RUNNER_TEMP/packages-microsoft-prod.deb"
@@ -28,6 +28,10 @@ jobs:
           sudo apt-get install -y --no-install-recommends "${packages[@]}"
           pwsh --version
           iverilog -V
-          yosys -V
+          # Match the tested solver and warm its cache before timed proofs.
+          python3 -m venv "$RUNNER_TEMP/yosys"
+          "$RUNNER_TEMP/yosys/bin/python" -m pip install 'yowasp-yosys==0.71.0.0.post1285'
+          "$RUNNER_TEMP/yosys/bin/yowasp-yosys" -V
+          echo "$RUNNER_TEMP/yosys/bin" >> "$GITHUB_PATH"
       - name: Run portable checks, equivalence and waveform acceptance
-        run: pwsh -NoProfile -File ./tools/test-fast.ps1
+        run: pwsh -NoProfile -File ./tools/test-fast.ps1 -Yosys yowasp-yosys
