@@ -1,0 +1,33 @@
+name: RTL fast regression
+
+on: [push, pull_request, workflow_dispatch]
+
+permissions:
+  contents: read
+
+jobs:
+  fast:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Set up PowerShell 7, Icarus Verilog and Yosys
+        shell: bash
+        run: |
+          set -euo pipefail
+          packages=(iverilog yosys)
+          # Hosted runners include pwsh. Install it on images without a suitable version.
+          if ! pwsh -NoProfile -Command 'exit [int]($PSVersionTable.PSVersion -lt [version]"7.2")'; then
+            curl -fsSL https://packages.microsoft.com/config/ubuntu/24.04/packages-microsoft-prod.deb -o "$RUNNER_TEMP/packages-microsoft-prod.deb"
+            sudo dpkg -i "$RUNNER_TEMP/packages-microsoft-prod.deb"
+            packages+=(powershell)
+          fi
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends "${packages[@]}"
+          pwsh --version
+          iverilog -V
+          yosys -V
+      - name: Run portable checks, equivalence and waveform acceptance
+        run: pwsh -NoProfile -File ./tools/test-fast.ps1
