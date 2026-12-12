@@ -1,0 +1,166 @@
+suite,tier,expected,options,purpose
+ahb-interconnect,extended,5,EvidenceDir,AHB-Lite 互连选择、等待与取消
+ahb-phases-quartus,extended,2,QuartusMap EvidenceDir,AHB-Lite 布线后网表与时序
+ahb-phases,extended,4,EvidenceDir,地址阶段与上一笔数据完成的重叠
+ahb-retarget,extended,7,EvidenceDir,AHB ERROR 结束沿与响应重新选择
+async-fifo-flags,release,6,Yosys ModelSimBin,异步 FIFO 标志释放与载荷
+async-gray-formal,release,4,Yosys EvidenceDir,Gray 指针、两级同步及标志证明
+axi-burst,extended,9,Yosys QuartusMap EvidenceDir,AXI 突发分割、跨页与背压
+axi-read-dma,extended,12,QuartusMap EvidenceDir,DMA 读突发的地址和数据引脚
+axi-read-ids,extended,20,ModelSimBin QuartusMap EvidenceDir,AXI 读事务 RID 交织与排序
+axi-write-dma,extended,16,ModelSimBin QuartusMap EvidenceDir,DMA 写突发的地址、数据和响应
+axi-write-ids,extended,18,ModelSimBin QuartusMap EvidenceDir,AXI 写通道顺序与 BID 响应
+axil-write,extended,8,ModelSimBin Yosys,AXI-Lite 写请求、挂起与复位
+axis-frame-cdc,release,14,Yosys ModelSimBin QuartusMap EvidenceDir,跨时钟帧的交付、丢弃及复位
+axis-frame-length,release,14,Yowasp ModelSimBin EvidenceDir,帧长边界、超长与截断
+axis-length-diagnosis,release,5,ModelSimBin EvidenceDir,相同帧长报错下的不同故障
+axis-narrow,release,3,EvidenceDir,窄化数据流与字节有效掩码
+axis-stream-conservation,release,8,ModelSimBin EvidenceDir,背压下的字节守恒及帧尾
+baser-block-lock,extended,15,ModelSimBin QuartusMap Yowasp EvidenceDir,64b/66b 块锁定与位滑移
+baser-control,extended,17,ModelSimBin QuartusMap Yowasp EvidenceDir,64b/66b 控制块、错误与复位
+baser-scrambler,extended,15,ModelSimBin QuartusMap Yowasp EvidenceDir,64b/66b 扰码器的收发次序
+batch,release,6,,并行检查、输入摘要和故障隔离
+board-literal-assignments,release,6,QuartusMap EvidenceDir,QSF 字面量与选项覆盖顺序
+board,release,11,QuartusMap,板级引脚和 I/O 标准
+cdc,release,15,Yosys ModelSimBin,时钟域结构与同步链
+cic-decimator,extended,9,ModelSimBin Yosys EvidenceDir,CIC 抽取结果与配置
+cic-netlists,extended,2,QuartusMap GowinShell EvidenceDir,CIC 综合后网表对照
+clocked-formal,extended,9,Yosys ModelSimBin EvidenceDir,时钟沿上的假设、断言与覆盖
+codex-diagnostics,release,4,,模型请求、CLI 报错与提示词隔离
+cordic-phase,release,5,ModelSimBin EvidenceDir,CORDIC 相位与多位宽参考值
+deferred-elaboration,extended,9,Yosys ModelSimBin EvidenceDir,参数特化与展开阶段错误
+divrem,release,5,ModelSimBin EvidenceDir,有符号和无符号除法、余数与异常
+earliest-covers,extended,8,Yosys ModelSimBin EvidenceDir,覆盖见证的最早可达步
+equivalence-async-reset,release,3,Yosys EvidenceDir,异步复位下的等价性
+equivalence-coverage-replay,extended,7,Yosys EvidenceDir,等价性覆盖见证回放
+equivalence-initial-resets,release,5,Yosys EvidenceDir,多路启动复位与归纳起点
+equivalence-input-holds,extended,11,Yosys,基于输入保持条件的等价性
+equivalence-replay-simulators,extended,6,Yosys ModelSimBin EvidenceDir,等价性见证跨仿真器核对
+equivalence-replay,extended,7,Yosys,参数化反例与两侧波形回放
+equivalence-required-coverage,extended,8,Yosys EvidenceDir,必需覆盖与可选覆盖判定
+equivalence-staged-startup,extended,6,Yosys EvidenceDir,分阶段启动条件与归纳基
+equivalence,extended,19,Yosys,组合逻辑等价证明和反例
+evaluation-profiles,release,16,Yosys ModelSimBin,多套公开回归与独立验收的对比
+evaluation,release,23,,故障注入校准、选择与评测指标
+fifo-collisions,release,4,ModelSimBin,双时钟同址访问与读写顺序
+fir-sums,release,10,ModelSimBin EvidenceDir,FIR 累加范围和边界样本
+fir-width-masking,release,4,Yosys EvidenceDir,FIR 位宽错误的掩蔽与暴露
+fir-widths,release,7,ModelSimBin EvidenceDir,FIR 乘积、加法及输出位宽
+formal-array-replay,extended,2,Yosys ModelSimBin EvidenceDir,数组声明与原生见证回放
+formal-async-reset,release,3,Yosys ModelSimBin EvidenceDir,异步复位的形式证明和回放
+formal-covers,extended,8,Yosys ModelSimBin,各覆盖目标的独立可达见证
+formal-elaboration,extended,10,Yosys ModelSimBin EvidenceDir,顶层参数、实例绑定与展开
+formal-four-state,extended,4,Yosys ModelSimBin EvidenceDir,四态假设与未知观测
+formal-global-clock,extended,5,Yosys ModelSimBin EvidenceDir,全局时钟下的形式与仿真对照
+formal-implicit-clock,extended,7,Yosys ModelSimBin EvidenceDir,隐式时钟的形式与仿真对照
+formal-induction,extended,7,Yosys ModelSimBin EvidenceDir,归纳证明、守恒和可行性
+formal-mixed-literals,extended,3,Yosys ModelSimBin EvidenceDir,四态混合进制常量
+formal-multiclock,extended,8,Yosys ModelSimBin EvidenceDir,多时钟轨迹与原生回放
+formal-ram-clock,extended,8,Yosys EvidenceDir,RAM 时钟与读写历史
+formal-replay-output-guards,extended,9,Yosys ModelSimBin EvidenceDir,输出有效条件下的见证比对
+formal-replay-output-masks,extended,12,Yosys ModelSimBin EvidenceDir,按字节掩码比对形式见证
+formal-replay-reuse,extended,7,Yosys ModelSimBin EvidenceDir,形式回放的激励复用限制
+formal-replay,extended,11,Yosys ModelSimBin EvidenceDir,形式见证、时钟采样及仿真回放
+formal-signed-values,extended,8,Yosys ModelSimBin EvidenceDir,形式见证的符号和值域
+formal-symbolic-inputs,extended,6,Yosys ModelSimBin EvidenceDir,符号输入与原生见证一致性
+formal-timeout,extended,2,Yosys EvidenceDir,超时前保留已完成的证明证据
+formal-wide-feedback,extended,3,Yosys ModelSimBin EvidenceDir,宽位向量与 X/Z 反馈完整性
+formal,extended,9,Yosys,公开自检、形式断言与独立验收
+frame-arb,release,6,Yosys ModelSimBin,帧仲裁、所有权与背压
+gowin-dsp,extended,10,GowinShell ModelSimBin EvidenceDir,Gowin DSP 资源与网表
+gowin-io-slack,extended,10,GowinShell ModelSimBin EvidenceDir,Gowin I/O 约束和余量
+gowin-netlist,extended,8,GowinShell ModelSimBin EvidenceDir,Gowin 网表功能回放
+gowin-oddr-latency,extended,3,GowinShell ModelSimBin EvidenceDir,Gowin 双沿输出延迟
+gowin-output-skew,extended,9,GowinShell ModelSimBin EvidenceDir,Gowin 输出偏斜
+gowin-phase-waveform,extended,2,GowinShell ModelSimBin EvidenceDir,Gowin 相位与时序波形
+gowin-ram-fit,extended,7,GowinShell EvidenceDir,Gowin 布局后的 RAM 资源
+gowin-ram,extended,27,,Gowin RAM 报告解析
+gowin-sdf-assertion-history,extended,4,GowinShell ModelSimBin EvidenceDir,Gowin SDF 回放的断言历史
+gowin-sdf-retry,extended,7,GowinShell ModelSimBin EvidenceDir,Gowin SDF 失败与重试
+gowin-sdf,extended,11,GowinShell ModelSimBin EvidenceDir,Gowin SDF 时序网表仿真
+gowin-timing,extended,8,GowinShell,Gowin 原生时序及约束诊断
+gpio-pads,extended,3,ModelSimBin EvidenceDir,GPIO 双向引脚、四态读回
+gray-crossings,release,11,ModelSimBin EvidenceDir,Gray 指针跨域采样与跳步
+i2c-clock-stretch,release,4,EvidenceDir,I²C 时钟延展与开漏释放
+i2s,extended,8,ModelSimBin EvidenceDir,I²S 声道切换和采样位
+icarus-timebase,extended,3,EvidenceDir,Icarus 仿真时间单位与精度
+mixed-width-ram,extended,8,QuartusMap EvidenceDir,异宽 RAM 行为与资源
+modelsim-assertion-events,extended,10,ModelSimBin EvidenceDir,ModelSim 断言事件和采样时刻
+modelsim-drive-events,extended,9,ModelSimBin EvidenceDir,ModelSim 同刻驱动顺序
+modelsim-drive-sources,extended,10,ModelSimBin EvidenceDir,ModelSim 驱动语句与来源
+modelsim-reset-causes,release,10,ModelSimBin EvidenceDir,ModelSim 复位与时钟唤醒
+modelsim-source-assertions,release,11,ModelSimBin EvidenceDir,ModelSim 源码断言与实际观测
+modelsim-startup-assertion-events,release,4,ModelSimBin EvidenceDir,ModelSim 零时刻的启动与断言
+modelsim-waveform-acceptance,extended,5,ModelSimBin EvidenceDir,ModelSim 通过后的波形验收
+modelsim,extended,20,ModelSimBin,ModelSim 编译、仿真与失败判定
+ordered-pipeline,release,10,ModelSimBin EvidenceDir,流水线接收、呈现、交付和复位顺序
+output-guards,extended,8,Yosys,空闲载荷与条件等价性
+pango-apm,extended,10,PdsShell ModelSimBin EvidenceDir,PDS 乘法器 APM 用量与归属
+pango-ddr,extended,8,PdsShell ModelSimBin EvidenceDir,PDS 双沿逻辑与 SDF 角
+pango-drm-sites,extended,9,PdsShell ModelSimBin QuartusMap EvidenceDir,PDS 存储块物理位置与跨厂商对照
+pango-drm,extended,12,PdsShell ModelSimBin EvidenceDir,PDS 存储块资源及层次
+pango-input-timing,extended,7,PdsShell ModelSimBin EvidenceDir,PDS 双角输入时序
+pango-io,extended,7,PdsShell ModelSimBin EvidenceDir,PDS I/O 上下界和引脚
+pango-netlist,extended,4,PdsShell ModelSimBin EvidenceDir,PDS 布线后网表的原测试台回放
+pango-output-skew,extended,7,PdsShell ModelSimBin EvidenceDir,PDS 输出偏斜与时钟约束
+pango-parameters,extended,5,PdsShell ModelSimBin EvidenceDir,PDS 参数与网表位宽绑定
+pango-sdf-cases,extended,3,PdsShell ModelSimBin EvidenceDir,PDS SDF 用例选择及结果
+pango-sdf-coverage,extended,7,PdsShell ModelSimBin EvidenceDir,PDS 标注覆盖与原生报告行
+pango-sdf-runtime,extended,10,PdsShell ModelSimBin EvidenceDir,PDS 时序检查运行时诊断
+pango-sdf,extended,8,PdsShell ModelSimBin EvidenceDir,PDS 双角 SDF 时序仿真
+pango-timing-replay,extended,6,PdsShell ModelSimBin EvidenceDir,PDS 静态时序失败后的诊断回放
+pango,extended,9,PdsShell,PDS 综合、实现及约束
+quartus-dsp,extended,11,QuartusMap EvidenceDir,Quartus 乘法器物理资源
+quartus-hold-waveform,extended,5,QuartusMap ModelSimBin EvidenceDir,Quartus 保持时间边界与波形
+quartus-io-placement,release,6,QuartusMap EvidenceDir,Quartus I/O 布局、容量及失败分类
+quartus-ram-instances,extended,20,,Quartus RAM 实例配置与解析
+quartus-sdf,extended,12,QuartusMap ModelSimBin EvidenceDir,Quartus SDF 标注与时序回放
+queue-boundary-formal,release,2,Yosys EvidenceDir,同步 FIFO 边界的有界证明
+queue-boundary,release,12,ModelSimBin EvidenceDir,同步 FIFO 同址替换、回绕与复位
+ram-block-fit,extended,4,QuartusMap EvidenceDir,Quartus RAM 物理块与适配报告
+ram-blocks,extended,14,,RAM 块约束与资源报告解析
+ram-entities,extended,18,,RAM 层次路径与实体限制
+ram-entity-fit,extended,4,QuartusMap EvidenceDir,Quartus RAM 的实体资源归属
+ram-mask-transactions,extended,8,ModelSimBin EvidenceDir,RAM 字节写掩码与读值来源
+ram-mixed-transactions,extended,7,ModelSimBin EvidenceDir,异宽读写的逐段来源
+ram-no-change,extended,8,ModelSimBin EvidenceDir,RAM 同址冲突时输出保持
+ram-response,extended,14,ModelSimBin QuartusMap GowinShell Yowasp EvidenceDir,RAM 请求与响应的顺序及延迟
+ram-transactions,extended,11,ModelSimBin EvidenceDir,RAM 事务和 X/Z 数据跟踪
+regressions,extended,15,,公开回归与独立验收的失败分类
+repair,release,33,,候选编辑、回归、独立验收与写回保护
+reset-chains,release,14,Yosys EvidenceDir,复位极性、扇出及同步链
+sdf-waveform-scope,extended,2,ModelSimBin EvidenceDir,SDF 波形层级及信号名冲突
+shortest-witness,extended,10,Yosys,从复位到首次失配的最短见证
+skid-stream,release,5,ModelSimBin,缓冲级丢拍、重复与帧尾
+smoke,extended,22,,核心命令、诊断和输入保护
+spi-frames,release,10,ModelSimBin EvidenceDir,SPI 四种模式、字序与采样
+symmetric-fir-netlists,release,2,QuartusMap GowinShell EvidenceDir,对称 FIR 的厂商网表检查
+symmetric-fir,release,5,EvidenceDir,对称 FIR 的多位宽卷积参考
+synthesis,extended,13,QuartusMap ModelSimBin,综合告警与失败判定
+timequest-reset-evidence,release,5,QuartusMap EvidenceDir,复位路径覆盖证据和配置
+timequest-reset,release,14,QuartusMap EvidenceDir,TimeQuest 复位恢复与移除时间
+timequest-skew,release,10,QuartusMap,TimeQuest 物理位偏斜
+timing,release,14,QuartusMap,静态时序门槛及独立验收
+uart-frames,release,9,EvidenceDir,UART 串行帧回放与来源
+uart-receiver-sampling,release,4,EvidenceDir,UART 接收端采样相位
+uvm-report,extended,17,,UVM 库参数与报告解析
+uvm-simulation,extended,9,ModelSimBin EvidenceDir,ModelSim 原生 UVM 库与报告验收
+vendors,extended,11,GowinShell,多厂商启动接口模拟与 Gowin 原生实现
+verilator-lint,extended,6,Verilator EvidenceDir,Verilator 预检与告警处理
+waveform-acceptance,release,13,,Icarus 验收、快照摘要及采样表
+waveform-compiled-assertions,release,27,EvidenceDir,编译后断言事件与原生采样点
+waveform-division-unit,release,4,,除法四态、符号与边界判读
+waveform-drive-events,release,14,ModelSimBin,同一时刻的多笔驱动与关联
+waveform-drive-sources,release,12,ModelSimBin,驱动源码位置和写入顺序
+waveform-hold-masks,extended,10,ModelSimBin EvidenceDir,背压保持时的载荷掩码
+waveform-phase-vector-unit,release,2,,相位向量的环绕与舍入
+waveform-reset-causes,release,12,ModelSimBin,复位或时钟唤醒事件归因
+waveform-sample-edges,extended,11,ModelSimBin,DUT 沿前和沿后采样
+waveform-sample-events,release,13,ModelSimBin,原测试台检查与同刻事件
+waveform-stall-runs,release,7,EvidenceDir,等待区间与不确定状态
+waveform-terminal-sample,release,10,EvidenceDir,结束前最后一次采样
+waveform,extended,10,,失败波形截取和断言时刻
+xgmii-dic,extended,16,ModelSimBin QuartusMap Yowasp EvidenceDir,XGMII 帧间隔与空闲字符补偿
+xgmii-fcs,extended,17,ModelSimBin QuartusMap Yowasp EvidenceDir,XGMII 帧校验序列重建
+xgmii-gaps,extended,8,ModelSimBin EvidenceDir,XGMII 帧尾到帧头的间隔
+xgmii-ledger,extended,10,ModelSimBin EvidenceDir,XGMII 交付记录与原生波形核对

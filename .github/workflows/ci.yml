@@ -35,11 +35,12 @@ jobs:
           echo "$RUNNER_TEMP/yosys/bin" >> "$GITHUB_PATH"
       - name: Run portable checks, equivalence and waveform acceptance
         run: pwsh -NoProfile -File ./tools/test-fast.ps1 -Yosys yowasp-yosys
-      - name: Test Git installation, host resolution and MCP scheduling
+      - name: Test Git installation, suite inventory, host resolution and MCP scheduling
         shell: bash
         run: |
           set -euo pipefail
           pwsh -NoProfile -File ./tools/tests/install-skill.ps1
+          pwsh -NoProfile -File ./tools/tests/inventory.ps1
           node --test ./rtl-check/mcp/test/powershell.test.mjs ./rtl-check/mcp/test/native-plan.test.mjs
 
   windows-bootstrap:

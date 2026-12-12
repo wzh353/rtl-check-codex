@@ -1,122 +1,148 @@
 #requires -Version 7.2
+<#
+.SYNOPSIS
+Run the Windows release or extended regression, or list the inventory without launching any EDA tool.
+.EXAMPLE
+pwsh -NoProfile -File ./tools/test-local.ps1 -List
+.EXAMPLE
+pwsh -NoProfile -File ./tools/test-local.ps1 -Suite smoke,regressions
+#>
 [CmdletBinding()]
 param(
-    [Parameter(Mandatory)][string]$Yosys,
-    [Parameter(Mandatory)][string]$QuartusMap,
-    [Parameter(Mandatory)][string]$GowinShell,
-    [Parameter(Mandatory)][string]$ModelSimBin,
-    [ValidateRange(1,8)][int]$Jobs = 4,
+    [string]$Yosys,
+    [string]$QuartusMap = 'quartus_map',
+    [string]$GowinShell = 'gw_sh',
+    [string]$ModelSimBin,
+    [string]$PdsShell = 'pds_shell',
+    [string]$Verilator,
+    [ValidateRange(1,8)][int]$Jobs = 3,
     [string]$OutDir,
-    [string[]]$Suite
+    [string[]]$Suite,
+    [ValidateSet('release','extended','all')][string]$Tier = 'release',
+    [switch]$List
 )
 $ErrorActionPreference = 'Stop'
+Set-StrictMode -Version 3
 $repo = Split-Path -Parent $PSScriptRoot
 $kit = Join-Path $repo 'rtl-check'
+$tests = Join-Path $kit 'tests'
+$inventory = @(Import-Csv -LiteralPath (Join-Path $PSScriptRoot 'suites.csv'))
+$files = @(Get-ChildItem -LiteralPath $tests -File -Filter '*.ps1' | ForEach-Object BaseName)
+$changes = @(Compare-Object -CaseSensitive $files @($inventory.suite))
+if ($changes.Count) { throw "Missing, extra or duplicate suites in tools/suites.csv: $($changes.InputObject -join ', ')" }
+
+$allowed = 'Yosys','Yowasp','QuartusMap','GowinShell','ModelSimBin','PdsShell','Verilator','EvidenceDir'
+foreach ($row in $inventory) {
+    if ($row.suite -cnotmatch '^[a-z0-9-]+$' -or $row.tier -cnotin 'release','extended' -or !$row.purpose) {
+        throw "Invalid suite metadata: $($row.suite)"
+    }
+    $options = @($row.options.Split(' ', [StringSplitOptions]::RemoveEmptyEntries))
+    if ($options.Count) {
+        $params = (Get-Command -Name (Join-Path $tests "$($row.suite).ps1") -CommandType ExternalScript).Parameters
+        foreach ($option in $options) {
+            if ($option -cnotin $allowed -or !$params.ContainsKey($option)) { throw "Unknown option $option for $($row.suite)" }
+        }
+    }
+}
+if (($List -or $Suite) -and !$PSBoundParameters.ContainsKey('Tier')) { $Tier = 'all' }
+$selection = @($inventory | Where-Object { $Tier -eq 'all' -or $_.tier -eq $Tier })
+if ($Suite) {
+    $names = @($Suite -split ',' | ForEach-Object { $_.Trim() })
+    foreach ($name in $names) {
+        if ($name -notin $selection.suite) { throw "Unknown suite in $Tier selection: $name" }
+    }
+    $selection = @($selection | Where-Object suite -in $names)
+}
+if (!$selection.Count) { throw 'Empty test selection.' }
+foreach ($row in $selection) {
+    if ($row.expected -cnotmatch '^[1-9]\d*$') { throw "Unverified count for $($row.suite)" }
+}
+if ($List) { $selection; return }
+
 . (Join-Path $kit 'lib/Environment.ps1')
 Initialize-RtlToolPath
+function Resolve-TestApplication([string]$Name) {
+    (Get-Command -Name $Name -CommandType Application -ErrorAction Stop | Select-Object -First 1).Source
+}
+$required = @($selection.options -split ' ' | Where-Object { $_ } | Sort-Object -Unique)
+$tools = @{}
+if ('Yosys' -in $required -or 'Yowasp' -in $required) {
+    if (!$Yosys) {
+        $Yosys = if (Get-Command yowasp-yosys -CommandType Application -ErrorAction SilentlyContinue) { 'yowasp-yosys' } else { 'yosys' }
+    }
+    $tools.Yosys = $tools.Yowasp = Resolve-TestApplication $Yosys
+    if ('Yowasp' -in $required -and [IO.Path]::GetFileNameWithoutExtension($tools.Yosys) -ine 'yowasp-yosys') {
+        throw 'This selection requires the YoWASP launcher. Specify -Yosys with its path.'
+    }
+}
+if ('QuartusMap' -in $required) { $tools.QuartusMap = Resolve-TestApplication $QuartusMap }
+if ('GowinShell' -in $required) { $tools.GowinShell = Resolve-TestApplication $GowinShell }
+if ('PdsShell' -in $required) { $tools.PdsShell = Resolve-TestApplication $PdsShell }
+if ('ModelSimBin' -in $required) {
+    if (!$ModelSimBin) { $ModelSimBin = Split-Path -Parent (Resolve-TestApplication 'vsim') }
+    $tools.ModelSimBin = (Resolve-Path -LiteralPath $ModelSimBin).Path
+    . (Join-Path $kit 'lib/ModelSim.ps1')
+    Initialize-RtlModelSimTools @{ binDirectory = $tools.ModelSimBin }
+}
+if ('Verilator' -in $required) {
+    . (Join-Path $kit 'lib/Verilator.ps1')
+    $tools.Verilator = Find-RtlVerilator $Verilator
+}
+if (!$Suite) {
+    foreach ($exe in 'iverilog','vvp','vcd2fst','fst2vcd') { $null = Resolve-TestApplication $exe }
+    # Event sampling is mandatory for multiple release suites. A present
+    # iverilog-vpi alone doesn't prove that it can find the compiler and headers.
+    if ($Tier -ne 'extended') {
+        $diagnosis = & ([Environment]::ProcessPath) -NoProfile -File "$kit/rtl-check.ps1" doctor -Profile events -Json
+        if ($LASTEXITCODE) {
+            $issues = ($diagnosis | ConvertFrom-Json).tools | Where-Object { $_.required -and $_.status -ne 'ready' } |
+                ForEach-Object { "$($_.name) $($_.reason) $($_.hint)" }
+            throw "Release preflight failed. $($issues -join ' ') Run rtl-check.ps1 doctor -Profile events."
+        }
+    }
+}
+
 if (!$OutDir) { $OutDir = Join-Path $repo ('tmp/regression-' + [guid]::NewGuid().ToString('N').Substring(0,8)) }
 $round = $ExecutionContext.SessionState.Path.GetUnresolvedProviderPathFromPSPath($OutDir)
 if (Test-Path -LiteralPath $round) { throw "Use a new output directory: $round" }
-$yosys = (Get-Command -Name $Yosys -CommandType Application).Source
-$map = (Get-Command -Name $QuartusMap -CommandType Application).Source
-$GowinShell = (Get-Command -Name $GowinShell -CommandType Application).Source
-$modelsim = (Resolve-Path -LiteralPath $ModelSimBin).Path
-foreach ($exe in 'iverilog','vvp','vcd2fst','fst2vcd') { $null = Get-Command $exe -CommandType Application }
 $logs = [IO.Directory]::CreateDirectory((Join-Path $round 'logs')).FullName
-
-# Recorded PASS counts from the last pre-migration release. No cached results.
-$cases = [ordered]@{
-    'waveform-stall-runs'=@{count=7;args=@('-EvidenceDir',(Join-Path $round 'wait'))}
-    'board'=@{count=11;args=@('-QuartusMap',$map)}
-    'board-literal-assignments'=@{count=6;args=@('-QuartusMap',$map,'-EvidenceDir',(Join-Path $round 'qsf'))}
-    'quartus-io-placement'=@{count=6;args=@('-QuartusMap',$map,'-EvidenceDir',(Join-Path $round 'pin'))}
-    'divrem'=@{count=5;args=@('-ModelSimBin',$modelsim,'-EvidenceDir',(Join-Path $round 'division'))}
-    'waveform-division-unit'=@{count=4;args=@()}
-    'cordic-phase'=@{count=5;args=@('-ModelSimBin',$modelsim,'-EvidenceDir',(Join-Path $round 'phase'))}
-    'waveform-phase-vector-unit'=@{count=2;args=@()}
-    'timequest-reset'=@{count=14;args=@('-QuartusMap',$map,'-EvidenceDir',(Join-Path $round 'recovery'))}
-    'timequest-reset-evidence'=@{count=5;args=@('-QuartusMap',$map,'-EvidenceDir',(Join-Path $round 'reset-evidence'))}
-    'timing'=@{count=14;args=@('-QuartusMap',$map)}
-    'timequest-skew'=@{count=10;args=@('-QuartusMap',$map)}
-    'reset-chains'=@{count=14;args=@('-Yosys',$yosys,'-EvidenceDir',(Join-Path $round 'reset-chains'))}
-    'waveform-reset-causes'=@{count=12;args=@('-ModelSimBin',$modelsim)}
-    'modelsim-reset-causes'=@{count=10;args=@('-ModelSimBin',$modelsim,'-EvidenceDir',(Join-Path $round 'reset-modelsim'))}
-    'formal-async-reset'=@{count=3;args=@('-Yosys',$yosys,'-ModelSimBin',$modelsim,'-EvidenceDir',(Join-Path $round 'reset-formal'))}
-    'equivalence-async-reset'=@{count=3;args=@('-Yosys',$yosys,'-EvidenceDir',(Join-Path $round 'reset-eq'))}
-    'equivalence-initial-resets'=@{count=5;args=@('-Yosys',$yosys,'-EvidenceDir',(Join-Path $round 'reset-initial'))}
-    'gray-crossings'=@{count=11;args=@('-ModelSimBin',$modelsim,'-EvidenceDir',(Join-Path $round 'gray-cases'))}
-    'async-gray-formal'=@{count=4;args=@('-Yosys',$yosys,'-EvidenceDir',(Join-Path $round 'gray-formal-cases'))}
-    'async-fifo-flags'=@{count=6;args=@('-Yosys',$yosys,'-ModelSimBin',$modelsim)}
-    'fifo-collisions'=@{count=4;args=@('-ModelSimBin',$modelsim)}
-    'axis-frame-cdc'=@{count=14;args=@('-Yosys',$yosys,'-ModelSimBin',$modelsim,'-QuartusMap',$map,'-EvidenceDir',(Join-Path $round 'cdc-frames'))}
-    'cdc'=@{count=15;args=@('-Yosys',$yosys,'-ModelSimBin',$modelsim)}
-    'queue-boundary'=@{count=12;args=@('-ModelSimBin',$modelsim,'-EvidenceDir',(Join-Path $round 'queue-cases'))}
-    'queue-boundary-formal'=@{count=2;args=@('-Yosys',$yosys,'-EvidenceDir',(Join-Path $round 'queue-formal-cases'))}
-    'fir-sums'=@{count=10;args=@('-ModelSimBin',$modelsim,'-EvidenceDir',(Join-Path $round 'sum-cases'))}
-    'fir-widths'=@{count=7;args=@('-ModelSimBin',$modelsim,'-EvidenceDir',(Join-Path $round 'width-cases'))}
-    'fir-width-masking'=@{count=4;args=@('-Yosys',$yosys,'-EvidenceDir',(Join-Path $round 'mask-cases'))}
-    'ordered-pipeline'=@{count=10;args=@('-ModelSimBin',$modelsim,'-EvidenceDir',(Join-Path $round 'ordered-cases'))}
-    'symmetric-fir'=@{count=5;args=@('-EvidenceDir',(Join-Path $round 'fir-cases'))}
-    'symmetric-fir-netlists'=@{count=2;args=@('-QuartusMap',$map,'-GowinShell',$GowinShell,'-EvidenceDir',(Join-Path $round 'vendor-cases'))}
-    'axis-length-diagnosis'=@{count=5;args=@('-ModelSimBin',$modelsim,'-EvidenceDir',(Join-Path $round 'diagnosis-cases'))}
-    'axis-frame-length'=@{count=14;args=@('-Yowasp',$yosys,'-ModelSimBin',$modelsim,'-EvidenceDir',(Join-Path $round 'length-cases'))}
-    'evaluation-profiles'=@{count=16;args=@('-Yosys',$yosys,'-ModelSimBin',$modelsim)}
-    'codex-diagnostics'=@{count=4;args=@()}
-    'repair'=@{count=33;args=@()}
-    'frame-arb'=@{count=6;args=@('-Yosys',$yosys,'-ModelSimBin',$modelsim)}
-    'skid-stream'=@{count=5;args=@('-ModelSimBin',$modelsim)}
-    'batch'=@{count=6;args=@()}
-    'evaluation'=@{count=23;args=@()}
-    'axis-stream-conservation'=@{count=8;args=@('-ModelSimBin',$modelsim,'-EvidenceDir',(Join-Path $round 'axis-stream-cases'))}
-    'axis-narrow'=@{count=3;args=@('-EvidenceDir',(Join-Path $round 'axis-narrow-cases'))}
-    'uart-receiver-sampling'=@{count=4;args=@('-EvidenceDir',(Join-Path $round 'uart-receiver-cases'))}
-    'uart-frames'=@{count=9;args=@('-EvidenceDir',(Join-Path $round 'uart-line-cases'))}
-    'i2c-clock-stretch'=@{count=4;args=@('-EvidenceDir',(Join-Path $round 'i2c-clock-cases'))}
-    'spi-frames'=@{count=10;args=@('-ModelSimBin',$modelsim,'-EvidenceDir',(Join-Path $round 'spi-mode-cases'))}
-    'modelsim-source-assertions'=@{count=11;args=@('-ModelSimBin',$modelsim,'-EvidenceDir', (Join-Path $round 'source-assertion-cases'))}
-    'waveform-compiled-assertions'=@{count=27;args=@('-EvidenceDir',(Join-Path $round 'compiled-tests'))}
-    'waveform-terminal-sample'=@{count=10;args=@('-EvidenceDir',(Join-Path $round 'terminal-cases'))}
-    'waveform-acceptance'=@{count=13;args=@()}
-    'waveform-sample-events'=@{count=13;args=@('-ModelSimBin',$modelsim)}
-    'waveform-drive-events'=@{count=14;args=@('-ModelSimBin',$modelsim)}
-    'waveform-drive-sources'=@{count=12;args=@('-ModelSimBin',$modelsim)}
-    'modelsim-startup-assertion-events'=@{count=4;args=@('-ModelSimBin',$modelsim,'-EvidenceDir',(Join-Path $round 'modelsim-startup'))}
-}
-
-foreach ($name in $Suite) {
-    if (!$cases.Contains($name)) { throw "Unknown suite: $name" }
-}
-$work = foreach ($name in $cases.Keys) {
-    if (!$Suite -or $name -in $Suite) {
-        [pscustomobject]@{ name=$name; arguments=$cases[$name].args; expected=$cases[$name].count }
+$work = foreach ($row in $selection) {
+    $tools.EvidenceDir = Join-Path $round ('e/{0:D3}' -f [array]::IndexOf($inventory,$row))
+    $arguments = foreach ($key in $row.options.Split(' ', [StringSplitOptions]::RemoveEmptyEntries)) {
+        "-$key"
+        $tools[$key]
     }
+    [pscustomobject]@{ name=$row.suite; tier=$row.tier; arguments=@($arguments); expected=[int]$row.expected }
 }
+
 $results = @($work | ForEach-Object -Parallel {
     $ErrorActionPreference = 'Stop'
     $log = Join-Path $using:logs "$($_.name).log"
-    $test = Join-Path $using:kit "tests/$($_.name).ps1"
+    $test = Join-Path $using:tests "$($_.name).ps1"
     $options = $_.arguments
     $PSNativeCommandUseErrorActionPreference = $false
-    & pwsh -NoLogo -NoProfile -File $test @options *> $log
+    $watch = [Diagnostics.Stopwatch]::StartNew()
+    & ([Environment]::ProcessPath) -NoLogo -NoProfile -File $test @options *> $log
     $code = $LASTEXITCODE
     $passed = @(Select-String -LiteralPath $log -Pattern '^PASS ').Count
     $skipped = @(Select-String -LiteralPath $log -Pattern '^SKIP').Count
     $result = [ordered]@{
-        suite=$_.name; expected=$_.expected; passed=$passed; skipped=$skipped; exitCode=$code
+        suite=$_.name; tier=$_.tier; expected=$_.expected; passed=$passed; skipped=$skipped; exitCode=$code
         ok=($code -eq 0 -and $passed -eq $_.expected -and !$skipped)
-        logSha256=(Get-FileHash -LiteralPath $log).Hash
+        elapsedMs=$watch.ElapsedMilliseconds; logSha256=(Get-FileHash -LiteralPath $log).Hash
     }
     [IO.File]::WriteAllText("$log.json", ($result | ConvertTo-Json))
     [pscustomobject]$result
 } -ThrottleLimit $Jobs)
-$failed = @($results | Where-Object { !$_.ok })
+$failed = @($results | Where-Object { !$_.ok } | ForEach-Object suite)
 $summary = [ordered]@{
     groups=$results.Count; passed=[int]($results.passed | Measure-Object -Sum).Sum
-    skipped=[int]($results.skipped | Measure-Object -Sum).Sum; failedSuites=@($failed | ForEach-Object { $_.suite })
+    skipped=[int]($results.skipped | Measure-Object -Sum).Sum; failedSuites=$failed
     suites=@($results | Sort-Object suite)
 }
 [IO.File]::WriteAllText((Join-Path $round 'summary.json'), ($summary | ConvertTo-Json -Depth 5))
 if ($failed.Count -or $results.Count -ne @($work).Count) {
-    throw "Regression incomplete. Failed suites: $($failed.suite -join ', '). See $round"
+    throw "Regression incomplete. Failed suites: $($failed -join ', '). See $round"
 }
-"PASS $($summary.passed) checks across $($summary.groups) suites. Results in $round"
+$unit = if ($summary.groups -eq 1) { 'suite' } else { 'suites' }
+"PASS $($summary.passed) checks across $($summary.groups) $unit. Results in $round"
